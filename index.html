@@ -1296,7 +1296,7 @@
       flex: none;
       max-width: 100%;
       max-height: 100%;
-      border-radius: 4px;
+      border-radius: 0;
       background: transparent;
       box-shadow: 0 22px 58px rgba(12, 20, 32, 0.23);
       transform: translate3d(0, 0, 0) scale(1);
@@ -10747,6 +10747,74 @@
         return Math.max(2, Math.round(designWidth * (safeContent / safeInner)));
       }
 
+      function isTransparentBackground() {
+        return Boolean(appState.background && appState.background.type === "none");
+      }
+
+      // 透明背景不保留固定留白；仅在开启阴影时预留一点点空间，防止阴影被裁掉。
+      function getTransparentShadowPadding() {
+        const shadow = appState.layout.shadow;
+        if (!shadow || !shadow.enabled) return 0;
+
+        const blur = clampNumber(Number(shadow.blur) || 0, 0, 150);
+        const offsetX = clampNumber(Number(shadow.offsetX) || 0, -100, 100);
+        const offsetY = clampNumber(Number(shadow.offsetY) || 0, -100, 100);
+        const spread = blur * 1.6 + Math.max(Math.abs(offsetX), Math.abs(offsetY));
+        return Math.round(clampNumber(spread, 0, 120));
+      }
+
+      function getEffectiveLayoutPadding() {
+        return isTransparentBackground()
+          ? getTransparentShadowPadding()
+          : appState.layout.padding;
+      }
+
+      function getSingleFreeLayoutPadding() {
+        return isTransparentBackground() ? getTransparentShadowPadding() : 0;
+      }
+
+      function getFrameExtrasForPhoto(photo) {
+        const metrics = getPhotoFrameMetrics();
+        const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
+        const quarterTurn = rotation === 90 || rotation === 270;
+        return {
+          horizontal: quarterTurn ? metrics.vertical : metrics.horizontal,
+          vertical: quarterTurn ? metrics.horizontal : metrics.vertical
+        };
+      }
+
+      function getMaxFrameExtras(photos) {
+        return photos.reduce((extras, photo) => {
+          const current = getFrameExtrasForPhoto(photo);
+          return {
+            horizontal: Math.max(extras.horizontal, current.horizontal),
+            vertical: Math.max(extras.vertical, current.vertical)
+          };
+        }, { horizontal: 0, vertical: 0 });
+      }
+
+      // 单图/自由/智能单图共用的内容盒计算。outerPadding 为 0 时即为真正的贴边裁切。
+      function getPhotoContentLayoutMetrics(photo, designWidth, outerPadding) {
+        const framed = getPhotoFramedDisplaySize(photo);
+        const extras = getFrameExtrasForPhoto(photo);
+        const pad = Math.max(0, Number(outerPadding) || 0);
+        const contentWidth = Math.max(1, designWidth - pad * 2);
+        const imageWidth = Math.max(1, contentWidth - extras.horizontal);
+        const imageHeight = imageWidth * (framed.innerHeight / Math.max(1, framed.innerWidth));
+        const contentHeight = imageHeight + extras.vertical;
+
+        return {
+          padding: pad,
+          contentWidth,
+          contentHeight,
+          imageWidth,
+          imageHeight,
+          horizontalExtra: extras.horizontal,
+          verticalExtra: extras.vertical,
+          framed
+        };
+      }
+
       function finalizeOutputSize(designWidth, designHeight, sourceWidth) {
         const safeDesignWidth = Math.max(2, designWidth);
         const safeDesignHeight = Math.max(2, designHeight);
@@ -10788,46 +10856,58 @@
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         // 设计基准宽度只服务字号、边距、间距的视觉比例，不再限制物理画布。
         const designWidth = Math.min(CANVAS_DESIGN_WIDTH_MAX, Math.max(320, Math.round(cssWidth * dpr)));
-        const padding = layout.padding;
+        const padding = getEffectiveLayoutPadding();
         const gap = layout.gap;
         const sourceWidth = getSourceCanvasWidth(photos);
 
         if (isSinglePhotoMode()) {
           const photo = getActivePhoto() || photos[0];
-          const framed = getPhotoFramedDisplaySize(photo);
+          const content = getPhotoContentLayoutMetrics(
+            photo,
+            designWidth,
+            getSingleFreeLayoutPadding()
+          );
           return finalizeOutputSize(
             designWidth,
-            designWidth * (framed.height / framed.width),
-            framed.width
+            content.padding * 2 + content.contentHeight,
+            getPhysicalSourceWidth(designWidth, content.imageWidth, content.framed.innerWidth)
           );
         }
 
         if (layout.type === "free") {
-          const framed = getPhotoFramedDisplaySize(photos[0]);
+          const content = getPhotoContentLayoutMetrics(
+            photos[0],
+            designWidth,
+            getSingleFreeLayoutPadding()
+          );
           return finalizeOutputSize(
             designWidth,
-            designWidth * (framed.height / framed.width),
-            framed.width
+            content.padding * 2 + content.contentHeight,
+            getPhysicalSourceWidth(designWidth, content.imageWidth, content.framed.innerWidth)
           );
         }
 
         if (layout.type === "subtitle") {
           const innerWidth = Math.max(1, designWidth - padding * 2);
           const ratio = clampNumber(Number(layout.subtitleRatio), 0, 0.5);
-          const firstFramed = getPhotoFramedDisplaySize(photos[0]);
+          const firstContent = getPhotoContentLayoutMetrics(photos[0], designWidth, padding);
           const metrics = getPhotoFrameMetrics();
-          let contentHeight = innerWidth * (firstFramed.height / firstFramed.width);
+          let contentHeight = firstContent.contentHeight;
           const bottomAdd = metrics.enabled ? metrics.bottom : 0;
 
           for (let index = 1; index < count; index += 1) {
-            const framed = getPhotoFramedDisplaySize(photos[index]);
-            contentHeight += innerWidth * (framed.height / framed.width) * ratio + bottomAdd;
+            const content = getPhotoContentLayoutMetrics(photos[index], designWidth, padding);
+            contentHeight += content.imageHeight * ratio + bottomAdd;
           }
 
           return finalizeOutputSize(
             designWidth,
             padding * 2 + contentHeight + gap * Math.max(0, count - 1),
-            getPhysicalSourceWidth(designWidth, innerWidth, firstFramed.innerWidth)
+            getPhysicalSourceWidth(
+              designWidth,
+              firstContent.imageWidth,
+              firstContent.framed.innerWidth
+            )
           );
         }
 
@@ -10835,19 +10915,24 @@
           const innerWidth = Math.max(1, designWidth - padding * 2);
 
           if (count === 1) {
-            const framed = getPhotoFramedDisplaySize(photos[0]);
+            const content = getPhotoContentLayoutMetrics(photos[0], designWidth, padding);
             return finalizeOutputSize(
               designWidth,
-              padding * 2 + innerWidth * (framed.height / framed.width),
-              getPhysicalSourceWidth(designWidth, innerWidth, framed.width)
+              content.padding * 2 + content.contentHeight,
+              getPhysicalSourceWidth(designWidth, content.imageWidth, content.framed.innerWidth)
             );
           }
 
           const smart = getSmartLayoutInfo(innerWidth, count, gap);
+          const extras = getMaxFrameExtras(photos);
           return finalizeOutputSize(
             designWidth,
             padding * 2 + smart.height,
-            getPhysicalSourceWidth(designWidth, innerWidth, sourceWidth)
+            getPhysicalSourceWidth(
+              designWidth,
+              Math.max(1, innerWidth - extras.horizontal),
+              sourceWidth
+            )
           );
         }
 
@@ -10890,14 +10975,20 @@
           const innerWidth = Math.max(1, designWidth - padding * 2);
           const cell = Math.max(2, (innerWidth - gap * (columns - 1)) / columns);
           const height = padding * 2 + rows * cell + gap * (rows - 1);
+          const extras = getMaxFrameExtras(photos);
           return finalizeOutputSize(
             designWidth,
             height,
-            getPhysicalSourceWidth(designWidth, innerWidth, sourceWidth)
+            getPhysicalSourceWidth(
+              designWidth,
+              Math.max(1, cell - extras.horizontal),
+              sourceWidth
+            )
           );
         }
 
         const metrics = getPhotoFrameMetrics();
+        const extras = getMaxFrameExtras(photos);
         const innerWidth = Math.max(1, designWidth - padding * 2);
         const sumHeight = photos.reduce((sum, photo) => {
           const display = getPhotoDisplaySize(photo);
@@ -10911,14 +11002,16 @@
         return finalizeOutputSize(
           designWidth,
           padding * 2 + sumHeight + gap * (count - 1),
-          getPhysicalSourceWidth(designWidth, innerWidth, sourceWidth)
+          getPhysicalSourceWidth(
+            designWidth,
+            Math.max(1, innerWidth - extras.horizontal),
+            sourceWidth
+          )
         );
       }
 
-      function roundedRectPath(ctx, x, y, width, height, radius) {
+      function addRoundedRectPath(ctx, x, y, width, height, radius) {
         const limit = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
-
-        ctx.beginPath();
 
         if (limit <= 0) {
           ctx.rect(x, y, width, height);
@@ -10935,6 +11028,11 @@
         ctx.lineTo(x, y + limit);
         ctx.arcTo(x, y, x + limit, y, limit);
         ctx.closePath();
+      }
+
+      function roundedRectPath(ctx, x, y, width, height, radius) {
+        ctx.beginPath();
+        addRoundedRectPath(ctx, x, y, width, height, radius);
       }
 
       function drawRoundedImage(ctx, image, x, y, width, height, radius) {
@@ -11666,27 +11764,70 @@
         const photo = getActivePhoto();
         if (!photo) return;
 
-        const radius = Math.min(appState.layout.radius, Math.min(width, height) / 2);
+        const content = getPhotoContentLayoutMetrics(
+          photo,
+          width,
+          getSingleFreeLayoutPadding()
+        );
+        const radius = Math.min(
+          appState.layout.radius,
+          Math.min(content.contentWidth, content.contentHeight) / 2
+        );
         const index = Math.max(0, appState.photos.findIndex((item) => item.id === photo.id));
-        drawPhoto(ctx, photo, 0, 0, width, height, radius, false);
-        watermarkPhotoRects.push({ photo, index, x: 0, y: 0, width, height });
+        drawPhoto(
+          ctx,
+          photo,
+          content.padding,
+          content.padding,
+          content.contentWidth,
+          content.contentHeight,
+          radius,
+          false
+        );
+        watermarkPhotoRects.push({
+          photo,
+          index,
+          x: content.padding,
+          y: content.padding,
+          width: content.contentWidth,
+          height: content.contentHeight
+        });
       }
 
       function renderSmart(ctx, width, height) {
         const photos = appState.photos;
         const layout = appState.layout;
         const count = photos.length;
-        const padding = layout.padding;
+        const padding = getEffectiveLayoutPadding();
         const gap = layout.gap;
         const innerWidth = Math.max(1, width - padding * 2);
 
         if (!count) return;
 
         if (count === 1) {
-          const framed = getPhotoFramedDisplaySize(photos[0]);
-          const contentHeight = innerWidth * (framed.height / framed.width);
-          drawPhoto(ctx, photos[0], padding, padding, innerWidth, contentHeight, Math.min(layout.radius, Math.min(innerWidth, contentHeight) / 2), true);
-          watermarkPhotoRects.push({ photo: photos[0], index: 0, x: padding, y: padding, width: innerWidth, height: contentHeight });
+          const content = getPhotoContentLayoutMetrics(photos[0], width, padding);
+          const radius = Math.min(
+            layout.radius,
+            Math.min(content.contentWidth, content.contentHeight) / 2
+          );
+          drawPhoto(
+            ctx,
+            photos[0],
+            padding,
+            padding,
+            content.contentWidth,
+            content.contentHeight,
+            radius,
+            true
+          );
+          watermarkPhotoRects.push({
+            photo: photos[0],
+            index: 0,
+            x: padding,
+            y: padding,
+            width: content.contentWidth,
+            height: content.contentHeight
+          });
           return;
         }
 
@@ -11713,7 +11854,7 @@
         const photos = appState.photos;
         const layout = appState.layout;
         const count = photos.length;
-        const padding = layout.padding;
+        const padding = getEffectiveLayoutPadding();
         const gap = layout.gap;
         const innerWidth = Math.max(1, width - padding * 2);
         const ratio = clampNumber(Number(layout.subtitleRatio), 0, 0.5);
@@ -11725,37 +11866,46 @@
         let y = padding;
 
         photos.forEach((photo, index) => {
-          const framed = getPhotoFramedDisplaySize(photo);
-          const fullHeight = innerWidth * (framed.height / framed.width);
+          const content = getPhotoContentLayoutMetrics(photo, width, padding);
+          const fullHeight = content.contentHeight;
           const drawHeight =
-            index === 0 ? fullHeight : fullHeight * ratio + bottomExtra;
+            index === 0 ? fullHeight : content.imageHeight * ratio + bottomExtra;
+          const drawWidth = content.contentWidth;
 
           if (drawHeight > 0.5) {
-            const radius = Math.min(layout.radius, Math.min(innerWidth, drawHeight) / 2);
+            const radius = Math.min(layout.radius, Math.min(drawWidth, drawHeight) / 2);
 
             if (index === 0) {
-              drawPhoto(ctx, photo, padding, y, innerWidth, drawHeight, radius, false);
+              drawPhoto(ctx, photo, padding, y, drawWidth, drawHeight, radius, false);
             } else if (metrics.enabled || metrics.shadowEnabled) {
               // 先绘制完整成片，再裁剪底部一条，保证底边框与侧边框一起出现。
               ctx.save();
-              roundedRectPath(ctx, padding, y, innerWidth, drawHeight, radius);
+              roundedRectPath(ctx, padding, y, drawWidth, drawHeight, radius);
               ctx.clip();
               drawPhoto(
                 ctx,
                 photo,
                 padding,
                 y - (fullHeight - drawHeight),
-                innerWidth,
+                drawWidth,
                 fullHeight,
                 radius,
                 false
               );
               ctx.restore();
             } else {
-              drawPhotoBottomSlice(ctx, photo, padding, y, innerWidth, drawHeight, radius, ratio);
+              drawPhotoBottomSlice(ctx, photo, padding, y, drawWidth, drawHeight, radius, ratio);
             }
 
-            watermarkPhotoRects.push({ photo, index, x: padding, y, width: innerWidth, height: drawHeight });
+            watermarkPhotoRects.push({
+              photo,
+              index,
+              x: padding,
+              y,
+              width: drawWidth,
+              height: drawHeight,
+              slice: index > 0
+            });
           }
 
           y += drawHeight + gap;
@@ -11766,21 +11916,45 @@
         const photos = appState.photos;
         if (!photos.length) return;
 
-        const radius = Math.min(appState.layout.radius, Math.min(width, height) / 2);
+        const content = getPhotoContentLayoutMetrics(
+          photos[0],
+          width,
+          getSingleFreeLayoutPadding()
+        );
+        const radius = Math.min(
+          appState.layout.radius,
+          Math.min(content.contentWidth, content.contentHeight) / 2
+        );
         photos.forEach((photo) => {
-          drawPhoto(ctx, photo, 0, 0, width, height, radius, true);
+          drawPhoto(
+            ctx,
+            photo,
+            content.padding,
+            content.padding,
+            content.contentWidth,
+            content.contentHeight,
+            radius,
+            true
+          );
         });
 
         const topPhoto = photos[photos.length - 1];
         const topIndex = photos.length - 1;
-        watermarkPhotoRects.push({ photo: topPhoto, index: topIndex, x: 0, y: 0, width, height });
+        watermarkPhotoRects.push({
+          photo: topPhoto,
+          index: topIndex,
+          x: content.padding,
+          y: content.padding,
+          width: content.contentWidth,
+          height: content.contentHeight
+        });
       }
 
       function renderMulti(ctx, width, height) {
         const photos = appState.photos;
         const layout = appState.layout;
         const count = photos.length;
-        const padding = layout.padding;
+        const padding = getEffectiveLayoutPadding();
         const gap = layout.gap;
 
         if (!count) return;
@@ -12548,22 +12722,190 @@
         ctx.restore();
       }
 
-      function drawWatermark(ctx, width, height) {
-        if (!appState.watermarks.length) return;
-        const drawLayer = (layer) => {
-          if (layer.type === "stamp") {
-            drawStampWatermarkLayer(ctx, width, height, layer);
-          } else {
-            drawWatermarkLayer(ctx, width, height, layer);
+      // 边框在印章之后单独覆盖一次“边框环”，只覆盖四周留白，
+      // 不会重画图片主体，因此印章压到边框边缘时会被边框遮住。
+      function drawBorderOverlayRect(ctx, rect, metrics) {
+        if (!metrics.enabled || metrics.thickness <= 0) return;
+
+        const x = rect.x;
+        const y = rect.y;
+        const width = rect.width;
+        const height = rect.height;
+        const radius = Math.min(appState.layout.radius, Math.min(width, height) / 2);
+
+        if (rect.slice) {
+          const fitted = fitPhotoBorderMetrics(metrics, width, height);
+          if (!fitted.enabled || fitted.thickness <= 0) return;
+          ctx.save();
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = fitted.color;
+          ctx.fillRect(x, y, fitted.thickness, height);
+          ctx.fillRect(x + width - fitted.thickness, y, fitted.thickness, height);
+          if (fitted.bottom > 0) {
+            ctx.fillRect(x, y + height - fitted.bottom, width, fitted.bottom);
           }
-        };
+          if (fitted.type === "gallery") {
+            const channels = getTextureColorChannels(fitted.color);
+            const luminance = (channels.r * 0.299 + channels.g * 0.587 + channels.b * 0.114) / 255;
+            const inset = Math.max(3, Math.min(fitted.thickness * 0.42, 16));
+            ctx.strokeStyle = luminance > 0.58
+              ? "rgba(0,0,0,0.28)"
+              : "rgba(255,255,255,0.42)";
+            ctx.lineWidth = Math.max(1, Math.min(2, fitted.thickness * 0.09));
+            ctx.setLineDash([]);
+            ctx.strokeRect(x + inset, y + inset, Math.max(1, width - inset * 2), Math.max(1, height - inset * 2));
+          }
+          ctx.restore();
+          return;
+        }
+
+        const rotation = ((rect.photo.rotation || 0) % 360 + 360) % 360;
+        const quarterTurn = rotation === 90 || rotation === 270;
+        const localOuterWidth = quarterTurn ? height : width;
+        const localOuterHeight = quarterTurn ? width : height;
+        const fitted = fitPhotoBorderMetrics(metrics, localOuterWidth, localOuterHeight);
+        if (!fitted.enabled || fitted.thickness <= 0) return;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+        ctx.translate(x + width / 2, y + height / 2);
+        ctx.rotate((rotation * Math.PI) / 180);
+
+        const left = -localOuterWidth / 2;
+        const top = -localOuterHeight / 2;
+        const innerLeft = left + fitted.thickness;
+        const innerTop = top + fitted.thickness;
+        const innerWidth = Math.max(1, localOuterWidth - fitted.horizontal);
+        const innerHeight = Math.max(1, localOuterHeight - fitted.vertical);
+        const innerRadius = Math.max(0, radius - Math.min(fitted.thickness, radius));
+
+        if (fitted.type === "dashed") {
+          ctx.strokeStyle = fitted.color;
+          ctx.lineWidth = Math.max(1, Math.min(3, fitted.thickness * 0.12));
+          ctx.setLineDash([
+            Math.max(5, fitted.thickness * 0.65),
+            Math.max(4, fitted.thickness * 0.4)
+          ]);
+          ctx.strokeRect(
+            left + fitted.thickness / 2,
+            top + fitted.thickness / 2,
+            localOuterWidth - fitted.thickness,
+            localOuterHeight - fitted.thickness
+          );
+          ctx.restore();
+          return;
+        }
+
+        ctx.beginPath();
+        addRoundedRectPath(ctx, left, top, localOuterWidth, localOuterHeight, radius);
+        addRoundedRectPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, innerRadius);
+
+        if (fitted.type === "stamp") {
+          const holeRadius = Math.max(2, Math.min(fitted.thickness * 0.55, 18));
+          for (let hx = holeRadius; hx < localOuterWidth; hx += holeRadius * 2.15) {
+            const px = left + hx;
+            ctx.moveTo(px + holeRadius, top);
+            ctx.arc(px, top, holeRadius, 0, Math.PI * 2);
+            ctx.moveTo(px + holeRadius, top + localOuterHeight);
+            ctx.arc(px, top + localOuterHeight, holeRadius, 0, Math.PI * 2);
+          }
+          for (let hy = holeRadius; hy < localOuterHeight; hy += holeRadius * 2.15) {
+            const py = top + hy;
+            ctx.moveTo(left + holeRadius, py);
+            ctx.arc(left, py, holeRadius, 0, Math.PI * 2);
+            ctx.moveTo(left + localOuterWidth + holeRadius, py);
+            ctx.arc(left + localOuterWidth, py, holeRadius, 0, Math.PI * 2);
+          }
+        }
+
+        ctx.fillStyle = fitted.color;
+        ctx.fill("evenodd");
+
+        if (fitted.type === "film") {
+          const holeColor = "#f5f3ee";
+          const horizontalFilm = innerWidth >= innerHeight;
+          const holeHeight = Math.max(2, Math.min(fitted.thickness * 0.42, 14));
+          const holeWidth = Math.max(3, Math.min(fitted.thickness * 0.72, 18));
+          const holeGap = Math.max(3, holeWidth * 1.25);
+          ctx.fillStyle = holeColor;
+          ctx.setLineDash([]);
+
+          if (horizontalFilm) {
+            const topY = top + (fitted.thickness - holeHeight) / 2;
+            const bottomHoleY = top + localOuterHeight - fitted.bottom + (fitted.bottom - holeHeight) / 2;
+            for (let hx = left + holeWidth; hx <= left + localOuterWidth - holeWidth; hx += holeWidth + holeGap) {
+              ctx.fillRect(hx, topY, holeWidth, holeHeight);
+              if (fitted.bottom > 3) {
+                ctx.fillRect(hx, bottomHoleY, holeWidth, holeHeight);
+              }
+            }
+          } else {
+            const leftX = left + (fitted.thickness - holeWidth) / 2;
+            const rightX = left + localOuterWidth - fitted.thickness + (fitted.thickness - holeWidth) / 2;
+            for (let hy = top + holeHeight; hy <= top + localOuterHeight - holeHeight; hy += holeHeight + holeGap) {
+              ctx.fillRect(leftX, hy, holeWidth, holeHeight);
+              ctx.fillRect(rightX, hy, holeWidth, holeHeight);
+            }
+          }
+        } else if (fitted.type === "gallery") {
+          const channels = getTextureColorChannels(fitted.color);
+          const luminance = (channels.r * 0.299 + channels.g * 0.587 + channels.b * 0.114) / 255;
+          const inset = Math.max(3, Math.min(fitted.thickness * 0.42, 16));
+          ctx.strokeStyle = luminance > 0.58
+            ? "rgba(0,0,0,0.28)"
+            : "rgba(255,255,255,0.42)";
+          ctx.lineWidth = Math.max(1, Math.min(2, fitted.thickness * 0.09));
+          ctx.setLineDash([]);
+          ctx.strokeRect(
+            left + inset,
+            top + inset,
+            Math.max(1, localOuterWidth - inset * 2),
+            Math.max(1, localOuterHeight - inset * 2)
+          );
+        }
+
+        ctx.restore();
+      }
+
+      function drawBorders(ctx, width, height) {
+        const metrics = getPhotoBorderMetrics();
+        if (!metrics.enabled || metrics.thickness <= 0) return;
+        watermarkPhotoRects.forEach((rect) => drawBorderOverlayRect(ctx, rect, metrics));
+      }
+
+      function drawStamps(ctx, width, height) {
         appState.watermarks.forEach((layer) => {
-          if (!layer.sticker) drawLayer(layer);
-        });
-        appState.watermarks.forEach((layer) => {
-          if (layer.sticker) drawLayer(layer);
+          if (layer.type === "stamp" && !layer.sticker) {
+            drawStampWatermarkLayer(ctx, width, height, layer);
+          }
         });
         ctx.globalCompositeOperation = "source-over";
+      }
+
+      function drawTexts(ctx, width, height) {
+        appState.watermarks.forEach((layer) => {
+          if (layer.type === "text") {
+            drawWatermarkLayer(ctx, width, height, layer);
+          }
+        });
+        ctx.globalCompositeOperation = "source-over";
+      }
+
+      function drawStickers(ctx, width, height) {
+        appState.watermarks.forEach((layer) => {
+          if (layer.sticker) {
+            drawStampWatermarkLayer(ctx, width, height, layer);
+          }
+        });
+        ctx.globalCompositeOperation = "source-over";
+      }
+
+      function drawWatermark(ctx, width, height) {
+        drawStamps(ctx, width, height);
+        drawTexts(ctx, width, height);
+        drawStickers(ctx, width, height);
       }
 
       function notifyCanvasSafety(size) {
@@ -12635,13 +12977,16 @@
         // 先在设计基准坐标系里绘制，再整体放大到原图级物理像素。
         ctx.setTransform(size.scaleX, 0, 0, size.scaleY, 0, 0);
 
-        // 严格绘制顺序：背景 → 主图 → 叠加底纹 → 水印。
+        // 严格 7 层顺序：背景 → 主图 → 底纹 → 印章 → 边框 → 文字 → 贴纸。
         drawBackground(ctx, size.designWidth, size.designHeight);
         drawPhotos(ctx, size.designWidth, size.designHeight);
 
         if (!isComparing) {
           drawTexture(ctx, size.designWidth, size.designHeight);
-          drawWatermark(ctx, size.designWidth, size.designHeight);
+          drawStamps(ctx, size.designWidth, size.designHeight);
+          drawBorders(ctx, size.designWidth, size.designHeight);
+          drawTexts(ctx, size.designWidth, size.designHeight);
+          drawStickers(ctx, size.designWidth, size.designHeight);
           // 导出时隐藏辅助框，避免把选框写进成图。
           if (!exportBusy) drawStampSelectionBox(ctx, size.designWidth, size.designHeight);
         }
@@ -13935,6 +14280,11 @@
         insertWatermarkTextAtCursor,
         formatWatermarkText,
         drawWatermarkTileGrid,
+        drawWatermark,
+        drawStamps,
+        drawBorders,
+        drawTexts,
+        drawStickers,
         paintWatermarkTextLine,
         applyWatermarkFont,
         refreshCanvasFontsWhenReady,
