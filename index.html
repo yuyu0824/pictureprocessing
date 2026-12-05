@@ -2949,6 +2949,28 @@
       font-weight: 700;
     }
 
+    .stamp-library-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: none;
+    }
+
+    .stamp-library-manage {
+      padding: 4px 2px;
+      border: 0;
+      background: transparent;
+      color: #8d99a8;
+      font-size: 8px;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .stamp-library-manage:active {
+      color: #e85b2a;
+    }
+
     .stamp-library-upload {
       padding: 5px 8px;
       border: 1px solid #ffd8c8;
@@ -2983,8 +3005,8 @@
 
     .stamp-library-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 7px;
+      grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+      gap: 6px;
     }
 
     .stamp-library-card {
@@ -3008,7 +3030,7 @@
     .stamp-library-thumb {
       display: grid;
       place-items: center;
-      aspect-ratio: 1;
+      height: 50px;
       overflow: hidden;
       border-radius: 8px;
       background: #f6f8fa;
@@ -4760,7 +4782,10 @@
                         <strong>水印图库</strong>
                         <span id="stampLibraryCount">0 个素材</span>
                       </div>
-                      <button id="uploadStampLibraryBtn" class="stamp-library-upload" type="button">+ 上传印章</button>
+                      <div class="stamp-library-actions">
+                        <button id="viewStampLibraryBtn" class="stamp-library-manage" type="button">查看全部</button>
+                        <button id="uploadStampLibraryBtn" class="stamp-library-upload" type="button">+ 上传印章</button>
+                      </div>
                     </div>
                     <div class="stamp-library-tabs" role="group" aria-label="印章分类">
                       <button class="stamp-library-tab is-active" type="button" data-stamp-category="all" aria-pressed="true">全部</button>
@@ -4897,6 +4922,21 @@
                   <input id="textureCustomOpacity" type="range" min="0" max="100" step="1" value="14" aria-label="自定义底纹不透明度" />
                   <output id="textureCustomOpacityValue">14%</output>
                 </label>
+
+                <div class="stamp-library texture-library">
+                  <div class="stamp-library-head">
+                    <div>
+                      <strong>底纹图库</strong>
+                      <span id="textureLibraryCount">0 个素材</span>
+                    </div>
+                    <div class="stamp-library-actions">
+                      <button id="viewTextureLibraryBtn" class="stamp-library-manage" type="button">查看全部</button>
+                      <button id="uploadTextureLibraryBtn" class="stamp-library-upload" type="button">+ 上传底纹</button>
+                    </div>
+                  </div>
+                  <div id="textureLibraryGrid" class="stamp-library-grid" role="listbox" aria-label="自定义底纹图库"></div>
+                  <p class="stamp-library-note">底纹图库与顶部素材库共用同一份数据；点击缩略图即可立即应用。</p>
+                </div>
 
                 <p class="info-note">自定义底纹按图案原始比例平铺；“铺满整图”会等比放大图案，使其覆盖整个画布。</p>
               </div>
@@ -5487,8 +5527,13 @@
         watermarkStampAngleValue: $("watermarkStampAngleValue"),
         watermarkStampBlend: $("watermarkStampBlend"),
         uploadStampLibraryBtn: $("uploadStampLibraryBtn"),
+        viewStampLibraryBtn: $("viewStampLibraryBtn"),
         stampLibraryGrid: $("stampLibraryGrid"),
-        stampLibraryCount: $("stampLibraryCount")
+        stampLibraryCount: $("stampLibraryCount"),
+        uploadTextureLibraryBtn: $("uploadTextureLibraryBtn"),
+        viewTextureLibraryBtn: $("viewTextureLibraryBtn"),
+        textureLibraryGrid: $("textureLibraryGrid"),
+        textureLibraryCount: $("textureLibraryCount")
       };
 
       const tabButtons = Array.from(document.querySelectorAll("[data-tab]"));
@@ -6522,10 +6567,30 @@
         return true;
       }
 
+      function ensureStampAssetTargetLayer() {
+        let layer = getSelectedWatermark();
+        if (!layer || layer.type !== "stamp") {
+          layer = appState.watermarks.find((item) => item.type === "stamp") || null;
+        }
+        if (!layer) {
+          layer = createStampWatermarkLayer();
+          appState.watermarks.push(layer);
+        }
+        selectedWatermarkId = layer.id;
+        stampImageTargetId = layer.id;
+        renderWatermarkList();
+        syncWatermarkEditor();
+        renderStampLibrary();
+        updateStampInteractionState();
+        requestRender();
+        return layer;
+      }
+
       function triggerAssetLibraryUpload() {
         const tabId = assetLibraryState.tab;
         if (tabId === "watermark") {
-          openStampUploader();
+          const layer = ensureStampAssetTargetLayer();
+          openStampUploader(layer.id);
           return;
         }
         if (tabId === "texture" && ui.textureFileInput) {
@@ -6546,8 +6611,16 @@
         showToast("当前素材类型暂不支持上传", "error");
       }
 
-      function openAssetLibrary() {
+      function openAssetLibrary(tabId) {
         if (!ui.assetLibraryModal) return;
+        if (
+          typeof tabId === "string" &&
+          ASSET_LIBRARY_TABS.some((tab) => tab.id === tabId)
+        ) {
+          assetLibraryState.tab = tabId;
+          assetLibraryState.query = "";
+          if (ui.assetSearchInput) ui.assetSearchInput.value = "";
+        }
         renderAssetLibrary();
         ui.assetLibraryModal.hidden = false;
         document.body.classList.add("asset-library-open");
@@ -6610,6 +6683,18 @@
 
         if (ui.assetUploadBtn) {
           ui.assetUploadBtn.addEventListener("click", triggerAssetLibraryUpload);
+        }
+        if (ui.viewStampLibraryBtn) {
+          ui.viewStampLibraryBtn.addEventListener("click", () => openAssetLibrary("watermark"));
+        }
+        if (ui.viewTextureLibraryBtn) {
+          ui.viewTextureLibraryBtn.addEventListener("click", () => openAssetLibrary("texture"));
+        }
+        if (ui.uploadTextureLibraryBtn && ui.textureFileInput) {
+          ui.uploadTextureLibraryBtn.addEventListener("click", () => {
+            ui.textureFileInput.value = "";
+            ui.textureFileInput.click();
+          });
         }
 
         bindRenameAssetEvents();
@@ -6812,6 +6897,7 @@
         if (ui.texturePreviewEmpty) ui.texturePreviewEmpty.hidden = hasCustom;
         if (ui.textureClearBtn) ui.textureClearBtn.hidden = !hasCustom;
         if (ui.textureUploadBtn) ui.textureUploadBtn.textContent = hasCustom ? "更换" : "+ 上传";
+        renderTextureLibrary();
       }
 
       /* ============================================================
@@ -7407,6 +7493,73 @@
 
           card.addEventListener("click", () => applyStampToSelectedLayer(item.id));
           ui.stampLibraryGrid.appendChild(card);
+        });
+      }
+
+      function renderTextureLibrary() {
+        if (!ui.textureLibraryGrid) return;
+        const items = Array.isArray(appState.textureLibrary) ? appState.textureLibrary : [];
+        const texture = appState.texture;
+        ui.textureLibraryGrid.innerHTML = "";
+
+        if (ui.textureLibraryCount) {
+          ui.textureLibraryCount.textContent = `${items.length} 个素材`;
+        }
+
+        if (!items.length) {
+          const empty = document.createElement("div");
+          empty.className = "stamp-library-empty";
+          empty.textContent = "底纹图库还是空的，上传一张图案开始使用";
+          ui.textureLibraryGrid.appendChild(empty);
+          return;
+        }
+
+        items.forEach((item) => {
+          const isSelected =
+            Boolean(texture.customImageUrl) &&
+            texture.customImageUrl === item.url &&
+            texture.mode === "custom" &&
+            texture.enabled;
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = `stamp-library-card${isSelected ? " is-selected" : ""}`;
+          card.dataset.textureId = item.id;
+          card.setAttribute("role", "option");
+          card.setAttribute("aria-selected", isSelected ? "true" : "false");
+          card.setAttribute("aria-label", item.name || "底纹素材");
+
+          const thumb = document.createElement("span");
+          thumb.className = "stamp-library-thumb";
+          const image = document.createElement("img");
+          image.src = item.url;
+          image.alt = item.name || "底纹素材";
+          image.loading = "lazy";
+          thumb.appendChild(image);
+
+          const name = document.createElement("span");
+          name.className = "stamp-library-name";
+          name.textContent = item.name || "未命名";
+          name.title = item.name || "未命名";
+
+          card.appendChild(thumb);
+          card.appendChild(name);
+
+          if (isSelected) {
+            const check = document.createElement("span");
+            check.className = "stamp-library-check";
+            check.textContent = "✓";
+            check.setAttribute("aria-hidden", "true");
+            card.appendChild(check);
+          }
+
+          card.addEventListener("click", () => {
+            applyTextureAssetFromLibrary({
+              imageObj: item.imageObj,
+              imageUrl: item.url,
+              name: item.name || "未命名底纹"
+            });
+          });
+          ui.textureLibraryGrid.appendChild(card);
         });
       }
 
@@ -12729,6 +12882,7 @@
         loadStampImageFile,
         getStampLibraryItem,
         renderStampLibrary,
+        renderTextureLibrary,
         applyStampToSelectedLayer,
         drawStampWatermarkLayer,
         drawStampSelectionBox,
