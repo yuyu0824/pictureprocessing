@@ -4899,10 +4899,35 @@
 
                 <label class="texture-select-row" for="watermarkBlend">
                   <span>混合模式</span>
-                  <select id="watermarkBlend" aria-label="水印混合模式">
-                    <option value="source-over">正常</option>
-                    <option value="soft-light" selected>柔光</option>
-                    <option value="multiply">正片叠底</option>
+                  <select id="watermarkBlend" aria-label="文字水印混合模式">
+                    <optgroup label="正常">
+                      <option value="source-over" selected>正常</option>
+                    </optgroup>
+                    <optgroup label="变暗">
+                      <option value="multiply">正片叠底</option>
+                      <option value="color-burn">颜色加深</option>
+                      <option value="darken">变暗</option>
+                    </optgroup>
+                    <optgroup label="变亮">
+                      <option value="screen">滤色 / 屏幕</option>
+                      <option value="color-dodge">颜色减淡</option>
+                      <option value="lighten">变亮</option>
+                    </optgroup>
+                    <optgroup label="对比度">
+                      <option value="overlay">叠加</option>
+                      <option value="hard-light">强光</option>
+                      <option value="soft-light">柔光</option>
+                    </optgroup>
+                    <optgroup label="差值">
+                      <option value="difference">差值</option>
+                      <option value="exclusion">排除</option>
+                    </optgroup>
+                    <optgroup label="颜色">
+                      <option value="hue">色相</option>
+                      <option value="saturation">饱和度</option>
+                      <option value="color">颜色</option>
+                      <option value="luminosity">明度</option>
+                    </optgroup>
                   </select>
                 </label>
                 </div>
@@ -4947,12 +4972,35 @@
                   </label>
                   <label class="texture-select-row" for="watermarkStampBlend">
                     <span>混合模式</span>
-                    <select id="watermarkStampBlend" aria-label="印章混合模式">
-                      <option value="source-over">正常</option>
-                      <option value="multiply">正片叠底</option>
-                      <option value="overlay">叠加</option>
-                      <option value="soft-light">柔光</option>
-                      <option value="screen">滤色</option>
+                    <select id="watermarkStampBlend" aria-label="印章/贴纸混合模式">
+                      <optgroup label="正常">
+                        <option value="source-over" selected>正常</option>
+                      </optgroup>
+                      <optgroup label="变暗">
+                        <option value="multiply">正片叠底</option>
+                        <option value="color-burn">颜色加深</option>
+                        <option value="darken">变暗</option>
+                      </optgroup>
+                      <optgroup label="变亮">
+                        <option value="screen">滤色 / 屏幕</option>
+                        <option value="color-dodge">颜色减淡</option>
+                        <option value="lighten">变亮</option>
+                      </optgroup>
+                      <optgroup label="对比度">
+                        <option value="overlay">叠加</option>
+                        <option value="hard-light">强光</option>
+                        <option value="soft-light">柔光</option>
+                      </optgroup>
+                      <optgroup label="差值">
+                        <option value="difference">差值</option>
+                        <option value="exclusion">排除</option>
+                      </optgroup>
+                      <optgroup label="颜色">
+                        <option value="hue">色相</option>
+                        <option value="saturation">饱和度</option>
+                        <option value="color">颜色</option>
+                        <option value="luminosity">明度</option>
+                      </optgroup>
                     </select>
                   </label>
 
@@ -5083,11 +5131,34 @@
                 <label class="texture-select-row">
                   <span>混合模式</span>
                   <select id="textureBlend" aria-label="自定义底纹混合模式">
-                    <option value="source-over">正常</option>
-                    <option value="multiply">正片叠底</option>
-                    <option value="overlay" selected>叠加</option>
-                    <option value="soft-light">柔光</option>
-                    <option value="screen">滤色</option>
+                    <optgroup label="正常">
+                      <option value="source-over" selected>正常</option>
+                    </optgroup>
+                    <optgroup label="变暗">
+                      <option value="multiply">正片叠底</option>
+                      <option value="color-burn">颜色加深</option>
+                      <option value="darken">变暗</option>
+                    </optgroup>
+                    <optgroup label="变亮">
+                      <option value="screen">滤色 / 屏幕</option>
+                      <option value="color-dodge">颜色减淡</option>
+                      <option value="lighten">变亮</option>
+                    </optgroup>
+                    <optgroup label="对比度">
+                      <option value="overlay">叠加</option>
+                      <option value="hard-light">强光</option>
+                      <option value="soft-light">柔光</option>
+                    </optgroup>
+                    <optgroup label="差值">
+                      <option value="difference">差值</option>
+                      <option value="exclusion">排除</option>
+                    </optgroup>
+                    <optgroup label="颜色">
+                      <option value="hue">色相</option>
+                      <option value="saturation">饱和度</option>
+                      <option value="color">颜色</option>
+                      <option value="luminosity">明度</option>
+                    </optgroup>
                   </select>
                 </label>
                 <label class="texture-select-row">
@@ -5462,6 +5533,28 @@
       };
 
       const BORDER_TYPES = ["none", "polaroid", "film", "stamp", "gallery", "dashed"];
+      const BLEND_MODES = [
+        "source-over",
+        "multiply",
+        "color-burn",
+        "darken",
+        "screen",
+        "color-dodge",
+        "lighten",
+        "overlay",
+        "hard-light",
+        "soft-light",
+        "difference",
+        "exclusion",
+        "hue",
+        "saturation",
+        "color",
+        "luminosity"
+      ];
+
+      function normalizeBlendMode(value) {
+        return BLEND_MODES.includes(value) ? value : "source-over";
+      }
       const BORDER_DEFAULT_COLORS = {
         none: "#ffffff",
         polaroid: "#ffffff",
@@ -5544,7 +5637,7 @@
           customImage: null,
           customImageName: "",
           customImageUrl: "",
-          blendMode: "overlay",
+          blendMode: "source-over",
           fillMode: "cover"
         }
       };
@@ -7206,7 +7299,7 @@
           texture: "none",
           frame: false,
           inverseStroke: false,
-          blendMode: "soft-light",
+          blendMode: "source-over",
           variableText: ""
         };
       }
@@ -8703,6 +8796,7 @@
           ui.watermarkStampBlend.addEventListener("change", () => {
             const layer = getSelectedWatermark();
             if (!layer || layer.type !== "stamp") return;
+            if (!BLEND_MODES.includes(ui.watermarkStampBlend.value)) return;
             layer.blendMode = ui.watermarkStampBlend.value;
             requestRender();
           });
@@ -8939,7 +9033,7 @@
           ui.watermarkBlend.addEventListener("change", () => {
             const layer = getSelectedWatermark();
             if (!layer) return;
-            if (!["source-over", "soft-light", "multiply"].includes(ui.watermarkBlend.value)) return;
+            if (!BLEND_MODES.includes(ui.watermarkBlend.value)) return;
             layer.blendMode = ui.watermarkBlend.value;
             requestRender();
           });
@@ -11483,7 +11577,7 @@
           }
         }
 
-        ctx.globalCompositeOperation = texture.blendMode || "source-over";
+        ctx.globalCompositeOperation = normalizeBlendMode(texture.blendMode);
         ctx.fillStyle = pattern;
         ctx.fillRect(0, 0, width, height);
       }
@@ -11957,7 +12051,7 @@
           opacity,
           centerX,
           centerY,
-          blendMode: ["source-over", "soft-light", "multiply"].includes(layer.blendMode) ? layer.blendMode : "source-over"
+          blendMode: normalizeBlendMode(layer.blendMode)
         };
       }
 
@@ -11974,8 +12068,7 @@
         const opacity = clampNumber(Number(layer.opacity) || 0, 0, 1);
         if (opacity <= 0) return;
 
-        const allowedBlend = ["source-over", "soft-light", "multiply"];
-        const blendMode = allowedBlend.includes(layer.blendMode) ? layer.blendMode : "source-over";
+        const blendMode = normalizeBlendMode(layer.blendMode);
         const centerFontSize = clampNumber(fontSize * 2.4, 24, 240);
         const centerLineHeight = centerFontSize * 1.25;
         const fontSpec = getWatermarkFontSpec(layer);
@@ -12096,8 +12189,7 @@
         const opacity = clampNumber(Number(layer.opacity) || 0, 0, 1);
         if (opacity <= 0) return null;
 
-        const allowedBlend = ["source-over", "multiply", "overlay", "soft-light", "screen"];
-        const blendMode = allowedBlend.includes(layer.blendMode) ? layer.blendMode : "source-over";
+        const blendMode = normalizeBlendMode(layer.blendMode);
         const scale = clampNumber(Number(layer.scale) || 1, 0.1, 3);
         const angle = (clampNumber(Number(layer.angle) || 0, -180, 180) * Math.PI) / 180;
         const baseMax = Math.max(16, Math.min(width, height) * 0.24);
@@ -12471,6 +12563,7 @@
         appState.watermarks.forEach((layer) => {
           if (layer.sticker) drawLayer(layer);
         });
+        ctx.globalCompositeOperation = "source-over";
       }
 
       function notifyCanvasSafety(size) {
@@ -13611,8 +13704,7 @@
 
         if (ui.textureBlend) {
           ui.textureBlend.addEventListener("change", () => {
-            const allowed = ["source-over", "multiply", "overlay", "soft-light", "screen"];
-            if (!allowed.includes(ui.textureBlend.value)) return;
+            if (!BLEND_MODES.includes(ui.textureBlend.value)) return;
             appState.texture.blendMode = ui.textureBlend.value;
             requestRender();
           });
@@ -13946,5 +14038,4 @@
     })();
   </script>
 </body>
-</html>
 </html>
