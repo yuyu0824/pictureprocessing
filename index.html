@@ -1511,12 +1511,29 @@
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
+      -ms-overflow-style: none;
+      scrollbar-gutter: auto;
+    }
+
+    /* Keep wheel/touch scrolling, but never paint a native scrollbar. */
+    .tab-panel,
+    .photo-list,
+    .asset-tabs,
+    .asset-library-scroll,
+    .shortcut-edit-list {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      scrollbar-gutter: auto;
     }
 
     .tab-panel::-webkit-scrollbar,
-    .photo-list::-webkit-scrollbar {
-      width: 0;
-      height: 0;
+    .photo-list::-webkit-scrollbar,
+    .asset-tabs::-webkit-scrollbar,
+    .asset-library-scroll::-webkit-scrollbar,
+    .shortcut-edit-list::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
     }
 
     .tab-panel.is-active {
@@ -2109,6 +2126,13 @@
       background: #ff6b35;
     }
 
+    .settings-note {
+      margin: 7px 0 1px;
+      color: #8a94a1;
+      font-size: 8px;
+      line-height: 1.55;
+    }
+
     .setting-row {
       display: grid;
       grid-template-columns: 49px 1fr 46px;
@@ -2186,6 +2210,31 @@
       background: #fbf6f2;
       font-size: 9px;
       line-height: 1.55;
+    }
+
+    .border-style-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .border-style-option {
+      height: 34px;
+      border: 1px solid #e4e9ef;
+      border-radius: 10px;
+      background: #fff;
+      color: #7c8693;
+      font-size: 9px;
+      font-weight: 700;
+      transition: all 160ms ease;
+    }
+
+    .border-style-option.is-active {
+      border-color: rgba(255, 107, 53, 0.45);
+      color: #b94f2a;
+      background: #fff6f0;
+      box-shadow: 0 3px 9px rgba(163, 78, 81, 0.12);
     }
 
     /* ============================================================
@@ -2623,9 +2672,36 @@
        ============================================================ */
     .watermark-actions {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
       margin-bottom: 9px;
+    }
+
+    .watermark-mode-tabs {
+      display: flex;
+      gap: 3px;
+      margin: 0 0 8px;
+      padding: 3px;
+      border: 1px solid #e4e9ef;
+      border-radius: 10px;
+      background: #f4f6f9;
+    }
+
+    .watermark-mode-btn {
+      flex: 1;
+      min-height: 30px;
+      border-radius: 8px;
+      color: #697482;
+      background: transparent;
+      font-size: 9.5px;
+      font-weight: 800;
+      transition: color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .watermark-mode-btn.is-active {
+      color: #242d38;
+      background: #fff;
+      box-shadow: 0 2px 7px rgba(31, 41, 55, 0.09);
     }
 
     .watermark-add {
@@ -4061,8 +4137,10 @@
 
       .preview-zone {
         left: var(--pc-sidebar-width);
-        right: 0;
-        width: auto;
+        right: auto;
+        width: calc(100% - var(--pc-sidebar-width));
+        max-width: calc(100% - var(--pc-sidebar-width));
+        overflow: hidden !important;
         /* JS still tracks the default bottom-sheet height; on desktop the
            inspector is a sidebar, so the canvas must ignore that reserve. */
         --sheet-reserve: 0px !important;
@@ -4081,9 +4159,10 @@
         min-height: 0 !important;
         max-height: none !important;
         border-radius: 0;
-        box-shadow:
-          26px 0 70px rgba(5, 10, 18, 0.32),
-          inset -1px 0 0 rgba(255, 255, 255, 0.7);
+        /* The canvas image shadow is painted inside <canvas> only.
+           Never let a container shadow create a ghost gutter here. */
+        box-shadow: none !important;
+        border-right: 1px solid #e0e0e0;
         transition: none;
         will-change: auto;
       }
@@ -4096,23 +4175,36 @@
         display: none !important;
       }
 
+      .sheet,
+      .sheet-body,
+      .tab-panels,
+      .tab-panel {
+        box-sizing: border-box;
+      }
+
       .sheet-body {
+        min-height: 0;
         padding-top: 8px;
+        overflow: hidden;
+      }
+
+      .tab-panels {
+        min-height: 0;
       }
 
       .tab-panel {
+        min-height: 0;
         padding: 16px 18px 28px;
-        scrollbar-width: thin;
+        overflow-y: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        scrollbar-gutter: auto;
       }
 
       .tab-panel::-webkit-scrollbar {
-        width: 6px;
-        height: 6px;
-      }
-
-      .tab-panel::-webkit-scrollbar-thumb {
-        border-radius: 999px;
-        background: rgba(83, 99, 118, 0.24);
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
       }
 
       .global-bar {
@@ -4129,9 +4221,14 @@
         transform: translateX(-50%);
       }
 
+      .canvas-stage {
+        overflow: hidden !important;
+      }
+
       .canvas-wrapper {
         padding-left: 48px;
         padding-right: 48px;
+        overflow: hidden !important;
         cursor: grab;
       }
 
@@ -4480,10 +4577,76 @@
                 </label>
               </div>
 
+              <div class="settings-card">
+                <p class="settings-section-title">边框样式</p>
+                <div class="border-style-grid" role="group" aria-label="边框样式">
+                  <button class="border-style-option is-active" type="button" data-border-type="none" aria-pressed="true">无</button>
+                  <button class="border-style-option" type="button" data-border-type="polaroid" aria-pressed="false">拍立得</button>
+                  <button class="border-style-option" type="button" data-border-type="film" aria-pressed="false">电影胶片</button>
+                  <button class="border-style-option" type="button" data-border-type="stamp" aria-pressed="false">邮票</button>
+                  <button class="border-style-option" type="button" data-border-type="gallery" aria-pressed="false">极简画廊</button>
+                  <button class="border-style-option" type="button" data-border-type="dashed" aria-pressed="false">虚线</button>
+                </div>
+                <div id="borderSettings" hidden>
+                  <div class="color-row">
+                    <span>边框颜色</span>
+                    <input id="borderColor" type="color" value="#ffffff" aria-label="边框颜色" />
+                    <code id="borderColorValue">#ffffff</code>
+                  </div>
+                  <label class="setting-row">
+                    <span>边框厚度</span>
+                    <input id="borderThickness" type="range" min="0" max="300" step="1" value="15" aria-label="边框厚度" />
+                    <output id="borderThicknessValue">15px</output>
+                  </label>
+                  <label class="setting-row" id="borderBottomRow">
+                    <span>底边厚度</span>
+                    <input id="borderBottomThickness" type="range" min="0" max="800" step="1" value="40" aria-label="边框底边厚度" />
+                    <output id="borderBottomThicknessValue">40px</output>
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <p class="settings-section-title">立体阴影</p>
+                <div class="check-row">
+                  <label for="shadowToggle">启用立体阴影</label>
+                  <input id="shadowToggle" type="checkbox" aria-label="启用立体阴影" />
+                </div>
+                <div id="shadowSettings" hidden>
+                  <div class="color-row">
+                    <span>阴影颜色</span>
+                    <input id="shadowColor" type="color" value="#000000" aria-label="阴影颜色" />
+                    <code id="shadowColorValue">#000000</code>
+                  </div>
+                  <label class="setting-row">
+                    <span>阴影强度</span>
+                    <input id="shadowOpacity" type="range" min="0" max="100" step="1" value="50" aria-label="阴影不透明度" />
+                    <output id="shadowOpacityValue">50%</output>
+                  </label>
+                  <label class="setting-row">
+                    <span>模糊度</span>
+                    <input id="shadowBlur" type="range" min="0" max="150" step="1" value="30" aria-label="阴影模糊度" />
+                    <output id="shadowBlurValue">30px</output>
+                  </label>
+                  <label class="setting-row">
+                    <span>水平偏移 X</span>
+                    <input id="shadowOffsetX" type="range" min="-100" max="100" step="1" value="0" aria-label="阴影水平偏移" />
+                    <output id="shadowOffsetXValue">0px</output>
+                  </label>
+                  <label class="setting-row">
+                    <span>垂直偏移 Y</span>
+                    <input id="shadowOffsetY" type="range" min="-100" max="100" step="1" value="15" aria-label="阴影垂直偏移" />
+                    <output id="shadowOffsetYValue">15px</output>
+                  </label>
+                  <p class="settings-note">颜色与强度共同决定阴影深浅；模糊和偏移会随画布分辨率等比放大。</p>
+                </div>
+              </div>
+
               <details class="background-settings" open>
                 <summary>画布背景设置</summary>
 
                 <div class="bg-grid" role="group" aria-label="画布背景类型">
+                  <button class="bg-option" type="button" data-bg-type="none" aria-pressed="false">透明 / 无背景</button>
                   <button class="bg-option" type="button" data-bg-type="color" aria-pressed="false">纯色</button>
                   <button class="bg-option" type="button" data-bg-type="gradient" aria-pressed="false">渐变</button>
                   <button class="bg-option is-active" type="button" data-bg-type="blur" aria-pressed="true">原图模糊</button>
@@ -4594,6 +4757,14 @@
                   </svg>
                   印章层
                 </button>
+                <button id="addStickerWatermarkBtn" class="watermark-add" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="4.2" y="4.2" width="15.6" height="15.6" rx="4" stroke="currentColor" stroke-width="1.7" />
+                    <path d="M8.2 14.6l3.1-3 2.2 2.1 2.3-2.3 1.9 1.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="9" cy="9" r="1.2" fill="currentColor" />
+                  </svg>
+                  贴纸层
+                </button>
               </div>
               <input id="stampUploader" class="watermark-font-uploader" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" aria-label="选择印章图片" />
 
@@ -4610,6 +4781,10 @@
                 </div>
 
                 <div id="watermarkTextEditor">
+                <div class="watermark-mode-tabs" role="group" aria-label="文字水印排布模式">
+                  <button class="watermark-mode-btn is-active" type="button" data-watermark-mode="tile" aria-pressed="true">规则平铺</button>
+                  <button class="watermark-mode-btn" type="button" data-watermark-mode="free" aria-pressed="false">自由移动</button>
+                </div>
                 <label class="watermark-field" for="watermarkText">
                   <span>文字内容（支持换行与变量）</span>
                   <textarea id="watermarkText" class="watermark-textarea" rows="2" placeholder="输入水印文字，支持 {日期}、{文件名} 等变量" aria-label="水印文字内容"></textarea>
@@ -4625,7 +4800,7 @@
                   </button>
                 </div>
 
-                <label class="texture-select-row" for="watermarkLayout">
+                <label class="texture-select-row" id="watermarkLayoutRow" for="watermarkLayout">
                   <span>排布方式</span>
                   <select id="watermarkLayout" aria-label="水印排布方式">
                     <option value="matrix">整齐矩阵平铺</option>
@@ -4749,6 +4924,11 @@
                       <option value="tile">规则平铺</option>
                       <option value="free">自由移动</option>
                     </select>
+                  </label>
+                  <label class="setting-row" id="watermarkStampSpacingRow">
+                    <span>平铺间距</span>
+                    <input id="watermarkStampSpacing" type="range" min="50" max="500" step="1" value="150" aria-label="印章平铺间距" />
+                    <output id="watermarkStampSpacingValue">150px</output>
                   </label>
                   <label class="setting-row">
                     <span>不透明度</span>
@@ -5281,6 +5461,16 @@
         grid: { label: "宫格", type: "grid", padding: 14, gap: 10, radius: 8 }
       };
 
+      const BORDER_TYPES = ["none", "polaroid", "film", "stamp", "gallery", "dashed"];
+      const BORDER_DEFAULT_COLORS = {
+        none: "#ffffff",
+        polaroid: "#ffffff",
+        film: "#111318",
+        stamp: "#ffffff",
+        gallery: "#f3efe7",
+        dashed: "#ffffff"
+      };
+
       const ACTION_ICONS = {
         up: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19.2V5.1M12 5.1 6.5 10.6M12 5.1l5.5 5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 3.2h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
         down: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.8v14.1M12 18.9l5.5-5.5M12 18.9l-5.5-5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 20.8h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
@@ -5298,7 +5488,21 @@
           padding: 23,
           gap: 16,
           radius: 0,
-          subtitleRatio: 0.22
+          subtitleRatio: 0.22,
+          border: {
+            type: "none",
+            color: "#ffffff",
+            thickness: 15,
+            bottomThickness: 40
+          },
+          shadow: {
+            enabled: false,
+            color: "#000000",
+            opacity: 0.5,
+            blur: 30,
+            offsetX: 0,
+            offsetY: 15
+          }
         },
         background: {
           type: "blur",
@@ -5425,6 +5629,26 @@
         subtitleSettings: $("subtitleSettings"),
         subtitleRatio: $("subtitleRatio"),
         subtitleRatioValue: $("subtitleRatioValue"),
+        borderSettings: $("borderSettings"),
+        borderColor: $("borderColor"),
+        borderColorValue: $("borderColorValue"),
+        borderThickness: $("borderThickness"),
+        borderThicknessValue: $("borderThicknessValue"),
+        borderBottomRow: $("borderBottomRow"),
+        borderBottomThickness: $("borderBottomThickness"),
+        borderBottomThicknessValue: $("borderBottomThicknessValue"),
+        shadowToggle: $("shadowToggle"),
+        shadowSettings: $("shadowSettings"),
+        shadowColor: $("shadowColor"),
+        shadowColorValue: $("shadowColorValue"),
+        shadowOpacity: $("shadowOpacity"),
+        shadowOpacityValue: $("shadowOpacityValue"),
+        shadowBlur: $("shadowBlur"),
+        shadowBlurValue: $("shadowBlurValue"),
+        shadowOffsetX: $("shadowOffsetX"),
+        shadowOffsetXValue: $("shadowOffsetXValue"),
+        shadowOffsetY: $("shadowOffsetY"),
+        shadowOffsetYValue: $("shadowOffsetYValue"),
         bgColor: $("bgColor"),
         bgBlur: $("bgBlur"),
         bgBlurValue: $("bgBlurValue"),
@@ -5470,6 +5694,7 @@
         textureCustomOpacityValue: $("textureCustomOpacityValue"),
         addWatermarkTextBtn: $("addWatermarkTextBtn"),
         addWatermarkStampBtn: $("addWatermarkStampBtn"),
+        addStickerWatermarkBtn: $("addStickerWatermarkBtn"),
         watermarkCount: $("watermarkCount"),
         watermarkList: $("watermarkList"),
         watermarkEditor: $("watermarkEditor"),
@@ -5486,6 +5711,7 @@
         watermarkShortcutDoneBtn: $("watermarkShortcutDoneBtn"),
         closeWatermarkShortcutsBtn: $("closeWatermarkShortcutsBtn"),
         watermarkLayout: $("watermarkLayout"),
+        watermarkLayoutRow: $("watermarkLayoutRow"),
         watermarkSpacingRow: $("watermarkSpacingRow"),
         watermarkSpacing: $("watermarkSpacing"),
         watermarkSpacingValue: $("watermarkSpacingValue"),
@@ -5519,6 +5745,9 @@
         watermarkStampPreviewEmpty: $("watermarkStampPreviewEmpty"),
         watermarkStampFileName: $("watermarkStampFileName"),
         watermarkStampMode: $("watermarkStampMode"),
+        watermarkStampSpacingRow: $("watermarkStampSpacingRow"),
+        watermarkStampSpacing: $("watermarkStampSpacing"),
+        watermarkStampSpacingValue: $("watermarkStampSpacingValue"),
         watermarkStampOpacity: $("watermarkStampOpacity"),
         watermarkStampOpacityValue: $("watermarkStampOpacityValue"),
         watermarkStampScale: $("watermarkStampScale"),
@@ -5540,11 +5769,13 @@
       const tabPanels = Array.from(document.querySelectorAll("[data-panel]"));
       const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
       const layoutButtons = Array.from(document.querySelectorAll("[data-layout-type]"));
+      const borderTypeButtons = Array.from(document.querySelectorAll("[data-border-type]"));
       const bgTypeButtons = Array.from(document.querySelectorAll("[data-bg-type]"));
       const bgGroups = Array.from(document.querySelectorAll("[data-bg-when]"));
       const textureModeButtons = Array.from(document.querySelectorAll("[data-texture-mode]"));
       const textureTypeButtons = Array.from(document.querySelectorAll("[data-texture-type]"));
       const texturePanes = Array.from(document.querySelectorAll("[data-texture-pane]"));
+      const watermarkModeButtons = Array.from(document.querySelectorAll("[data-watermark-mode]"));
       const watermarkEffectButtons = Array.from(document.querySelectorAll("[data-watermark-effect]"));
       const exportModeButtons = Array.from(document.querySelectorAll("[data-export-mode]"));
 
@@ -5562,6 +5793,7 @@
       let initialized = false;
       let selectedWatermarkId = null;
       let watermarkSequence = 0;
+      let watermarkMeasureContext = null;
       let watermarkEventBound = false;
       let watermarkPhotoRects = [];
       let watermarkTextMaskCache = new Map();
@@ -5713,6 +5945,51 @@
         if (ui.subtitleSettings) ui.subtitleSettings.hidden = layout.type !== "subtitle";
         if (ui.subtitleRatio) ui.subtitleRatio.value = String(Math.round(subtitleRatio * 100));
         if (ui.subtitleRatioValue) ui.subtitleRatioValue.textContent = `${Math.round(subtitleRatio * 100)}%`;
+
+        const border = layout.border || {};
+        const shadow = layout.shadow || {};
+        const borderType = BORDER_TYPES.includes(border.type) ? border.type : "none";
+        const borderEnabled = borderType !== "none";
+        const shadowEnabled = Boolean(shadow.enabled);
+        const thickness = Math.round(clampNumber(Number(border.thickness), 0, 300));
+        const bottomThickness = Math.round(clampNumber(Number(border.bottomThickness), 0, 800));
+        const shadowColor = /^#[0-9a-f]{6}$/i.test(String(shadow.color || "")) ? shadow.color : "#000000";
+        const shadowOpacityPercent = Math.round(clampNumber(
+          Number.isFinite(Number(shadow.opacity)) ? Number(shadow.opacity) : 0.5,
+          0,
+          1
+        ) * 100);
+        const shadowBlur = Math.round(clampNumber(Number(shadow.blur), 0, 150));
+        const shadowOffsetX = Math.round(clampNumber(Number(shadow.offsetX), -100, 100));
+        const shadowOffsetY = Math.round(clampNumber(Number(shadow.offsetY), -100, 100));
+
+        borderTypeButtons.forEach((button) => {
+          const active = button.dataset.borderType === borderType;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+
+        if (ui.borderSettings) ui.borderSettings.hidden = !borderEnabled;
+        if (ui.borderColor) ui.borderColor.value = border.color || "#ffffff";
+        if (ui.borderColorValue) ui.borderColorValue.textContent = border.color || "#ffffff";
+        if (ui.borderThickness) ui.borderThickness.value = String(thickness);
+        if (ui.borderThicknessValue) ui.borderThicknessValue.textContent = `${thickness}px`;
+        if (ui.borderBottomThickness) ui.borderBottomThickness.value = String(bottomThickness);
+        if (ui.borderBottomThicknessValue) ui.borderBottomThicknessValue.textContent = `${bottomThickness}px`;
+        if (ui.borderBottomRow) ui.borderBottomRow.hidden = borderType !== "polaroid";
+
+        if (ui.shadowToggle) ui.shadowToggle.checked = shadowEnabled;
+        if (ui.shadowSettings) ui.shadowSettings.hidden = !shadowEnabled;
+        if (ui.shadowColor) ui.shadowColor.value = shadowColor;
+        if (ui.shadowColorValue) ui.shadowColorValue.textContent = shadowColor;
+        if (ui.shadowOpacity) ui.shadowOpacity.value = String(shadowOpacityPercent);
+        if (ui.shadowOpacityValue) ui.shadowOpacityValue.textContent = `${shadowOpacityPercent}%`;
+        if (ui.shadowBlur) ui.shadowBlur.value = String(shadowBlur);
+        if (ui.shadowBlurValue) ui.shadowBlurValue.textContent = `${shadowBlur}px`;
+        if (ui.shadowOffsetX) ui.shadowOffsetX.value = String(shadowOffsetX);
+        if (ui.shadowOffsetXValue) ui.shadowOffsetXValue.textContent = `${shadowOffsetX}px`;
+        if (ui.shadowOffsetY) ui.shadowOffsetY.value = String(shadowOffsetY);
+        if (ui.shadowOffsetYValue) ui.shadowOffsetYValue.textContent = `${shadowOffsetY}px`;
 
         syncPresetUi();
       }
@@ -6916,6 +7193,8 @@
           text: "仅供展示\nCherish",
           mode: "tile",
           layout: "matrix",
+          x: 0.5,
+          y: 0.5,
           effect: "none",
           fontFamily: "sans-serif",
           spacing: 180,
@@ -6939,7 +7218,7 @@
           enabled: true,
           stampId: null,
           mode: "tile",
-          spacing: 220,
+          spacing: 150,
           opacity: 0.22,
           scale: 1,
           angle: -15,
@@ -6968,7 +7247,7 @@
         if (!layer) return "matrix";
         if (layer.layout === "signature") return "corner-rb";
         if (WATERMARK_LAYOUTS.includes(layer.layout)) return layer.layout;
-        return layer.mode === "free" ? "corner-rb" : "matrix";
+        return "matrix";
       }
 
       function getWatermarkEffect(layer) {
@@ -8048,6 +8327,31 @@
         showToast("已添加印章层，请从图库选择或上传印章");
       }
 
+      function createStickerWatermarkLayer() {
+        const layer = createStampWatermarkLayer();
+        layer.sticker = true;
+        layer.mode = "free";
+        layer.angle = 0;
+        layer.scale = 1;
+        layer.opacity = 1;
+        layer.blendMode = "source-over";
+        return layer;
+      }
+
+      function addStickerWatermarkLayer() {
+        const layer = createStickerWatermarkLayer();
+        appState.watermarks.push(layer);
+        selectedWatermarkId = layer.id;
+        stampImageTargetId = layer.id;
+        renderWatermarkList();
+        syncWatermarkEditor();
+        renderStampLibrary();
+        updateStampInteractionState();
+        requestRender();
+        openStampUploader(layer.id);
+        showToast("贴纸层已创建，选择一张 PNG 图片即可贴上");
+      }
+
       function deleteWatermarkLayer(id) {
         const index = appState.watermarks.findIndex((layer) => layer.id === id);
         if (index < 0) return;
@@ -8075,7 +8379,7 @@
         if (!appState.watermarks.length) {
           const empty = document.createElement("div");
           empty.className = "watermark-empty";
-          empty.textContent = "还没有水印层，点击上方「文字层」或「印章层」开始。";
+          empty.textContent = "还没有水印层，点击上方「文字层」「印章层」或「贴纸层」开始。";
           ui.watermarkList.appendChild(empty);
           updateStampInteractionState();
           return;
@@ -8096,7 +8400,8 @@
           toggle.type = "checkbox";
           toggle.className = "watermark-toggle";
           toggle.checked = Boolean(layer.enabled);
-          toggle.setAttribute("aria-label", `显示水印：${isStamp ? (stampItem ? stampItem.name : "未选择印章") : layer.text || "文字层"}`);
+          const layerLabel = isStamp ? (layer.sticker ? "贴纸" : "印章") : "文字";
+          toggle.setAttribute("aria-label", `显示水印：${isStamp ? (stampItem ? stampItem.name : `未选择${layerLabel}`) : layer.text || "文字层"}`);
           toggle.addEventListener("click", (event) => event.stopPropagation());
           toggle.addEventListener("change", () => {
             layer.enabled = toggle.checked;
@@ -8107,7 +8412,7 @@
 
           const type = document.createElement("span");
           type.className = "watermark-type";
-          type.textContent = isStamp ? "印章" : "文字";
+          type.textContent = layerLabel;
 
           const preview = document.createElement("span");
           preview.className = "watermark-preview";
@@ -8163,6 +8468,15 @@
         });
       }
 
+      function syncWatermarkModeButtons(mode) {
+        const activeMode = mode === "free" ? "free" : "tile";
+        watermarkModeButtons.forEach((button) => {
+          const active = button.dataset.watermarkMode === activeMode;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+      }
+
       function syncWatermarkEffectChips(effect) {
         const activeEffect = WATERMARK_EFFECTS.includes(effect) ? effect : "none";
         watermarkEffectButtons.forEach((button) => {
@@ -8187,7 +8501,7 @@
         if (ui.watermarkStampEditor) ui.watermarkStampEditor.hidden = !isStamp;
 
         if (ui.watermarkEditorType) {
-          const label = isStamp ? "印章层" : "文字层";
+          const label = isStamp ? (layer.sticker ? "贴纸层" : "印章层") : "文字层";
           ui.watermarkEditorType.textContent = layer.enabled ? label : `${label} · 已停用`;
         }
 
@@ -8195,6 +8509,14 @@
           const stampItem = getStampLibraryItem(layer.stampId);
           const hasImage = Boolean(stampItem && stampItem.imageObj);
           if (ui.watermarkStampMode) ui.watermarkStampMode.value = layer.mode === "free" ? "free" : "tile";
+          const stampTiled = layer.mode !== "free";
+          const stampSpacing = Math.round(clampNumber(Number(layer.spacing) || 150, 50, 500));
+          if (ui.watermarkStampSpacingRow) ui.watermarkStampSpacingRow.hidden = !stampTiled;
+          if (ui.watermarkStampSpacing) {
+            ui.watermarkStampSpacing.value = String(stampSpacing);
+            ui.watermarkStampSpacing.disabled = !stampTiled;
+          }
+          if (ui.watermarkStampSpacingValue) ui.watermarkStampSpacingValue.textContent = `${stampSpacing}px`;
           const stampOpacity = Math.round(clampNumber(Number(layer.opacity) || 0, 0, 1) * 100);
           if (ui.watermarkStampOpacity) ui.watermarkStampOpacity.value = String(stampOpacity);
           if (ui.watermarkStampOpacityValue) ui.watermarkStampOpacityValue.textContent = `${stampOpacity}%`;
@@ -8204,8 +8526,11 @@
           if (ui.watermarkStampAngle) ui.watermarkStampAngle.value = String(clampNumber(Number(layer.angle) || 0, -180, 180));
           if (ui.watermarkStampAngleValue) ui.watermarkStampAngleValue.textContent = `${clampNumber(Number(layer.angle) || 0, -180, 180)}°`;
           if (ui.watermarkStampBlend) ui.watermarkStampBlend.value = layer.blendMode || "source-over";
-          if (ui.watermarkStampFileName) ui.watermarkStampFileName.textContent = hasImage ? stampItem.name || "印章图片" : "PNG / JPG / WEBP";
-          if (ui.chooseStampImageBtn) ui.chooseStampImageBtn.textContent = hasImage ? "更换印章图片" : "选择印章图片";
+          if (ui.watermarkStampFileName) ui.watermarkStampFileName.textContent = hasImage ? stampItem.name || (layer.sticker ? "贴纸图片" : "印章图片") : "PNG / JPG / WEBP";
+          if (ui.chooseStampImageBtn) {
+            const assetLabel = layer.sticker ? "贴纸" : "印章";
+            ui.chooseStampImageBtn.textContent = hasImage ? `更换${assetLabel}图片` : `选择${assetLabel}图片`;
+          }
           if (ui.watermarkStampPreviewImg) {
             if (hasImage) {
               if (ui.watermarkStampPreviewImg.getAttribute("src") !== stampItem.url) {
@@ -8223,11 +8548,14 @@
         }
 
         const layout = getWatermarkLayout(layer);
+        const textMode = layer.mode === "free" ? "free" : "tile";
+        syncWatermarkModeButtons(textMode);
         if (ui.watermarkText) ui.watermarkText.value = layer.text || "";
         if (ui.watermarkLayout) ui.watermarkLayout.value = layout;
+        if (ui.watermarkLayoutRow) ui.watermarkLayoutRow.hidden = textMode === "free";
 
-        const isTiled = layout === "matrix" || layout === "staggered" || layout === "cross";
-        if (ui.watermarkSpacingRow) ui.watermarkSpacingRow.hidden = !isTiled;
+        const isTiled = textMode !== "free" && (layout === "matrix" || layout === "staggered" || layout === "cross");
+        if (ui.watermarkSpacingRow) ui.watermarkSpacingRow.hidden = textMode === "free" || !isTiled;
         if (ui.watermarkSpacing) {
           ui.watermarkSpacing.disabled = !isTiled;
           ui.watermarkSpacing.value = String(layer.spacing);
@@ -8283,6 +8611,9 @@
         if (ui.addWatermarkStampBtn) {
           ui.addWatermarkStampBtn.addEventListener("click", addStampWatermarkLayer);
         }
+        if (ui.addStickerWatermarkBtn) {
+          ui.addStickerWatermarkBtn.addEventListener("click", addStickerWatermarkLayer);
+        }
         if (ui.chooseStampImageBtn) {
           ui.chooseStampImageBtn.addEventListener("click", () => {
             const layer = getSelectedWatermark();
@@ -8317,8 +8648,21 @@
             const layer = getSelectedWatermark();
             if (!layer || layer.type !== "stamp") return;
             layer.mode = ui.watermarkStampMode.value === "free" ? "free" : "tile";
+            if (ui.watermarkStampSpacingRow) ui.watermarkStampSpacingRow.hidden = layer.mode === "free";
+            if (ui.watermarkStampSpacing) ui.watermarkStampSpacing.disabled = layer.mode === "free";
             if (stampDragState) endStampDrag();
             updateStampInteractionState();
+            requestRender();
+          });
+        }
+        if (ui.watermarkStampSpacing) {
+          ui.watermarkStampSpacing.addEventListener("input", () => {
+            const layer = getSelectedWatermark();
+            if (!layer || layer.type !== "stamp") return;
+            layer.spacing = Math.round(clampNumber(Number(ui.watermarkStampSpacing.value) || 150, 50, 500));
+            if (ui.watermarkStampSpacingValue) {
+              ui.watermarkStampSpacingValue.textContent = `${layer.spacing}px`;
+            }
             requestRender();
           });
         }
@@ -8482,6 +8826,21 @@
           });
         }
 
+        watermarkModeButtons.forEach((button) => {
+          button.addEventListener("click", () => {
+            const layer = getSelectedWatermark();
+            if (!layer || layer.type === "stamp") return;
+            const mode = button.dataset.watermarkMode === "free" ? "free" : "tile";
+            layer.mode = mode;
+            if (!Number.isFinite(Number(layer.x))) layer.x = 0.5;
+            if (!Number.isFinite(Number(layer.y))) layer.y = 0.5;
+            if (stampDragState) endStampDrag();
+            syncWatermarkEditor();
+            updateStampInteractionState();
+            requestRender();
+          });
+        });
+
         if (ui.watermarkLayout) {
           ui.watermarkLayout.addEventListener("change", () => {
             const layer = getSelectedWatermark();
@@ -8490,7 +8849,7 @@
               ? ui.watermarkLayout.value
               : "matrix";
             layer.layout = layout;
-            layer.mode = layout === "matrix" || layout === "staggered" || layout === "cross" ? "tile" : "free";
+            layer.mode = "tile";
             syncWatermarkEditor();
             requestRender();
           });
@@ -10341,38 +10700,40 @@
 
         if (isSinglePhotoMode()) {
           const photo = getActivePhoto() || photos[0];
-          const display = getPhotoDisplaySize(photo);
+          const framed = getPhotoFramedDisplaySize(photo);
           return finalizeOutputSize(
             designWidth,
-            designWidth * (display.height / display.width),
-            display.width
+            designWidth * (framed.height / framed.width),
+            framed.width
           );
         }
 
         if (layout.type === "free") {
-          const display = getPhotoDisplaySize(photos[0]);
+          const framed = getPhotoFramedDisplaySize(photos[0]);
           return finalizeOutputSize(
             designWidth,
-            designWidth * (display.height / display.width),
-            display.width
+            designWidth * (framed.height / framed.width),
+            framed.width
           );
         }
 
         if (layout.type === "subtitle") {
           const innerWidth = Math.max(1, designWidth - padding * 2);
           const ratio = clampNumber(Number(layout.subtitleRatio), 0, 0.5);
-          const firstDisplay = getPhotoDisplaySize(photos[0]);
-          let contentHeight = innerWidth * (firstDisplay.height / firstDisplay.width);
+          const firstFramed = getPhotoFramedDisplaySize(photos[0]);
+          const metrics = getPhotoFrameMetrics();
+          let contentHeight = innerWidth * (firstFramed.height / firstFramed.width);
+          const bottomAdd = metrics.enabled ? metrics.bottom : 0;
 
           for (let index = 1; index < count; index += 1) {
-            const display = getPhotoDisplaySize(photos[index]);
-            contentHeight += innerWidth * (display.height / display.width) * ratio;
+            const framed = getPhotoFramedDisplaySize(photos[index]);
+            contentHeight += innerWidth * (framed.height / framed.width) * ratio + bottomAdd;
           }
 
           return finalizeOutputSize(
             designWidth,
             padding * 2 + contentHeight + gap * Math.max(0, count - 1),
-            getPhysicalSourceWidth(designWidth, innerWidth, firstDisplay.width)
+            getPhysicalSourceWidth(designWidth, innerWidth, firstFramed.innerWidth)
           );
         }
 
@@ -10380,11 +10741,11 @@
           const innerWidth = Math.max(1, designWidth - padding * 2);
 
           if (count === 1) {
-            const display = getPhotoDisplaySize(photos[0]);
+            const framed = getPhotoFramedDisplaySize(photos[0]);
             return finalizeOutputSize(
               designWidth,
-              padding * 2 + innerWidth * (display.height / display.width),
-              getPhysicalSourceWidth(designWidth, innerWidth, display.width)
+              padding * 2 + innerWidth * (framed.height / framed.width),
+              getPhysicalSourceWidth(designWidth, innerWidth, framed.width)
             );
           }
 
@@ -10397,19 +10758,35 @@
         }
 
         if (layout.type === "horizontal") {
-          const sumAspect = photos.reduce((sum, photo) => {
+          const metrics = getPhotoFrameMetrics();
+          let sumAspect = 0;
+          let sumHorizontalExtra = 0;
+          let maxVerticalExtra = 0;
+          let targetHeight = 2;
+
+          photos.forEach((photo) => {
             const display = getPhotoDisplaySize(photo);
-            return sum + display.width / display.height;
-          }, 0);
-          const targetHeight = photos.reduce((max, photo) => {
-            return Math.max(max, getPhotoDisplaySize(photo).height);
-          }, 2);
+            const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
+            const quarterTurn = rotation === 90 || rotation === 270;
+            const horizontalExtra = quarterTurn ? metrics.vertical : metrics.horizontal;
+            const verticalExtra = quarterTurn ? metrics.horizontal : metrics.vertical;
+
+            sumAspect += display.width / display.height;
+            sumHorizontalExtra += horizontalExtra;
+            maxVerticalExtra = Math.max(maxVerticalExtra, verticalExtra);
+            targetHeight = Math.max(targetHeight, display.height);
+          });
+
           const innerWidth = Math.max(40, designWidth - padding * 2 - gap * (count - 1));
-          const availableHeight = innerWidth / Math.max(0.0001, sumAspect);
+          const imageHeight = Math.max(
+            1,
+            (innerWidth - sumHorizontalExtra) / Math.max(0.0001, sumAspect)
+          );
+          const outerHeight = imageHeight + maxVerticalExtra;
           return finalizeOutputSize(
             designWidth,
-            padding * 2 + availableHeight,
-            Math.max(2, Math.round(designWidth * (targetHeight / Math.max(1, availableHeight))))
+            padding * 2 + outerHeight,
+            Math.max(2, Math.round(designWidth * (targetHeight / Math.max(1, imageHeight))))
           );
         }
 
@@ -10426,10 +10803,16 @@
           );
         }
 
+        const metrics = getPhotoFrameMetrics();
         const innerWidth = Math.max(1, designWidth - padding * 2);
         const sumHeight = photos.reduce((sum, photo) => {
           const display = getPhotoDisplaySize(photo);
-          return sum + innerWidth * (display.height / display.width);
+          const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
+          const quarterTurn = rotation === 90 || rotation === 270;
+          const horizontalExtra = quarterTurn ? metrics.vertical : metrics.horizontal;
+          const verticalExtra = quarterTurn ? metrics.horizontal : metrics.vertical;
+          const imageWidth = Math.max(1, innerWidth - horizontalExtra);
+          return sum + imageWidth * (display.height / display.width) + verticalExtra;
         }, 0);
         return finalizeOutputSize(
           designWidth,
@@ -10505,12 +10888,252 @@
           : { width: photo.width, height: photo.height };
       }
 
+      function getShadowColorWithOpacity(color, opacity) {
+        const safeOpacity = clampNumber(Number.isFinite(Number(opacity)) ? Number(opacity) : 0.5, 0, 1);
+        const value = String(color || "#000000").trim();
+        let red = 0;
+        let green = 0;
+        let blue = 0;
+        const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+
+        if (hex) {
+          const raw = hex[1].length === 3
+            ? hex[1].split("").map((part) => part + part).join("")
+            : hex[1];
+          red = parseInt(raw.slice(0, 2), 16);
+          green = parseInt(raw.slice(2, 4), 16);
+          blue = parseInt(raw.slice(4, 6), 16);
+        } else {
+          const rgb = value.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i);
+          if (rgb) {
+            red = clampNumber(Number(rgb[1]), 0, 255);
+            green = clampNumber(Number(rgb[2]), 0, 255);
+            blue = clampNumber(Number(rgb[3]), 0, 255);
+          }
+        }
+
+        return `rgba(${Math.round(red)}, ${Math.round(green)}, ${Math.round(blue)}, ${safeOpacity})`;
+      }
+
+      function getPhotoBorderMetrics() {
+        const layout = appState.layout || {};
+        const border = layout.border || {};
+        const shadow = layout.shadow || {};
+        const type = BORDER_TYPES.includes(border.type) ? border.type : "none";
+        const enabled = type !== "none";
+        const thickness = enabled
+          ? Math.round(clampNumber(Number(border.thickness), 0, 300))
+          : 0;
+        const bottom = enabled
+          ? Math.round(clampNumber(
+            Number(type === "polaroid" ? border.bottomThickness : border.thickness),
+            0,
+            800
+          ))
+          : 0;
+
+        return {
+          type,
+          enabled,
+          thickness,
+          bottom,
+          horizontal: thickness * 2,
+          vertical: thickness + bottom,
+          color: border.color || BORDER_DEFAULT_COLORS[type] || "#ffffff",
+          shadowEnabled: Boolean(shadow.enabled),
+          shadowColor: getShadowColorWithOpacity(
+            shadow.color,
+            Number.isFinite(Number(shadow.opacity)) ? Number(shadow.opacity) : 0.5
+          ),
+          shadowBlur: clampNumber(Number(shadow.blur) || 0, 0, 150),
+          shadowOffsetX: clampNumber(Number(shadow.offsetX) || 0, -100, 100),
+          shadowOffsetY: clampNumber(Number(shadow.offsetY) || 0, -100, 100)
+        };
+      }
+
+      // 兼容旧调用名；现在返回边框+阴影的完整度量。
+      function getPhotoFrameMetrics() {
+        return getPhotoBorderMetrics();
+      }
+
+      // 兜底：边框再厚，也必须给图片内容留出至少 2px 的可见区域，
+      // 并且不能把边框推到画布/格子之外。布局仍按完整厚度预留空间。
+      function fitPhotoBorderMetrics(metrics, outerWidth, outerHeight) {
+        if (!metrics || !metrics.enabled) return metrics;
+
+        const maxThickness = Math.max(
+          0,
+          Math.floor((Math.min(outerWidth, outerHeight) - 2) / 2)
+        );
+        const thickness = Math.min(metrics.thickness, maxThickness);
+        const bottom = Math.min(
+          metrics.bottom,
+          Math.max(0, Math.floor(outerHeight - thickness - 2))
+        );
+
+        return {
+          ...metrics,
+          thickness,
+          bottom,
+          horizontal: thickness * 2,
+          vertical: thickness + bottom
+        };
+      }
+
+      function drawPhotoBorder(ctx, outerWidth, outerHeight, metrics, radius) {
+        if (!metrics.enabled || metrics.thickness <= 0) return;
+
+        const left = -outerWidth / 2;
+        const top = -outerHeight / 2;
+        const right = left + outerWidth;
+        const bottomY = top + outerHeight;
+        const innerLeft = left + metrics.thickness;
+        const innerTop = top + metrics.thickness;
+        const innerWidth = Math.max(1, outerWidth - metrics.horizontal);
+        const innerHeight = Math.max(1, outerHeight - metrics.vertical);
+        const outerBottom = top + outerHeight;
+        const type = metrics.type;
+        const color = metrics.color;
+
+        if (type === "dashed") {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = Math.max(1, Math.min(3, metrics.thickness * 0.12));
+          ctx.setLineDash([
+            Math.max(5, metrics.thickness * 0.65),
+            Math.max(4, metrics.thickness * 0.4)
+          ]);
+          ctx.strokeRect(
+            left + metrics.thickness / 2,
+            top + metrics.thickness / 2,
+            outerWidth - metrics.thickness,
+            outerHeight - metrics.thickness
+          );
+          ctx.restore();
+          return;
+        }
+
+        if (type === "stamp") {
+          const stampCanvas = document.createElement("canvas");
+          stampCanvas.width = Math.max(1, Math.ceil(outerWidth));
+          stampCanvas.height = Math.max(1, Math.ceil(outerHeight));
+          const stampCtx = stampCanvas.getContext("2d");
+          stampCtx.fillStyle = color;
+          stampCtx.fillRect(0, 0, stampCanvas.width, stampCanvas.height);
+
+          const holeRadius = Math.max(2, Math.min(metrics.thickness * 0.55, 18));
+          stampCtx.globalCompositeOperation = "destination-out";
+          for (let x = holeRadius; x < stampCanvas.width; x += holeRadius * 2.15) {
+            stampCtx.beginPath();
+            stampCtx.arc(x, 0, holeRadius, 0, Math.PI * 2);
+            stampCtx.fill();
+            stampCtx.beginPath();
+            stampCtx.arc(x, stampCanvas.height, holeRadius, 0, Math.PI * 2);
+            stampCtx.fill();
+          }
+          for (let y = holeRadius; y < stampCanvas.height; y += holeRadius * 2.15) {
+            stampCtx.beginPath();
+            stampCtx.arc(0, y, holeRadius, 0, Math.PI * 2);
+            stampCtx.fill();
+            stampCtx.beginPath();
+            stampCtx.arc(stampCanvas.width, y, holeRadius, 0, Math.PI * 2);
+            stampCtx.fill();
+          }
+          stampCtx.globalCompositeOperation = "source-over";
+          ctx.drawImage(stampCanvas, left, top, outerWidth, outerHeight);
+          return;
+        }
+
+        ctx.save();
+        roundedRectPath(ctx, left, top, outerWidth, outerHeight, radius);
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        if (type === "film") {
+          const holeColor = "#f5f3ee";
+          const horizontalFilm = innerWidth >= innerHeight;
+          const holeHeight = Math.max(2, Math.min(metrics.thickness * 0.42, 14));
+          const holeWidth = Math.max(3, Math.min(metrics.thickness * 0.72, 18));
+          const holeGap = Math.max(3, holeWidth * 1.25);
+          ctx.fillStyle = holeColor;
+
+          if (horizontalFilm) {
+            const topY = top + (metrics.thickness - holeHeight) / 2;
+            const bottomHoleY = outerBottom - metrics.bottom + (metrics.bottom - holeHeight) / 2;
+            for (let x = left + holeWidth; x <= right - holeWidth; x += holeWidth + holeGap) {
+              ctx.fillRect(x, topY, holeWidth, holeHeight);
+              if (metrics.bottom > 3) {
+                ctx.fillRect(x, bottomHoleY, holeWidth, holeHeight);
+              }
+            }
+          } else {
+            const leftX = left + (metrics.thickness - holeWidth) / 2;
+            const rightX = right - metrics.thickness + (metrics.thickness - holeWidth) / 2;
+            for (let y = top + holeHeight; y <= bottomY - holeHeight; y += holeHeight + holeGap) {
+              ctx.fillRect(leftX, y, holeWidth, holeHeight);
+              ctx.fillRect(rightX, y, holeWidth, holeHeight);
+            }
+          }
+        } else if (type === "gallery") {
+          const channels = getTextureColorChannels(color);
+          const luminance = (channels.r * 0.299 + channels.g * 0.587 + channels.b * 0.114) / 255;
+          const inset = Math.max(3, Math.min(metrics.thickness * 0.42, 16));
+          ctx.strokeStyle = luminance > 0.58
+            ? "rgba(0,0,0,0.28)"
+            : "rgba(255,255,255,0.42)";
+          ctx.lineWidth = Math.max(1, Math.min(2, metrics.thickness * 0.09));
+          ctx.setLineDash([]);
+          ctx.strokeRect(
+            left + inset,
+            top + inset,
+            Math.max(1, outerWidth - inset * 2),
+            Math.max(1, outerHeight - inset * 2)
+          );
+        }
+
+        ctx.restore();
+      }
+
+      function getPhotoFramedDisplaySize(photo) {
+        const display = getPhotoDisplaySize(photo);
+        const metrics = getPhotoFrameMetrics();
+        const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
+        const quarterTurn = rotation === 90 || rotation === 270;
+
+        return {
+          width: display.width + (quarterTurn ? metrics.vertical : metrics.horizontal),
+          height: display.height + (quarterTurn ? metrics.horizontal : metrics.vertical),
+          innerWidth: display.width,
+          innerHeight: display.height,
+          metrics
+        };
+      }
+
+      // Canvas 2D 的 shadowBlur / shadowOffset 不受变换矩阵影响。
+      // 主画布通过 setTransform(scaleX, scaleY) 放大绘制，因此要把阴影参数
+      // 换算到物理像素，否则高分辨率画布上的阴影会小到几乎看不见。
+      function getContextShadowScale(ctx) {
+        if (!ctx || typeof ctx.getTransform !== "function") return { x: 1, y: 1 };
+        try {
+          const matrix = ctx.getTransform();
+          return {
+            x: Math.max(0.01, Math.hypot(matrix.a, matrix.b)),
+            y: Math.max(0.01, Math.hypot(matrix.c, matrix.d))
+          };
+        } catch (error) {
+          return { x: 1, y: 1 };
+        }
+      }
+
       function drawPhoto(ctx, photo, x, y, width, height, radius, cover) {
         if (!photo || !photo.image || width <= 0 || height <= 0) return;
 
         const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
+        const metrics = getPhotoFrameMetrics();
+        const framed = metrics.enabled;
 
-        if (!rotation) {
+        // 未启用边框/阴影时完全保留原有绘制路径，避免影响已有布局。
+        if (!rotation && !framed && !metrics.shadowEnabled) {
           if (cover) {
             drawCoverInRect(ctx, photo.image, x, y, width, height, radius);
           } else {
@@ -10520,21 +11143,62 @@
         }
 
         const quarterTurn = rotation === 90 || rotation === 270;
-        const localWidth = quarterTurn ? height : width;
-        const localHeight = quarterTurn ? width : height;
+        const localOuterWidth = quarterTurn ? height : width;
+        const localOuterHeight = quarterTurn ? width : height;
+        // 高分辨率下允许很大的边框，但必须兜底保证图片内容仍有空间。
+        const fitted = fitPhotoBorderMetrics(metrics, localOuterWidth, localOuterHeight);
+        const innerWidth = Math.max(1, localOuterWidth - fitted.horizontal);
+        const innerHeight = Math.max(1, localOuterHeight - fitted.vertical);
 
         ctx.save();
-        roundedRectPath(ctx, x, y, width, height, radius);
-        ctx.clip();
         ctx.translate(x + width / 2, y + height / 2);
         ctx.rotate((rotation * Math.PI) / 180);
 
-        if (cover) {
-          drawImageCover(ctx, photo.image, -localWidth / 2, -localHeight / 2, localWidth, localHeight);
-        } else {
-          ctx.drawImage(photo.image, -localWidth / 2, -localHeight / 2, localWidth, localHeight);
+        const outerLeft = -localOuterWidth / 2;
+        const outerTop = -localOuterHeight / 2;
+        const innerLeft = outerLeft + fitted.thickness;
+        const innerTop = outerTop + fitted.thickness;
+        let borderDrawn = false;
+
+        if (metrics.shadowEnabled) {
+          const shadowScale = getContextShadowScale(ctx);
+          ctx.save();
+          ctx.shadowColor = metrics.shadowColor;
+          ctx.shadowBlur = metrics.shadowBlur * Math.max(shadowScale.x, shadowScale.y);
+          ctx.shadowOffsetX = metrics.shadowOffsetX * shadowScale.x;
+          ctx.shadowOffsetY = metrics.shadowOffsetY * shadowScale.y;
+
+          if (framed && fitted.type === "stamp") {
+            // 邮票孔是透明区域，直接对带孔的边框投射阴影，避免孔洞被底色填满。
+            drawPhotoBorder(ctx, localOuterWidth, localOuterHeight, fitted, radius);
+            borderDrawn = true;
+          } else {
+            const shadowOnInner = !framed || fitted.type === "dashed";
+            const shadowLeft = shadowOnInner ? innerLeft : outerLeft;
+            const shadowTop = shadowOnInner ? innerTop : outerTop;
+            const shadowWidth = shadowOnInner ? innerWidth : localOuterWidth;
+            const shadowHeight = shadowOnInner ? innerHeight : localOuterHeight;
+            roundedRectPath(ctx, shadowLeft, shadowTop, shadowWidth, shadowHeight, radius);
+            ctx.fillStyle = framed ? fitted.color : "#000";
+            ctx.fill();
+          }
+          ctx.restore();
         }
 
+        if (!borderDrawn) {
+          drawPhotoBorder(ctx, localOuterWidth, localOuterHeight, fitted, radius);
+        }
+
+        const innerRadius = Math.max(0, radius - Math.min(fitted.thickness, radius));
+        ctx.save();
+        roundedRectPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, innerRadius);
+        ctx.clip();
+        if (cover) {
+          drawImageCover(ctx, photo.image, innerLeft, innerTop, innerWidth, innerHeight);
+        } else {
+          ctx.drawImage(photo.image, innerLeft, innerTop, innerWidth, innerHeight);
+        }
+        ctx.restore();
         ctx.restore();
       }
 
@@ -10843,6 +11507,9 @@
       function drawBackground(ctx, width, height) {
         const background = appState.background;
 
+        // 透明背景：renderAll 已清空画布，这里不再填充任何底色、反光或颗粒。
+        if (background.type === "none") return;
+
         ctx.save();
 
         if (background.type === "color") {
@@ -10922,8 +11589,8 @@
         if (!count) return;
 
         if (count === 1) {
-          const display = getPhotoDisplaySize(photos[0]);
-          const contentHeight = innerWidth * (display.height / display.width);
+          const framed = getPhotoFramedDisplaySize(photos[0]);
+          const contentHeight = innerWidth * (framed.height / framed.width);
           drawPhoto(ctx, photos[0], padding, padding, innerWidth, contentHeight, Math.min(layout.radius, Math.min(innerWidth, contentHeight) / 2), true);
           watermarkPhotoRects.push({ photo: photos[0], index: 0, x: padding, y: padding, width: innerWidth, height: contentHeight });
           return;
@@ -10959,19 +11626,41 @@
 
         if (!count) return;
 
+        const metrics = getPhotoFrameMetrics();
+        const bottomExtra = metrics.enabled ? metrics.bottom : 0;
         let y = padding;
+
         photos.forEach((photo, index) => {
-          const display = getPhotoDisplaySize(photo);
-          const fullHeight = innerWidth * (display.height / display.width);
-          const drawHeight = index === 0 ? fullHeight : fullHeight * ratio;
+          const framed = getPhotoFramedDisplaySize(photo);
+          const fullHeight = innerWidth * (framed.height / framed.width);
+          const drawHeight =
+            index === 0 ? fullHeight : fullHeight * ratio + bottomExtra;
 
           if (drawHeight > 0.5) {
             const radius = Math.min(layout.radius, Math.min(innerWidth, drawHeight) / 2);
+
             if (index === 0) {
               drawPhoto(ctx, photo, padding, y, innerWidth, drawHeight, radius, false);
+            } else if (metrics.enabled || metrics.shadowEnabled) {
+              // 先绘制完整成片，再裁剪底部一条，保证底边框与侧边框一起出现。
+              ctx.save();
+              roundedRectPath(ctx, padding, y, innerWidth, drawHeight, radius);
+              ctx.clip();
+              drawPhoto(
+                ctx,
+                photo,
+                padding,
+                y - (fullHeight - drawHeight),
+                innerWidth,
+                fullHeight,
+                radius,
+                false
+              );
+              ctx.restore();
             } else {
               drawPhotoBottomSlice(ctx, photo, padding, y, innerWidth, drawHeight, radius, ratio);
             }
+
             watermarkPhotoRects.push({ photo, index, x: padding, y, width: innerWidth, height: drawHeight });
           }
 
@@ -11003,23 +11692,43 @@
         if (!count) return;
 
         if (layout.type === "horizontal") {
+          const metrics = getPhotoFrameMetrics();
           const innerHeight = Math.max(1, height - padding * 2);
           const maxInnerWidth = Math.max(1, width - padding * 2);
-          const naturalWidths = photos.map((photo) => {
+          let sumAspect = 0;
+          let sumHorizontalExtra = 0;
+          let maxVerticalExtra = 0;
+          const photoExtras = photos.map((photo) => {
             const display = getPhotoDisplaySize(photo);
-            return innerHeight * (display.width / display.height);
+            const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
+            const quarterTurn = rotation === 90 || rotation === 270;
+            const horizontalExtra = quarterTurn ? metrics.vertical : metrics.horizontal;
+            const verticalExtra = quarterTurn ? metrics.horizontal : metrics.vertical;
+
+            sumAspect += display.width / display.height;
+            sumHorizontalExtra += horizontalExtra;
+            maxVerticalExtra = Math.max(maxVerticalExtra, verticalExtra);
+            return { display, horizontalExtra, verticalExtra };
           });
+
+          const imageHeight = Math.max(1, innerHeight - maxVerticalExtra);
+          const naturalWidths = photoExtras.map(
+            (entry) => imageHeight * (entry.display.width / entry.display.height) + entry.horizontalExtra
+          );
+          const naturalHeights = photoExtras.map(
+            (entry) => imageHeight + entry.verticalExtra
+          );
           const gaps = gap * (count - 1);
           const sumNatural = naturalWidths.reduce((sum, value) => sum + value, 0);
           const totalNatural = sumNatural + gaps;
           const factor = Math.min(1, maxInnerWidth / Math.max(1, totalNatural));
-          const drawHeight = innerHeight * factor;
           const totalWidth = sumNatural * factor + gaps;
           let x = padding + (maxInnerWidth - totalWidth) / 2;
-          const y = padding + (innerHeight - drawHeight) / 2;
 
           photos.forEach((photo, index) => {
-            const drawWidth = naturalWidths[index] * factor;
+            const drawWidth = Math.max(1, naturalWidths[index] * factor);
+            const drawHeight = Math.max(1, naturalHeights[index] * factor);
+            const y = padding + (innerHeight - drawHeight) / 2;
             const radius = Math.min(layout.radius, Math.min(drawWidth, drawHeight) / 2);
             drawPhoto(ctx, photo, x, y, drawWidth, drawHeight, radius, false);
             watermarkPhotoRects.push({ photo, index, x, y, width: drawWidth, height: drawHeight });
@@ -11050,10 +11759,16 @@
           return;
         }
 
+        const metrics = getPhotoFrameMetrics();
         const innerWidth = Math.max(1, width - padding * 2);
         const baseHeights = photos.map((photo) => {
           const display = getPhotoDisplaySize(photo);
-          return innerWidth * (display.height / display.width);
+          const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
+          const quarterTurn = rotation === 90 || rotation === 270;
+          const horizontalExtra = quarterTurn ? metrics.vertical : metrics.horizontal;
+          const verticalExtra = quarterTurn ? metrics.horizontal : metrics.vertical;
+          const imageWidth = Math.max(1, innerWidth - horizontalExtra);
+          return imageWidth * (display.height / display.width) + verticalExtra;
         });
         const sumBase = baseHeights.reduce((sum, value) => sum + value, 0);
         const availableHeight = Math.max(1, height - padding * 2 - gap * (count - 1));
@@ -11201,6 +11916,51 @@
         }
       }
 
+      function getWatermarkMeasureContext() {
+        if (watermarkMeasureContext) return watermarkMeasureContext;
+        const canvas = document.createElement("canvas");
+        canvas.width = 8;
+        canvas.height = 8;
+        watermarkMeasureContext = canvas.getContext("2d");
+        return watermarkMeasureContext;
+      }
+
+      function getFreeTextGeometry(layer, width, height) {
+        if (!layer || layer.type !== "text" || layer.mode !== "free" || !layer.enabled) return null;
+        const opacity = clampNumber(Number(layer.opacity) || 0, 0, 1);
+        if (opacity <= 0) return null;
+        const fontSize = clampNumber(Number(layer.fontSize) || 16, 10, 120);
+        if (fontSize <= 0) return null;
+        const lineHeight = fontSize * 1.3;
+        const rawX = Number(layer.x);
+        const rawY = Number(layer.y);
+        const centerX = (Number.isFinite(rawX) ? clampNumber(rawX, -0.5, 1.5) : 0.5) * width;
+        const centerY = (Number.isFinite(rawY) ? clampNumber(rawY, -0.5, 1.5) : 0.5) * height;
+        const photoContext = getWatermarkPhotoAt(centerX, centerY);
+        const lines = getWatermarkLines(layer, photoContext.photo, photoContext.index);
+        if (!lines.some((line) => String(line).trim())) return null;
+
+        const measure = getWatermarkMeasureContext();
+        if (!measure) return null;
+        measure.font = `${fontSize}px ${getWatermarkFontSpec(layer)}`;
+        const drawWidth = Math.max(1, ...lines.map((line) => measure.measureText(String(line)).width));
+        const drawHeight = Math.max(lineHeight, lines.length * lineHeight);
+        const angle = (clampNumber(Number(layer.angle) || 0, -180, 180) * Math.PI) / 180;
+
+        return {
+          lines,
+          fontSize,
+          lineHeight,
+          drawWidth,
+          drawHeight,
+          angle,
+          opacity,
+          centerX,
+          centerY,
+          blendMode: ["source-over", "soft-light", "multiply"].includes(layer.blendMode) ? layer.blendMode : "source-over"
+        };
+      }
+
       function drawWatermarkLayer(ctx, width, height, layer) {
         if (!layer || !layer.enabled) return;
 
@@ -11226,6 +11986,31 @@
         ctx.fillStyle = getWatermarkTextColor(layer);
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
+
+        if (layer.mode === "free") {
+          const freeGeometry = getFreeTextGeometry(layer, width, height);
+          if (!freeGeometry) {
+            ctx.restore();
+            return;
+          }
+          ctx.font = `${freeGeometry.fontSize}px ${fontSpec}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.translate(freeGeometry.centerX, freeGeometry.centerY);
+          ctx.rotate(freeGeometry.angle);
+          freeGeometry.lines.forEach((line, index) => {
+            paintWatermarkTextLine(
+              ctx,
+              line,
+              0,
+              (index - (freeGeometry.lines.length - 1) / 2) * freeGeometry.lineHeight,
+              layer
+            );
+          });
+          drawWatermarkFrame(ctx, freeGeometry.lines, 0, 0, freeGeometry.lineHeight, layer);
+          ctx.restore();
+          return;
+        }
 
         if (layout === "center") {
           const photoContext = getWatermarkPhotoAt(width / 2, height / 2);
@@ -11399,10 +12184,88 @@
         );
       }
 
+      function isPointOnFreeText(layer, point) {
+        if (!ui.canvas || !point || !layer || layer.type !== "text" || layer.mode !== "free") return false;
+        const width = ui.canvas.width || 0;
+        const height = ui.canvas.height || 0;
+        const geometry = getFreeTextGeometry(layer, width, height);
+        if (!geometry) return false;
+
+        const dx = point.x * width - geometry.centerX;
+        const dy = point.y * height - geometry.centerY;
+        const cos = Math.cos(geometry.angle);
+        const sin = Math.sin(geometry.angle);
+        const localX = dx * cos + dy * sin;
+        const localY = -dx * sin + dy * cos;
+        const pad = STAMP_HIT_PADDING * (width / Math.max(1, point.rect.width));
+
+        return (
+          Math.abs(localX) <= geometry.drawWidth / 2 + pad &&
+          Math.abs(localY) <= geometry.drawHeight / 2 + pad
+        );
+      }
+
+      function getSelectedFreeTextLayer() {
+        const layer = getSelectedWatermark();
+        if (!layer || layer.type !== "text" || layer.mode !== "free") return null;
+        if (!layer.enabled || !(Number(layer.opacity) > 0)) return null;
+        return layer;
+      }
+
+      function getSelectedFreeDraggableLayer() {
+        return getSelectedFreeStampLayer() || getSelectedFreeTextLayer();
+      }
+
+      function getWatermarkLayerAtPoint(point) {
+        if (!point) return null;
+        const ordered = appState.watermarks
+          .filter((layer) => !layer.sticker)
+          .concat(appState.watermarks.filter((layer) => layer.sticker));
+        for (let index = ordered.length - 1; index >= 0; index -= 1) {
+          const layer = ordered[index];
+          if (!layer.enabled || layer.mode !== "free") continue;
+          if (layer.type === "text") {
+            if (isPointOnFreeText(layer, point)) return layer;
+          } else if (layer.type === "stamp" && isPointOnStamp(layer, point)) {
+            return layer;
+          }
+        }
+        return null;
+      }
+
+      function getTextDragBounds(layer) {
+        if (!ui.canvas || !layer) return null;
+        const width = ui.canvas.width || 0;
+        const height = ui.canvas.height || 0;
+        const geometry = getFreeTextGeometry(layer, width, height);
+        if (!geometry) return null;
+
+        const cos = Math.abs(Math.cos(geometry.angle));
+        const sin = Math.abs(Math.sin(geometry.angle));
+        const halfX = (geometry.drawWidth * cos + geometry.drawHeight * sin) / 2 / width;
+        const halfY = (geometry.drawWidth * sin + geometry.drawHeight * cos) / 2 / height;
+        const overlap = STAMP_MIN_VISIBLE;
+        let minX = halfX * (2 * overlap - 1);
+        let maxX = 1 - minX;
+        let minY = halfY * (2 * overlap - 1);
+        let maxY = 1 - minY;
+
+        minX = Math.max(-0.5, minX);
+        maxX = Math.min(1.5, maxX);
+        minY = Math.max(-0.5, minY);
+        maxY = Math.min(1.5, maxY);
+
+        if (minX > maxX) minX = maxX = 0.5;
+        if (minY > maxY) minY = maxY = 0.5;
+        return { minX, maxX, minY, maxY };
+      }
+
       function drawStampSelectionBox(ctx, width, height) {
-        const layer = getSelectedFreeStampLayer();
+        const layer = getSelectedFreeDraggableLayer();
         if (!layer) return;
-        const geometry = getStampGeometry(layer, width, height);
+        const geometry = layer.type === "text"
+          ? getFreeTextGeometry(layer, width, height)
+          : getStampGeometry(layer, width, height);
         if (!geometry) return;
 
         const rect = ui.canvas && ui.canvas.getBoundingClientRect ? ui.canvas.getBoundingClientRect() : null;
@@ -11437,7 +12300,7 @@
 
       function updateStampInteractionState() {
         if (!ui.canvasWrapper) return;
-        const layer = getSelectedFreeStampLayer();
+        const layer = getSelectedFreeDraggableLayer();
         ui.canvasWrapper.classList.toggle(STAMP_DRAG_CURSOR_CLASS, Boolean(layer));
         if (!layer) ui.canvasWrapper.classList.remove("is-stamp-dragging");
       }
@@ -11470,18 +12333,25 @@
       function onStampPointerDown(event) {
         if (stampDragState) return;
         if (event.pointerType === "mouse" && event.button !== 0) return;
-        const layer = getSelectedFreeStampLayer();
-        if (!layer) return;
 
         const point = getCanvasPointerPoint(event.clientX, event.clientY);
-        if (!point || !isPointOnStamp(layer, point)) return;
+        const layer = getWatermarkLayerAtPoint(point);
+        if (!layer) return;
 
         event.preventDefault();
         event.stopPropagation();
 
+        if (selectedWatermarkId !== layer.id) {
+          selectedWatermarkId = layer.id;
+          renderWatermarkList();
+          syncWatermarkEditor();
+          updateStampInteractionState();
+        }
+
         stampDragState = {
           pointerId: event.pointerId,
           layerId: layer.id,
+          layerType: layer.type,
           startPoint: { x: point.x, y: point.y },
           startX: Number.isFinite(Number(layer.x)) ? Number(layer.x) : 0.5,
           startY: Number.isFinite(Number(layer.y)) ? Number(layer.y) : 0.5
@@ -11503,13 +12373,13 @@
         if (event.cancelable) event.preventDefault();
 
         const layer = appState.watermarks.find((item) => item.id === stampDragState.layerId);
-        if (!layer || layer.type !== "stamp" || layer.mode !== "free") {
+        if (!layer || layer.mode !== "free" || (layer.type !== "stamp" && layer.type !== "text")) {
           endStampDrag();
           return;
         }
 
         const point = getCanvasPointerPoint(event.clientX, event.clientY);
-        const bounds = getStampDragBounds(layer);
+        const bounds = layer.type === "text" ? getTextDragBounds(layer) : getStampDragBounds(layer);
         if (!point || !bounds) return;
 
         layer.x = clampNumber(
@@ -11561,12 +12431,17 @@
           ctx.drawImage(image, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
           ctx.restore();
         } else {
-          const spacing = clampNumber(Number(layer.spacing) || 220, 70, 800);
-          const step = Math.max(spacing, Math.max(drawWidth, drawHeight) * 0.55, 60);
-          const startX = step / 2;
-          const startY = step / 2;
-          for (let y = startY; y < height + step; y += step) {
-            for (let x = startX; x < width + step; x += step) {
+          const spacing = clampNumber(Number(layer.spacing) || 150, 50, 500);
+          const cosAngle = Math.abs(Math.cos(angle));
+          const sinAngle = Math.abs(Math.sin(angle));
+          const footprintWidth = drawWidth * cosAngle + drawHeight * sinAngle;
+          const footprintHeight = drawWidth * sinAngle + drawHeight * cosAngle;
+          const stepX = spacing + footprintWidth;
+          const stepY = spacing + footprintHeight;
+          const startX = stepX / 2;
+          const startY = stepY / 2;
+          for (let y = startY; y < height + stepY; y += stepY) {
+            for (let x = startX; x < width + stepX; x += stepX) {
               ctx.save();
               ctx.globalAlpha = opacity;
               ctx.globalCompositeOperation = blendMode;
@@ -11583,12 +12458,18 @@
 
       function drawWatermark(ctx, width, height) {
         if (!appState.watermarks.length) return;
-        appState.watermarks.forEach((layer) => {
+        const drawLayer = (layer) => {
           if (layer.type === "stamp") {
             drawStampWatermarkLayer(ctx, width, height, layer);
           } else {
             drawWatermarkLayer(ctx, width, height, layer);
           }
+        };
+        appState.watermarks.forEach((layer) => {
+          if (!layer.sticker) drawLayer(layer);
+        });
+        appState.watermarks.forEach((layer) => {
+          if (layer.sticker) drawLayer(layer);
         });
       }
 
@@ -12438,10 +13319,99 @@
           });
         }
 
+        borderTypeButtons.forEach((button) => {
+          button.addEventListener("click", () => {
+            const type = button.dataset.borderType;
+            if (!BORDER_TYPES.includes(type)) return;
+            const border = appState.layout.border;
+            const previousDefault = BORDER_DEFAULT_COLORS[border.type] || "#ffffff";
+            border.type = type;
+            if (!border.color || border.color === previousDefault) {
+              border.color = BORDER_DEFAULT_COLORS[type] || "#ffffff";
+            }
+            updateLayoutControls();
+            requestRender();
+          });
+        });
+        if (ui.borderColor) {
+          ui.borderColor.addEventListener("input", () => {
+            appState.layout.border.color = ui.borderColor.value;
+            if (ui.borderColorValue) ui.borderColorValue.textContent = ui.borderColor.value;
+            requestRender();
+          });
+        }
+        if (ui.borderThickness) {
+          ui.borderThickness.addEventListener("input", () => {
+            const value = Math.round(clampNumber(Number(ui.borderThickness.value), 0, 300));
+            appState.layout.border.thickness = value;
+            if (ui.borderThicknessValue) ui.borderThicknessValue.textContent = `${value}px`;
+            if (appState.layout.border.type !== "polaroid") {
+              appState.layout.border.bottomThickness = value;
+            }
+            requestRender();
+          });
+        }
+        if (ui.borderBottomThickness) {
+          ui.borderBottomThickness.addEventListener("input", () => {
+            const value = Math.round(clampNumber(Number(ui.borderBottomThickness.value), 0, 800));
+            appState.layout.border.bottomThickness = value;
+            if (ui.borderBottomThicknessValue) ui.borderBottomThicknessValue.textContent = `${value}px`;
+            requestRender();
+          });
+        }
+
+        if (ui.shadowToggle) {
+          ui.shadowToggle.addEventListener("change", () => {
+            appState.layout.shadow.enabled = ui.shadowToggle.checked;
+            if (ui.shadowSettings) ui.shadowSettings.hidden = !ui.shadowToggle.checked;
+            requestRender();
+          });
+        }
+        if (ui.shadowColor) {
+          ui.shadowColor.addEventListener("input", () => {
+            const value = /^#[0-9a-f]{6}$/i.test(ui.shadowColor.value) ? ui.shadowColor.value : "#000000";
+            appState.layout.shadow.color = value;
+            if (ui.shadowColorValue) ui.shadowColorValue.textContent = value;
+            requestRender();
+          });
+        }
+        if (ui.shadowOpacity) {
+          ui.shadowOpacity.addEventListener("input", () => {
+            const percent = Math.round(clampNumber(Number(ui.shadowOpacity.value), 0, 100));
+            appState.layout.shadow.opacity = percent / 100;
+            if (ui.shadowOpacityValue) ui.shadowOpacityValue.textContent = `${percent}%`;
+            requestRender();
+          });
+        }
+        if (ui.shadowBlur) {
+          ui.shadowBlur.addEventListener("input", () => {
+            const value = Math.round(clampNumber(Number(ui.shadowBlur.value), 0, 150));
+            appState.layout.shadow.blur = value;
+            if (ui.shadowBlurValue) ui.shadowBlurValue.textContent = `${value}px`;
+            requestRender();
+          });
+        }
+        if (ui.shadowOffsetX) {
+          ui.shadowOffsetX.addEventListener("input", () => {
+            const value = Math.round(clampNumber(Number(ui.shadowOffsetX.value), -100, 100));
+            appState.layout.shadow.offsetX = value;
+            if (ui.shadowOffsetXValue) ui.shadowOffsetXValue.textContent = `${value}px`;
+            requestRender();
+          });
+        }
+        if (ui.shadowOffsetY) {
+          ui.shadowOffsetY.addEventListener("input", () => {
+            const value = Math.round(clampNumber(Number(ui.shadowOffsetY.value), -100, 100));
+            appState.layout.shadow.offsetY = value;
+            if (ui.shadowOffsetYValue) ui.shadowOffsetYValue.textContent = `${value}px`;
+            requestRender();
+          });
+        }
+
         bgTypeButtons.forEach((button) => {
           button.addEventListener("click", () => {
             const type = button.dataset.bgType;
-            if (!["color", "gradient", "blur", "custom"].includes(type)) return;
+            if (!["none", "color", "gradient", "blur", "custom"].includes(type)) return;
             appState.background.type = type;
             syncBackgroundControls();
             requestRender();
@@ -12849,6 +13819,8 @@
         getCanvasCssScale,
         getCanvasOrigin,
         getCanvasOutput: () => ({ ...canvasOutput }),
+        getPhotoFrameMetrics,
+        getPhotoFramedDisplaySize,
         setSheetOpen,
         setSheetMode,
         getSheetHeights,
@@ -12974,4 +13946,5 @@
     })();
   </script>
 </body>
+</html>
 </html>
