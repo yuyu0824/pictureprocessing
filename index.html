@@ -2212,11 +2212,50 @@
       line-height: 1.55;
     }
 
+    .border-category-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding-bottom: 8px;
+      margin-bottom: 2px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .border-category-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .border-category-tab {
+      flex: 0 0 auto;
+      min-height: 29px;
+      padding: 0 11px;
+      border: 1px solid #e4e9ef;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: #7c8693;
+      font-size: 8.5px;
+      font-weight: 800;
+      transition: all 160ms ease;
+    }
+
+    .border-category-tab.is-active {
+      color: #fff;
+      border-color: #b94f2a;
+      background: linear-gradient(135deg, #d66a43, #b94f2a);
+      box-shadow: 0 3px 9px rgba(163, 78, 81, 0.2);
+    }
+
     .border-style-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 5px;
       margin-bottom: 8px;
+    }
+
+    .border-style-option[hidden] {
+      display: none !important;
     }
 
     .border-style-option {
@@ -2231,6 +2270,42 @@
     }
 
     .border-style-option.is-active {
+      border-color: rgba(255, 107, 53, 0.45);
+      color: #b94f2a;
+      background: #fff6f0;
+      box-shadow: 0 3px 9px rgba(163, 78, 81, 0.12);
+    }
+
+    .border-shape-row {
+      margin: 7px 0 3px;
+    }
+
+    .border-shape-label {
+      display: block;
+      margin-bottom: 5px;
+      color: #626d7b;
+      font-size: 9.5px;
+      font-weight: 650;
+    }
+
+    .border-shape-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .border-shape-option {
+      height: 32px;
+      border: 1px solid #e4e9ef;
+      border-radius: 9px;
+      color: #7c8693;
+      background: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      transition: all 160ms ease;
+    }
+
+    .border-shape-option.is-active {
       border-color: rgba(255, 107, 53, 0.45);
       color: #b94f2a;
       background: #fff6f0;
@@ -4584,6 +4659,12 @@
 
               <div class="settings-card">
                 <p class="settings-section-title">边框样式</p>
+                <div class="border-category-tabs" role="tablist" aria-label="边框分类">
+                  <button class="border-category-tab is-active" type="button" data-border-category="all" role="tab" aria-selected="true">全部</button>
+                  <button class="border-category-tab" type="button" data-border-category="classic" role="tab" aria-selected="false">经典相框</button>
+                  <button class="border-category-tab" type="button" data-border-category="social" role="tab" aria-selected="false">社媒风格</button>
+                  <button class="border-category-tab" type="button" data-border-category="minimal" role="tab" aria-selected="false">极简线框</button>
+                </div>
                 <div class="border-style-grid" role="group" aria-label="边框样式">
                   <button class="border-style-option is-active" type="button" data-border-type="none" aria-pressed="true">无</button>
                   <button class="border-style-option" type="button" data-border-type="polaroid" aria-pressed="false">拍立得</button>
@@ -4591,14 +4672,40 @@
                   <button class="border-style-option" type="button" data-border-type="stamp" aria-pressed="false">邮票</button>
                   <button class="border-style-option" type="button" data-border-type="gallery" aria-pressed="false">极简画廊</button>
                   <button class="border-style-option" type="button" data-border-type="dashed" aria-pressed="false">虚线</button>
+                  <button class="border-style-option" type="button" data-border-type="ins-card" aria-pressed="false">Ins 卡片</button>
+                  <button class="border-style-option" type="button" data-border-type="ins-post" aria-pressed="false">Ins 帖子</button>
+                  <button class="border-style-option" type="button" data-border-type="camera-ui" aria-pressed="false">相机界面</button>
+                  <button class="border-style-option" type="button" data-border-type="code-block" aria-pressed="false">代码块</button>
+                  <button class="border-style-option" type="button" data-border-type="neon" aria-pressed="false">霓虹发光</button>
                 </div>
                 <div id="borderSettings" hidden>
-                  <div class="color-row">
+                  <div class="color-row" id="borderColorRow">
                     <span>边框颜色</span>
                     <input id="borderColor" type="color" value="#ffffff" aria-label="边框颜色" />
                     <code id="borderColorValue">#ffffff</code>
                   </div>
-                  <label class="setting-row">
+                  <div class="texture-select-row">
+                    <span>边框底纹</span>
+                    <select id="borderPattern" aria-label="边框底纹">
+                      <option value="solid">纯色</option>
+                      <option value="grid">格纹</option>
+                      <option value="dot">波点</option>
+                      <option value="checker">棋盘格</option>
+                    </select>
+                  </div>
+                  <div class="color-row" id="borderPatternColorRow" hidden>
+                    <span>底纹颜色</span>
+                    <input id="borderPatternColor" type="color" value="#d9c7b5" aria-label="边框底纹颜色" />
+                    <code id="borderPatternColorValue">#d9c7b5</code>
+                  </div>
+                  <div class="border-shape-row">
+                    <span class="border-shape-label">内框形状</span>
+                    <div class="border-shape-grid">
+                      <button class="border-shape-option is-active" type="button" data-inner-shape="rect" aria-pressed="true">直角</button>
+                      <button class="border-shape-option" type="button" data-inner-shape="wavy" aria-pressed="false">云朵波浪边</button>
+                    </div>
+                  </div>
+                  <label class="setting-row" id="borderThicknessRow">
                     <span>边框厚度</span>
                     <input id="borderThickness" type="range" min="0" max="300" step="1" value="15" aria-label="边框厚度" />
                     <output id="borderThicknessValue">15px</output>
@@ -4607,6 +4714,16 @@
                     <span>底边厚度</span>
                     <input id="borderBottomThickness" type="range" min="0" max="800" step="1" value="40" aria-label="边框底边厚度" />
                     <output id="borderBottomThicknessValue">40px</output>
+                  </label>
+                  <label class="setting-row" id="borderTopHeightRow" hidden>
+                    <span>顶部留白高度</span>
+                    <input id="borderTopHeight" type="range" min="50" max="800" step="1" value="120" aria-label="顶部留白高度" />
+                    <output id="borderTopHeightValue">120px</output>
+                  </label>
+                  <label class="setting-row" id="borderBottomHeightRow" hidden>
+                    <span>底部留白高度</span>
+                    <input id="borderBottomHeight" type="range" min="50" max="800" step="1" value="300" aria-label="底部留白高度" />
+                    <output id="borderBottomHeightValue">300px</output>
                   </label>
                 </div>
               </div>
@@ -4815,6 +4932,12 @@
                     <option value="center">中心醒目大章</option>
                     <option value="corner-rb">右下角落款</option>
                     <option value="corner-lb">左下角落款</option>
+                    <option value="grid">九宫格分布</option>
+                    <option value="spokes">放射状排布</option>
+                    <option value="wavy">波浪线分布</option>
+                    <option value="diagonal">斜向平铺</option>
+                    <option value="scattered">随机散落</option>
+                    <option value="free">自由移动</option>
                   </select>
                 </label>
 
@@ -4822,6 +4945,12 @@
                   <span>平铺间距</span>
                   <input id="watermarkSpacing" type="range" min="50" max="400" step="1" value="180" aria-label="水印平铺间距" />
                   <output id="watermarkSpacingValue">180px</output>
+                </label>
+
+                <label class="setting-row" id="watermarkLineSpacingRow">
+                  <span>行间距</span>
+                  <input id="watermarkLineSpacing" type="range" min="1" max="3" step="0.05" value="1.5" aria-label="水印行间距" />
+                  <output id="watermarkLineSpacingValue">1.5×</output>
                 </label>
 
                 <label class="setting-row">
@@ -5506,7 +5635,21 @@
       const JSZIP_CDN = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
       const MAX_EXPORT_DIMENSION = 16384;
       const MAX_EXPORT_PIXELS = 40000000;
-      const WATERMARK_LAYOUTS = ["matrix", "staggered", "cross", "center", "corner-rb", "corner-lb"];
+      const WATERMARK_LAYOUTS = [
+        "matrix",
+        "staggered",
+        "cross",
+        "center",
+        "corner-rb",
+        "corner-lb",
+        "grid",
+        "spokes",
+        "wavy",
+        "diagonal",
+        "scattered",
+        "free"
+      ];
+      const WATERMARK_TILED_LAYOUTS = ["matrix", "staggered", "cross", "diagonal", "grid", "wavy"];
       const WATERMARK_EFFECTS = ["none", "emboss", "glow", "shadow", "stroke"];
       const WATERMARK_FONT_FAMILIES = [
         "sans-serif",
@@ -5555,7 +5698,60 @@
         grid: { label: "宫格", type: "grid", padding: 14, gap: 10, radius: 8 }
       };
 
-      const BORDER_TYPES = ["none", "polaroid", "film", "stamp", "gallery", "dashed"];
+      /*
+       * 新增一种边框时，请同步修改这几处：
+       * 1. BORDER_TYPES：加入新 type，保证状态校验通过。
+       * 2. BORDER_DEFAULT_COLORS：加入默认颜色。
+       * 3. BORDER_CATEGORIES：把 type 放进“全部”和对应分类。
+       * 4. 排版面板 .border-style-grid：增加 data-border-type 按钮。
+       * 5. getPhotoBorderMetrics / getBorderRadius：按需设置最小厚度与圆角。
+       * 6. drawPhotoBorder：绘制底框、纹理和装饰（drawBorderDecorations）。
+       * 7. drawBorderOverlayRect：重绘边框环，确保印章/贴纸不会盖住边框。
+       * 8. .test/check-architecture.js 与 .test/architecture-harness.js 增加断言。
+       */
+      const BORDER_TYPES = [
+        "none",
+        "polaroid",
+        "film",
+        "stamp",
+        "gallery",
+        "dashed",
+        "ins-card",
+        "ins-post",
+        "camera-ui",
+        "code-block",
+        "neon"
+      ];
+
+      const BORDER_CATEGORIES = {
+        all: {
+          label: "全部",
+          types: ["none", "polaroid", "film", "stamp", "gallery", "ins-card", "ins-post", "camera-ui", "code-block", "dashed", "neon"]
+        },
+        classic: {
+          label: "经典相框",
+          types: ["none", "polaroid", "film", "stamp", "gallery"]
+        },
+        social: {
+          label: "社媒风格",
+          types: ["ins-post", "ins-card", "camera-ui", "code-block"]
+        },
+        minimal: {
+          label: "极简线框",
+          types: ["dashed", "neon"]
+        }
+      };
+      const BORDER_PATTERNS = ["solid", "grid", "dot", "checker"];
+      const BORDER_INNER_SHAPES = ["rect", "wavy"];
+
+      function normalizeBorderPattern(value) {
+        return BORDER_PATTERNS.includes(value) ? value : "solid";
+      }
+
+      function normalizeBorderInnerShape(value) {
+        return BORDER_INNER_SHAPES.includes(value) ? value : "rect";
+      }
+
       const BLEND_MODES = [
         "source-over",
         "multiply",
@@ -5584,7 +5780,12 @@
         film: "#111318",
         stamp: "#ffffff",
         gallery: "#f3efe7",
-        dashed: "#ffffff"
+        dashed: "#ffffff",
+        "ins-card": "#ffffff",
+        "ins-post": "#ffffff",
+        "camera-ui": "#000000",
+        "code-block": "#0d1117",
+        neon: "#22d3ee"
       };
 
       const ACTION_ICONS = {
@@ -5609,7 +5810,12 @@
             type: "none",
             color: "#ffffff",
             thickness: 15,
-            bottomThickness: 40
+            bottomThickness: 40,
+            topHeight: 120,
+            bottomHeight: 300,
+            pattern: "solid",
+            patternColor: "#d9c7b5",
+            innerShape: "rect"
           },
           shadow: {
             enabled: false,
@@ -5748,13 +5954,25 @@
         subtitleRatio: $("subtitleRatio"),
         subtitleRatioValue: $("subtitleRatioValue"),
         borderSettings: $("borderSettings"),
+        borderColorRow: $("borderColorRow"),
         borderColor: $("borderColor"),
         borderColorValue: $("borderColorValue"),
+        borderPattern: $("borderPattern"),
+        borderPatternColorRow: $("borderPatternColorRow"),
+        borderPatternColor: $("borderPatternColor"),
+        borderPatternColorValue: $("borderPatternColorValue"),
+        borderThicknessRow: $("borderThicknessRow"),
         borderThickness: $("borderThickness"),
         borderThicknessValue: $("borderThicknessValue"),
         borderBottomRow: $("borderBottomRow"),
         borderBottomThickness: $("borderBottomThickness"),
         borderBottomThicknessValue: $("borderBottomThicknessValue"),
+        borderTopHeightRow: $("borderTopHeightRow"),
+        borderTopHeight: $("borderTopHeight"),
+        borderTopHeightValue: $("borderTopHeightValue"),
+        borderBottomHeightRow: $("borderBottomHeightRow"),
+        borderBottomHeight: $("borderBottomHeight"),
+        borderBottomHeightValue: $("borderBottomHeightValue"),
         shadowToggle: $("shadowToggle"),
         shadowSettings: $("shadowSettings"),
         shadowColor: $("shadowColor"),
@@ -5833,6 +6051,9 @@
         watermarkSpacingRow: $("watermarkSpacingRow"),
         watermarkSpacing: $("watermarkSpacing"),
         watermarkSpacingValue: $("watermarkSpacingValue"),
+        watermarkLineSpacingRow: $("watermarkLineSpacingRow"),
+        watermarkLineSpacing: $("watermarkLineSpacing"),
+        watermarkLineSpacingValue: $("watermarkLineSpacingValue"),
         watermarkOpacity: $("watermarkOpacity"),
         watermarkOpacityValue: $("watermarkOpacityValue"),
         watermarkFontSize: $("watermarkFontSize"),
@@ -5894,6 +6115,9 @@
       const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
       const layoutButtons = Array.from(document.querySelectorAll("[data-layout-type]"));
       const borderTypeButtons = Array.from(document.querySelectorAll("[data-border-type]"));
+      const borderShapeButtons = Array.from(document.querySelectorAll("[data-inner-shape]"));
+      const borderCategoryTabs = Array.from(document.querySelectorAll("[data-border-category]"));
+      let activeBorderCategory = "all";
       const bgTypeButtons = Array.from(document.querySelectorAll("[data-bg-type]"));
       const bgGroups = Array.from(document.querySelectorAll("[data-bg-when]"));
       const textureModeButtons = Array.from(document.querySelectorAll("[data-texture-mode]"));
@@ -6079,6 +6303,13 @@
         const shadowEnabled = Boolean(shadow.enabled);
         const thickness = Math.round(clampNumber(Number(border.thickness), 0, 300));
         const bottomThickness = Math.round(clampNumber(Number(border.bottomThickness), 0, 800));
+        const borderPattern = normalizeBorderPattern(border.pattern);
+        const borderPatternColor = /^#[0-9a-f]{6}$/i.test(String(border.patternColor || ""))
+          ? border.patternColor
+          : "#d9c7b5";
+        const innerShape = normalizeBorderInnerShape(border.innerShape);
+        const topHeight = Math.round(clampNumber(Number(border.topHeight), 50, 800));
+        const bottomHeight = Math.round(clampNumber(Number(border.bottomHeight ?? 300), 50, 800));
         const shadowColor = /^#[0-9a-f]{6}$/i.test(String(shadow.color || "")) ? shadow.color : "#000000";
         const shadowOpacityPercent = Math.round(clampNumber(
           Number.isFinite(Number(shadow.opacity)) ? Number(shadow.opacity) : 0.5,
@@ -6098,11 +6329,29 @@
         if (ui.borderSettings) ui.borderSettings.hidden = !borderEnabled;
         if (ui.borderColor) ui.borderColor.value = border.color || "#ffffff";
         if (ui.borderColorValue) ui.borderColorValue.textContent = border.color || "#ffffff";
+        if (ui.borderPattern) ui.borderPattern.value = borderPattern;
+        if (ui.borderPatternColor) ui.borderPatternColor.value = borderPatternColor;
+        if (ui.borderPatternColorValue) ui.borderPatternColorValue.textContent = borderPatternColor;
+        if (ui.borderPatternColorRow) ui.borderPatternColorRow.hidden = borderPattern === "solid";
+        borderShapeButtons.forEach((button) => {
+          const active = button.dataset.innerShape === innerShape;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
         if (ui.borderThickness) ui.borderThickness.value = String(thickness);
         if (ui.borderThicknessValue) ui.borderThicknessValue.textContent = `${thickness}px`;
         if (ui.borderBottomThickness) ui.borderBottomThickness.value = String(bottomThickness);
         if (ui.borderBottomThicknessValue) ui.borderBottomThicknessValue.textContent = `${bottomThickness}px`;
+        if (ui.borderTopHeight) ui.borderTopHeight.value = String(topHeight);
+        if (ui.borderTopHeightValue) ui.borderTopHeightValue.textContent = `${topHeight}px`;
+        if (ui.borderBottomHeight) ui.borderBottomHeight.value = String(bottomHeight);
+        if (ui.borderBottomHeightValue) ui.borderBottomHeightValue.textContent = `${bottomHeight}px`;
+        const fixedBorderLayout = borderType === "ins-post" || borderType === "camera-ui";
+        if (ui.borderColorRow) ui.borderColorRow.hidden = fixedBorderLayout;
+        if (ui.borderThicknessRow) ui.borderThicknessRow.hidden = fixedBorderLayout;
         if (ui.borderBottomRow) ui.borderBottomRow.hidden = borderType !== "polaroid";
+        if (ui.borderTopHeightRow) ui.borderTopHeightRow.hidden = !fixedBorderLayout;
+        if (ui.borderBottomHeightRow) ui.borderBottomHeightRow.hidden = !fixedBorderLayout;
 
         if (ui.shadowToggle) ui.shadowToggle.checked = shadowEnabled;
         if (ui.shadowSettings) ui.shadowSettings.hidden = !shadowEnabled;
@@ -6117,7 +6366,34 @@
         if (ui.shadowOffsetY) ui.shadowOffsetY.value = String(shadowOffsetY);
         if (ui.shadowOffsetYValue) ui.shadowOffsetYValue.textContent = `${shadowOffsetY}px`;
 
+        syncBorderCategoryTabs();
+        filterBorderTypeButtons();
         syncPresetUi();
+      }
+
+      function getBorderCategory(category) {
+        return BORDER_CATEGORIES[category] || BORDER_CATEGORIES.all;
+      }
+
+      function syncBorderCategoryTabs() {
+        borderCategoryTabs.forEach((tab) => {
+          const active = tab.dataset.borderCategory === activeBorderCategory;
+          tab.classList.toggle("is-active", active);
+          tab.setAttribute("aria-selected", String(active));
+        });
+      }
+
+      function filterBorderTypeButtons() {
+        const visibleTypes = new Set(getBorderCategory(activeBorderCategory).types);
+        borderTypeButtons.forEach((button) => {
+          button.hidden = !visibleTypes.has(button.dataset.borderType);
+        });
+      }
+
+      function setBorderCategory(category) {
+        activeBorderCategory = BORDER_CATEGORIES[category] ? category : "all";
+        syncBorderCategoryTabs();
+        filterBorderTypeButtons();
       }
 
       function getMatchingPresetId() {
@@ -7407,6 +7683,7 @@
           spacing: 180,
           opacity: 0.14,
           fontSize: 16,
+          lineSpacing: 1.5,
           angle: -30,
           color: "#ffffff",
           textColor: "#ffffff",
@@ -7483,6 +7760,7 @@
         if (!layer) return "matrix";
         if (layer.layout === "signature") return "corner-rb";
         if (WATERMARK_LAYOUTS.includes(layer.layout)) return layer.layout;
+        if (layer.mode === "free") return "free";
         return "matrix";
       }
 
@@ -8448,6 +8726,11 @@
         return formatWatermarkText(getWatermarkTextTemplate(layer), photo, index).split(/\r?\n/);
       }
 
+      function getWatermarkLineSpacing(layer) {
+        const value = Number(layer && layer.lineSpacing);
+        return clampNumber(Number.isFinite(value) ? value : 1.5, 1, 3);
+      }
+
       function getWatermarkPhotoAt(x, y) {
         if (!appState.photos.length) return { photo: null, index: 0 };
         const hit = watermarkPhotoRects.find(
@@ -8966,15 +9249,22 @@
         syncWatermarkModeButtons(textMode);
         if (ui.watermarkText) ui.watermarkText.value = layer.text || "";
         if (ui.watermarkLayout) ui.watermarkLayout.value = layout;
-        if (ui.watermarkLayoutRow) ui.watermarkLayoutRow.hidden = textMode === "free";
+        if (ui.watermarkLayoutRow) ui.watermarkLayoutRow.hidden = false;
 
-        const isTiled = textMode !== "free" && (layout === "matrix" || layout === "staggered" || layout === "cross");
+        const isTiled = textMode !== "free" && WATERMARK_TILED_LAYOUTS.includes(layout);
         if (ui.watermarkSpacingRow) ui.watermarkSpacingRow.hidden = textMode === "free" || !isTiled;
         if (ui.watermarkSpacing) {
           ui.watermarkSpacing.disabled = !isTiled;
           ui.watermarkSpacing.value = String(layer.spacing);
         }
         if (ui.watermarkSpacingValue) ui.watermarkSpacingValue.textContent = `${layer.spacing}px`;
+
+        const lineSpacing = getWatermarkLineSpacing(layer);
+        if (ui.watermarkLineSpacingRow) ui.watermarkLineSpacingRow.hidden = false;
+        if (ui.watermarkLineSpacing) ui.watermarkLineSpacing.value = lineSpacing.toFixed(2);
+        if (ui.watermarkLineSpacingValue) {
+          ui.watermarkLineSpacingValue.textContent = `${Number(lineSpacing.toFixed(2))}×`;
+        }
 
         const opacityPercent = Math.round(layer.opacity * 100);
         if (ui.watermarkOpacity) ui.watermarkOpacity.value = String(opacityPercent);
@@ -9261,6 +9551,7 @@
             if (!layer || layer.type !== "text") return;
             const mode = button.dataset.watermarkMode === "free" ? "free" : "tile";
             layer.mode = mode;
+            layer.layout = mode === "free" ? "free" : "matrix";
             if (!Number.isFinite(Number(layer.x))) layer.x = 0.5;
             if (!Number.isFinite(Number(layer.y))) layer.y = 0.5;
             if (stampDragState) endStampDrag();
@@ -9278,7 +9569,11 @@
               ? ui.watermarkLayout.value
               : "matrix";
             layer.layout = layout;
-            layer.mode = "tile";
+            layer.mode = layout === "free" ? "free" : "tile";
+            if (layout === "free") {
+              if (!Number.isFinite(Number(layer.x))) layer.x = 0.5;
+              if (!Number.isFinite(Number(layer.y))) layer.y = 0.5;
+            }
             syncWatermarkEditor();
             requestRender();
           });
@@ -9290,6 +9585,18 @@
             if (!layer) return;
             layer.spacing = clampNumber(Number(ui.watermarkSpacing.value) || 180, 50, 400);
             if (ui.watermarkSpacingValue) ui.watermarkSpacingValue.textContent = `${layer.spacing}px`;
+            requestRender();
+          });
+        }
+
+        if (ui.watermarkLineSpacing) {
+          ui.watermarkLineSpacing.addEventListener("input", () => {
+            const layer = getSelectedWatermark();
+            if (!layer) return;
+            layer.lineSpacing = clampNumber(Number(ui.watermarkLineSpacing.value) || 1.5, 1, 3);
+            if (ui.watermarkLineSpacingValue) {
+              ui.watermarkLineSpacingValue.textContent = `${Number(layer.lineSpacing.toFixed(2))}×`;
+            }
             requestRender();
           });
         }
@@ -11442,31 +11749,77 @@
         return `rgba(${Math.round(red)}, ${Math.round(green)}, ${Math.round(blue)}, ${safeOpacity})`;
       }
 
+      function getBorderRadius(metrics, fallbackRadius) {
+        if (!metrics || !metrics.enabled) return fallbackRadius;
+        if (metrics.type === "ins-card") return 20;
+        if (metrics.type === "ins-post" || metrics.type === "camera-ui") return 0;
+        if (metrics.type === "code-block") return 12;
+        if (metrics.type === "neon") return 18;
+        return fallbackRadius;
+      }
+
       function getPhotoBorderMetrics() {
         const layout = appState.layout || {};
         const border = layout.border || {};
         const shadow = layout.shadow || {};
         const type = BORDER_TYPES.includes(border.type) ? border.type : "none";
         const enabled = type !== "none";
-        const thickness = enabled
+        const baseThickness = enabled
           ? Math.round(clampNumber(Number(border.thickness), 0, 300))
           : 0;
-        const bottom = enabled
+        let sideThickness = baseThickness;
+        let topThickness = baseThickness;
+        if (enabled && type === "ins-card") {
+          sideThickness = Math.max(22, sideThickness);
+          topThickness = sideThickness;
+        }
+        if (enabled && type === "code-block") {
+          sideThickness = Math.max(30, sideThickness);
+          topThickness = sideThickness;
+        }
+        if (enabled && type === "neon") {
+          sideThickness = Math.max(12, sideThickness);
+          topThickness = sideThickness;
+        }
+        const fixedBorderLayout = enabled && (type === "ins-post" || type === "camera-ui");
+        const fixedTopHeight = Math.round(clampNumber(Number(border.topHeight ?? 120), 50, 800));
+        const fixedBottomHeight = Math.round(clampNumber(Number(border.bottomHeight ?? 300), 50, 800));
+        if (fixedBorderLayout) {
+          sideThickness = 0;
+          topThickness = fixedTopHeight;
+        }
+
+        let bottom = enabled
           ? Math.round(clampNumber(
             Number(type === "polaroid" ? border.bottomThickness : border.thickness),
             0,
             800
           ))
           : 0;
+        if (enabled && type === "ins-card") bottom = Math.max(64, Math.round(sideThickness * 1.6));
+        if (enabled && type === "code-block") bottom = Math.max(30, bottom);
+        if (enabled && type === "neon") bottom = sideThickness;
+        if (fixedBorderLayout) bottom = fixedBottomHeight;
+        bottom = Math.round(clampNumber(bottom, 0, 800));
+
+        let color = border.color || BORDER_DEFAULT_COLORS[type] || "#ffffff";
+        if (enabled && type === "ins-post") color = "#ffffff";
+        if (enabled && type === "camera-ui") color = "#000000";
 
         return {
           type,
           enabled,
-          thickness,
+          thickness: sideThickness,
+          top: topThickness,
           bottom,
-          horizontal: thickness * 2,
-          vertical: thickness + bottom,
-          color: border.color || BORDER_DEFAULT_COLORS[type] || "#ffffff",
+          horizontal: sideThickness * 2,
+          vertical: topThickness + bottom,
+          color,
+          pattern: normalizeBorderPattern(border.pattern),
+          patternColor: /^#[0-9a-f]{6}$/i.test(String(border.patternColor || ""))
+            ? border.patternColor
+            : "#d9c7b5",
+          innerShape: normalizeBorderInnerShape(border.innerShape),
           shadowEnabled: Boolean(shadow.enabled),
           shadowColor: getShadowColorWithOpacity(
             shadow.color,
@@ -11488,34 +11841,541 @@
       function fitPhotoBorderMetrics(metrics, outerWidth, outerHeight) {
         if (!metrics || !metrics.enabled) return metrics;
 
-        const maxThickness = Math.max(
+        const maxSide = Math.max(
           0,
           Math.floor((Math.min(outerWidth, outerHeight) - 2) / 2)
         );
-        const thickness = Math.min(metrics.thickness, maxThickness);
-        const bottom = Math.min(
-          metrics.bottom,
-          Math.max(0, Math.floor(outerHeight - thickness - 2))
-        );
+        const thickness = Math.min(metrics.thickness, maxSide);
+        const maxVertical = Math.max(0, Math.floor(outerHeight - 2));
+        let top = Math.min(metrics.top, maxVertical);
+        let bottom = Math.min(metrics.bottom, Math.max(0, maxVertical - top));
+
+        const totalVertical = top + bottom;
+        if (totalVertical > maxVertical && totalVertical > 0) {
+          const ratio = maxVertical / totalVertical;
+          top = Math.floor(top * ratio);
+          bottom = Math.max(0, maxVertical - top);
+        }
 
         return {
           ...metrics,
           thickness,
+          top,
           bottom,
           horizontal: thickness * 2,
-          vertical: thickness + bottom
+          vertical: top + bottom
         };
       }
 
+      function drawInsPostUi(ctx, left, top, outerWidth, outerHeight, metrics, radius) {
+        const u = Math.max(0.78, Math.min(1.45, outerWidth / 720));
+        const pad = 14 * u;
+        const ink = "#111827";
+        const muted = "#8e8e8e";
+        const blue = "#0095f6";
+        const bottomTop = top + outerHeight - metrics.bottom;
+
+        ctx.save();
+        roundedRectPath(ctx, left, top, outerWidth, outerHeight, radius);
+        ctx.clip();
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.setLineDash([]);
+        ctx.textBaseline = "middle";
+
+        // ---- top bar: all elements are centered around topHeight / 2 ----
+        const topCenterY = top + metrics.top / 2;
+        const topScale = Math.max(0.9, Math.min(1.7, metrics.top / 120));
+        const avatarR = Math.min(30 * u, Math.max(14 * u, 16 * u * topScale));
+        const avatarX = left + pad + avatarR;
+        const avatarY = topCenterY;
+        const ring = ctx.createLinearGradient
+          ? ctx.createLinearGradient(avatarX - avatarR, avatarY - avatarR, avatarX + avatarR, avatarY + avatarR)
+          : null;
+        if (ring) {
+          ring.addColorStop(0, "#f43f5e");
+          ring.addColorStop(0.55, "#f97316");
+          ring.addColorStop(1, "#fbbf24");
+          ctx.strokeStyle = ring;
+        } else {
+          ctx.strokeStyle = "#f43f5e";
+        }
+        ctx.lineWidth = Math.max(1.5, 2.4 * u);
+        ctx.beginPath();
+        ctx.arc(avatarX, avatarY, avatarR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#e5e7eb";
+        ctx.beginPath();
+        ctx.arc(avatarX, avatarY, avatarR - 3 * u, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#9ca3af";
+        ctx.beginPath();
+        ctx.arc(avatarX, avatarY - 4.5 * u, 4.8 * u, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(avatarX, avatarY + 10 * u, 9 * u, Math.PI * 1.06, Math.PI * 1.94);
+        ctx.fill();
+
+        const accountX = avatarX + avatarR + 8 * u;
+        const dotsX = left + outerWidth - pad - 3 * u;
+        const followW = 72 * u * topScale;
+        const followH = 24 * u * topScale;
+        const followX = dotsX - 10 * u - followW;
+        const followY = topCenterY - followH / 2;
+        const accountMax = Math.max(40, followX - accountX - 6 * u);
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = ink;
+        ctx.font = `700 ${13 * u * topScale}px "Helvetica Neue", Arial, sans-serif`;
+        ctx.fillText("user_name", accountX, topCenterY - 7 * u * topScale, accountMax);
+        ctx.fillStyle = muted;
+        ctx.font = `400 ${9.5 * u * topScale}px "Helvetica Neue", Arial, sans-serif`;
+        ctx.fillText("bali, indonesia", accountX, topCenterY + 8 * u * topScale, accountMax);
+
+        ctx.strokeStyle = "#d1d5db";
+        ctx.lineWidth = Math.max(1, 1.1 * u);
+        roundedRectPath(ctx, followX, followY, followW, followH, 7 * u);
+        ctx.stroke();
+        ctx.fillStyle = blue;
+        ctx.font = `700 ${9.5 * u * topScale}px "Helvetica Neue", Arial, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText("FOLLOW", followX + followW / 2, followY + followH / 2 + 0.5 * u);
+
+        ctx.fillStyle = "#6b7280";
+        [-6, 0, 6].forEach((offset) => {
+          ctx.beginPath();
+          ctx.arc(dotsX, topCenterY + offset * u * topScale, 1.35 * u, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // ---- bottom UI: six rows are vertically centered inside bottomHeight ----
+        const bottomScale = Math.max(0.9, Math.min(1.45, metrics.bottom / 300));
+        const rowH = Math.max(24 * u, Math.min(58 * u, metrics.bottom / 6.8));
+        const contentH = rowH * 6;
+        const firstRowY = bottomTop + Math.max(4, (metrics.bottom - contentH) / 2) + rowH / 2;
+        const rowY = (index) => firstRowY + rowH * index;
+        const iconScale = Math.max(0.82, Math.min(1.55, rowH / (40 * u)));
+        const iconY = rowY(0);
+        const iconX = left + pad + 9 * u * iconScale;
+        ctx.strokeStyle = ink;
+        ctx.fillStyle = ink;
+        ctx.lineWidth = Math.max(1.2, 1.7 * u);
+
+        ctx.beginPath();
+        ctx.moveTo(iconX, iconY + 8 * u * iconScale);
+        ctx.bezierCurveTo(iconX - 13 * u * iconScale, iconY - 1 * u * iconScale, iconX - 7 * u * iconScale, iconY - 11 * u * iconScale, iconX, iconY - 5 * u * iconScale);
+        ctx.bezierCurveTo(iconX + 7 * u * iconScale, iconY - 11 * u * iconScale, iconX + 13 * u * iconScale, iconY - 1 * u * iconScale, iconX, iconY + 8 * u * iconScale);
+        ctx.stroke();
+
+        const bubbleX = iconX + 36 * u * iconScale;
+        roundedRectPath(ctx, bubbleX - 9 * u * iconScale, iconY - 8 * u * iconScale, 18 * u * iconScale, 15 * u * iconScale, 5 * u * iconScale);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bubbleX - 5 * u * iconScale, iconY + 6 * u * iconScale);
+        ctx.lineTo(bubbleX - 8 * u * iconScale, iconY + 10 * u * iconScale);
+        ctx.lineTo(bubbleX - 1 * u * iconScale, iconY + 7 * u * iconScale);
+        ctx.stroke();
+
+        const planeX = iconX + 76 * u * iconScale;
+        ctx.beginPath();
+        ctx.moveTo(planeX - 9 * u * iconScale, iconY - 7 * u * iconScale);
+        ctx.lineTo(planeX + 9 * u * iconScale, iconY);
+        ctx.lineTo(planeX - 4 * u * iconScale, iconY + 9 * u * iconScale);
+        ctx.lineTo(planeX - 2 * u * iconScale, iconY + 2 * u * iconScale);
+        ctx.closePath();
+        ctx.stroke();
+
+        const saveX = left + outerWidth - pad - 9 * u;
+        ctx.beginPath();
+        ctx.moveTo(saveX - 7 * u * iconScale, iconY - 9 * u * iconScale);
+        ctx.lineTo(saveX + 7 * u * iconScale, iconY - 9 * u * iconScale);
+        ctx.lineTo(saveX + 7 * u * iconScale, iconY + 9 * u * iconScale);
+        ctx.lineTo(saveX, iconY + 4 * u * iconScale);
+        ctx.lineTo(saveX - 7 * u * iconScale, iconY + 9 * u * iconScale);
+        ctx.closePath();
+        ctx.stroke();
+
+        // ---- bottom copy ----
+        ctx.textAlign = "left";
+        const bodyX = left + pad;
+        const bodyMax = Math.max(40, outerWidth - pad * 2);
+        ctx.fillStyle = ink;
+        ctx.font = `700 ${12 * u * bottomScale}px "Helvetica Neue", Arial, sans-serif`;
+        ctx.fillText("1,234 likes", bodyX, rowY(1));
+        ctx.fillText("your title here", bodyX, rowY(2), bodyMax);
+        ctx.fillStyle = "#6b7280";
+        ctx.font = `400 ${10.5 * u * bottomScale}px "Helvetica Neue", Arial, sans-serif`;
+        ctx.fillText("editable text description", bodyX, rowY(3), bodyMax);
+        ctx.fillStyle = blue;
+        ctx.fillText("#hashtag #hashtag", bodyX, rowY(4), bodyMax);
+
+        const commentY = rowY(5);
+        const commentR = 9.5 * u * bottomScale;
+        ctx.fillStyle = "#d1d5db";
+        ctx.beginPath();
+        ctx.arc(bodyX + commentR, commentY, commentR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#9ca3af";
+        ctx.font = `400 ${9.5 * u * bottomScale}px "Helvetica Neue", Arial, sans-serif`;
+        ctx.fillText("Add a comment...", bodyX + commentR * 2 + 7 * u, commentY, bodyMax - commentR * 2);
+
+        ctx.restore();
+      }
+
+      function drawCameraUi(ctx, left, top, outerWidth, outerHeight, metrics, radius) {
+        const u = Math.max(0.78, Math.min(1.45, outerWidth / 720));
+        const bottomTop = top + outerHeight - metrics.bottom;
+        const cx = left + outerWidth / 2;
+
+        ctx.save();
+        roundedRectPath(ctx, left, top, outerWidth, outerHeight, radius);
+        ctx.clip();
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "#ffffff";
+        ctx.fillStyle = "#ffffff";
+        ctx.lineWidth = Math.max(1, 1.25 * u);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // ---- top camera status icons: centered around topHeight / 2 ----
+        const iconY = top + metrics.top / 2;
+        const iconScale = Math.max(0.85, Math.min(2.4, metrics.top / 50));
+        const iconU = u * iconScale;
+        const slots = [0.12, 0.32, 0.5, 0.68, 0.88];
+        const slotX = (slot) => left + outerWidth * slot;
+
+        const plusX = slotX(slots[0]);
+        ctx.beginPath();
+        ctx.moveTo(plusX - 6 * iconU, iconY);
+        ctx.lineTo(plusX + 6 * iconU, iconY);
+        ctx.moveTo(plusX, iconY - 6 * iconU);
+        ctx.lineTo(plusX, iconY + 6 * iconU);
+        ctx.stroke();
+
+        ctx.font = `700 ${8.5 * iconU}px "Helvetica Neue", Arial, sans-serif`;
+        ctx.fillText("HDR", slotX(slots[1]), iconY);
+
+        const slashX = slotX(slots[2]);
+        ctx.beginPath();
+        ctx.arc(slashX, iconY, 7 * iconU, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(slashX - 6 * iconU, iconY + 6 * iconU);
+        ctx.lineTo(slashX + 6 * iconU, iconY - 6 * iconU);
+        ctx.stroke();
+
+        const timerX = slotX(slots[3]);
+        ctx.beginPath();
+        ctx.arc(timerX, iconY, 7 * iconU, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(timerX, iconY);
+        ctx.lineTo(timerX, iconY - 4.5 * iconU);
+        ctx.moveTo(timerX, iconY);
+        ctx.lineTo(timerX + 3.5 * iconU, iconY + 1.5 * iconU);
+        ctx.stroke();
+
+        const filterX = slotX(slots[4]);
+        ctx.beginPath();
+        ctx.arc(filterX - 3.5 * iconU, iconY, 5.2 * iconU, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(filterX + 3.5 * iconU, iconY, 5.2 * iconU, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // ---- bottom bar is split into two layers:
+        //      labels at 25%, action buttons at 60% of bottomHeight ----
+        const labelY = bottomTop + metrics.bottom * 0.25;
+        const buttonY = bottomTop + metrics.bottom * 0.6;
+        const labelSize = Math.max(6 * u, Math.min(10.5 * u, metrics.bottom * 0.055));
+        const shutterR = Math.max(9 * u, Math.min(40 * u, metrics.bottom * 0.13));
+        const thumbSize = Math.max(24 * u, Math.min(46 * u, metrics.bottom * 0.14));
+        const labels = ["SLO-MO", "VIDEO", "PHOTO", "SQUARE", "PANO"];
+        ctx.font = `700 ${labelSize}px "Helvetica Neue", Arial, sans-serif`;
+        labels.forEach((label, index) => {
+          ctx.fillStyle = label === "PHOTO" ? "#ffcc00" : "rgba(255,255,255,0.82)";
+          ctx.fillText(label, left + outerWidth * ((index + 0.5) / labels.length), labelY);
+        });
+
+        // ---- gallery thumbnail ----
+        const thumbW = thumbSize;
+        const thumbH = thumbSize;
+        const thumbX = left + 18 * u;
+        const thumbY = buttonY - thumbH / 2;
+        roundedRectPath(ctx, thumbX, thumbY, thumbW, thumbH, 8 * u);
+        ctx.fillStyle = "#4b5563";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        ctx.lineWidth = Math.max(1, u);
+        ctx.stroke();
+        ctx.fillStyle = "#6b7280";
+        ctx.beginPath();
+        ctx.arc(thumbX + thumbW / 2, thumbY + thumbH / 2, Math.max(5, thumbSize * 0.17), 0, Math.PI * 2);
+        ctx.fill();
+
+        // ---- shutter ----
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = Math.max(1.4, Math.min(2.4 * u, shutterR * 0.08));
+        ctx.beginPath();
+        ctx.arc(cx, buttonY, shutterR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(cx, buttonY, shutterR * 0.77, 0, Math.PI * 2);
+        ctx.fill();
+
+        // ---- front/back camera flip ----
+        const flipW = thumbW * 1.1;
+        const flipH = thumbH;
+        const flipX = left + outerWidth - 18 * u - flipW;
+        const flipY = buttonY - flipH / 2;
+        const flipScale = thumbSize / (40 * u);
+        roundedRectPath(ctx, flipX, flipY, flipW, flipH, 9 * u);
+        ctx.fillStyle = "#25282c";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.34)";
+        ctx.lineWidth = Math.max(1, u);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(flipX + flipW / 2, flipY + flipH / 2, 8 * u * flipScale, Math.PI * 0.2, Math.PI * 1.35);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(flipX + flipW / 2 + 2 * u * flipScale, flipY + flipH / 2 - 10 * u * flipScale);
+        ctx.lineTo(flipX + flipW / 2 + 7 * u * flipScale, flipY + flipH / 2 - 5 * u * flipScale);
+        ctx.lineTo(flipX + flipW / 2 + 1 * u * flipScale, flipY + flipH / 2 - 2 * u * flipScale);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawCameraGrid(ctx, innerLeft, innerTop, innerWidth, innerHeight) {
+        ctx.save();
+        roundedRectPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, 0);
+        ctx.clip();
+        ctx.strokeStyle = "rgba(255,255,255,0.4)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([]);
+        for (let index = 1; index <= 2; index += 1) {
+          const x = innerLeft + innerWidth * (index / 3);
+          const y = innerTop + innerHeight * (index / 3);
+          ctx.beginPath();
+          ctx.moveTo(x, innerTop);
+          ctx.lineTo(x, innerTop + innerHeight);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(innerLeft, y);
+          ctx.lineTo(innerLeft + innerWidth, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawBorderDecorations(ctx, left, top, outerWidth, outerHeight, metrics, radius) {
+        const type = metrics.type;
+        if (
+          type !== "ins-card" &&
+          type !== "code-block" &&
+          type !== "ins-post" &&
+          type !== "camera-ui"
+        ) return;
+
+        if (type === "ins-post") {
+          drawInsPostUi(ctx, left, top, outerWidth, outerHeight, metrics, radius);
+          return;
+        }
+        if (type === "camera-ui") {
+          drawCameraUi(ctx, left, top, outerWidth, outerHeight, metrics, radius);
+          return;
+        }
+
+        ctx.save();
+
+        if (type === "ins-card") {
+          const channels = getTextureColorChannels(metrics.color);
+          const luminance = (channels.r * 0.299 + channels.g * 0.587 + channels.b * 0.114) / 255;
+          const fontSize = Math.max(10, Math.min(18, Math.round(metrics.bottom * 0.26)));
+          ctx.fillStyle = luminance > 0.58 ? "rgba(90,99,112,0.78)" : "rgba(255,255,255,0.68)";
+          ctx.font = `600 ${fontSize}px "Helvetica Neue", Arial, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("@your_username", left + outerWidth / 2, top + outerHeight - metrics.bottom / 2);
+        } else if (type === "code-block") {
+          const barHeight = 30;
+          ctx.save();
+          roundedRectPath(ctx, left, top, outerWidth, outerHeight, radius);
+          ctx.clip();
+          ctx.fillStyle = "#e6e8eb";
+          ctx.fillRect(left, top, outerWidth, barHeight);
+          const circleY = top + barHeight / 2;
+          [
+            ["#ff5f56", left + 16],
+            ["#ffbd2e", left + 32],
+            ["#27c93f", left + 48]
+          ].forEach(([color, cx]) => {
+            ctx.beginPath();
+            ctx.arc(cx, circleY, 5, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function addWavyInnerPath(ctx, x, y, width, height, radius) {
+        const amplitude = Math.max(2, Math.min(18, Math.min(width, height) * 0.055));
+        const corner = Math.max(2, Math.min(radius + amplitude * 0.6, Math.min(width, height) * 0.16));
+        const topWaves = Math.max(2, Math.min(8, Math.round(width / 90)));
+        const sideWaves = Math.max(2, Math.min(8, Math.round(height / 90)));
+        const step = 10;
+        const wave = (count, t) => amplitude * (0.5 + 0.5 * Math.sin(Math.PI * 2 * count * t - Math.PI / 2));
+        const segmentCount = (length) => Math.max(2, Math.ceil(length / step));
+
+        if (width < 12 || height < 12) {
+          ctx.rect(x, y, width, height);
+          return;
+        }
+
+        const topLength = width - corner * 2;
+        const sideLength = height - corner * 2;
+        const topSteps = segmentCount(topLength);
+        const sideSteps = segmentCount(sideLength);
+
+        ctx.moveTo(x + corner, y);
+        for (let index = 1; index <= topSteps; index += 1) {
+          const t = index / topSteps;
+          ctx.lineTo(x + corner + topLength * t, y + wave(topWaves, t));
+        }
+        ctx.quadraticCurveTo(x + width, y, x + width, y + corner);
+        for (let index = 1; index <= sideSteps; index += 1) {
+          const t = index / sideSteps;
+          ctx.lineTo(x + width - wave(sideWaves, t), y + corner + sideLength * t);
+        }
+        ctx.quadraticCurveTo(x + width, y + height, x + width - corner, y + height);
+        for (let index = 1; index <= topSteps; index += 1) {
+          const t = index / topSteps;
+          ctx.lineTo(x + width - corner - topLength * t, y + height - wave(topWaves, t));
+        }
+        ctx.quadraticCurveTo(x, y + height, x, y + height - corner);
+        for (let index = 1; index <= sideSteps; index += 1) {
+          const t = index / sideSteps;
+          ctx.lineTo(x + wave(sideWaves, t), y + height - corner - sideLength * t);
+        }
+        ctx.quadraticCurveTo(x, y, x + corner, y);
+        ctx.closePath();
+      }
+
+      function addBorderInnerPath(ctx, x, y, width, height, metrics, radius) {
+        if (metrics && metrics.innerShape === "wavy") {
+          addWavyInnerPath(ctx, x, y, width, height, radius);
+        } else {
+          addRoundedRectPath(ctx, x, y, width, height, radius);
+        }
+      }
+
+      function drawBorderPatternSurface(ctx, left, top, width, height, metrics, radius) {
+        if (width <= 0 || height <= 0) return;
+
+        ctx.save();
+        roundedRectPath(ctx, left, top, width, height, radius);
+        ctx.clip();
+        ctx.fillStyle = metrics.color;
+        ctx.beginPath();
+        ctx.rect(left, top, width, height);
+        ctx.fill();
+
+        const pattern = metrics.pattern || "solid";
+        if (pattern !== "solid") {
+          const color = metrics.patternColor || "#d9c7b5";
+          const alpha = pattern === "checker" ? 0.34 : 0.42;
+          const step = Math.max(10, Math.min(34, Math.min(width, height) / 13));
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = Math.max(1, Math.min(2.4, Math.min(width, height) * 0.0025));
+          ctx.setLineDash([]);
+
+          if (pattern === "grid") {
+            ctx.beginPath();
+            for (let x = left - (height % step); x <= left + width + step; x += step) {
+              ctx.moveTo(x, top);
+              ctx.lineTo(x, top + height);
+            }
+            for (let y = top; y <= top + height + step; y += step) {
+              ctx.moveTo(left, y);
+              ctx.lineTo(left + width, y);
+            }
+            ctx.stroke();
+          } else if (pattern === "dot") {
+            const dotStep = Math.max(10, step * 0.9);
+            const dotRadius = Math.max(1.1, Math.min(3.2, dotStep * 0.12));
+            ctx.beginPath();
+            for (let y = top + dotStep / 2; y < top + height; y += dotStep) {
+              for (let x = left + dotStep / 2; x < left + width; x += dotStep) {
+                ctx.moveTo(x + dotRadius, y);
+                ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
+              }
+            }
+            ctx.fill();
+          } else if (pattern === "checker") {
+            const checkerStep = Math.max(10, step * 0.8);
+            const rows = Math.ceil(height / checkerStep) + 1;
+            const columns = Math.ceil(width / checkerStep) + 1;
+            ctx.beginPath();
+            for (let row = 0; row < rows; row += 1) {
+              for (let column = 0; column < columns; column += 1) {
+                if ((row + column) % 2 !== 0) continue;
+                ctx.rect(
+                  left + column * checkerStep,
+                  top + row * checkerStep,
+                  checkerStep,
+                  checkerStep
+                );
+              }
+            }
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawWavyInnerOutline(ctx, x, y, width, height, metrics, radius) {
+        if (!metrics || metrics.innerShape !== "wavy") return;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 0.28;
+        ctx.strokeStyle = metrics.patternColor || "#8a7b6b";
+        ctx.lineWidth = Math.max(1, Math.min(2, Math.min(width, height) * 0.003));
+        ctx.setLineDash([Math.max(3, width * 0.012), Math.max(3, width * 0.012)]);
+        ctx.beginPath();
+        addWavyInnerPath(ctx, x, y, width, height, radius);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       function drawPhotoBorder(ctx, outerWidth, outerHeight, metrics, radius) {
-        if (!metrics.enabled || metrics.thickness <= 0) return;
+        if (!metrics.enabled || (metrics.thickness <= 0 && metrics.top <= 0 && metrics.bottom <= 0)) return;
 
         const left = -outerWidth / 2;
         const top = -outerHeight / 2;
         const right = left + outerWidth;
         const bottomY = top + outerHeight;
         const innerLeft = left + metrics.thickness;
-        const innerTop = top + metrics.thickness;
+        const innerTop = top + metrics.top;
         const innerWidth = Math.max(1, outerWidth - metrics.horizontal);
         const innerHeight = Math.max(1, outerHeight - metrics.vertical);
         const outerBottom = top + outerHeight;
@@ -11536,6 +12396,30 @@
             outerWidth - metrics.thickness,
             outerHeight - metrics.thickness
           );
+          ctx.restore();
+          return;
+        }
+
+        if (type === "neon") {
+          const shadowScale = getContextShadowScale(ctx);
+          const lineWidth = Math.max(2, Math.min(6, metrics.thickness * 0.2));
+          const inset = metrics.thickness * 0.5;
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = lineWidth;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = Math.max(10, metrics.thickness * 1.4) * Math.max(shadowScale.x, shadowScale.y);
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+          roundedRectPath(
+            ctx,
+            left + inset,
+            top + inset,
+            Math.max(1, outerWidth - inset * 2),
+            Math.max(1, outerHeight - inset * 2),
+            Math.max(0, radius - inset)
+          );
+          ctx.stroke();
           ctx.restore();
           return;
         }
@@ -11572,9 +12456,32 @@
         }
 
         ctx.save();
-        roundedRectPath(ctx, left, top, outerWidth, outerHeight, radius);
-        ctx.fillStyle = color;
+        drawBorderPatternSurface(ctx, left, top, outerWidth, outerHeight, metrics, radius);
+
+        // 挖空内框：直角或云朵波浪边。这样底纹只留在相框区域。
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.beginPath();
+        addBorderInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, metrics,
+          Math.max(0, radius - Math.min(metrics.thickness, radius)));
         ctx.fill();
+        ctx.restore();
+
+        drawWavyInnerOutline(
+          ctx,
+          innerLeft,
+          innerTop,
+          innerWidth,
+          innerHeight,
+          metrics,
+          Math.max(0, radius - Math.min(metrics.thickness, radius))
+        );
+
+        if (type === "camera-ui") {
+          ctx.fillStyle = color;
+          ctx.fillRect(left, top, outerWidth, metrics.top);
+          ctx.fillRect(left, top + outerHeight - metrics.bottom, outerWidth, metrics.bottom);
+        }
 
         if (type === "film") {
           const holeColor = "#f5f3ee";
@@ -11618,6 +12525,7 @@
           );
         }
 
+        drawBorderDecorations(ctx, left, top, outerWidth, outerHeight, metrics, radius);
         ctx.restore();
       }
 
@@ -11658,6 +12566,7 @@
         const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
         const metrics = getPhotoFrameMetrics();
         const framed = metrics.enabled;
+        const frameRadius = framed ? getBorderRadius(metrics, radius) : radius;
 
         // 未启用边框/阴影时完全保留原有绘制路径，避免影响已有布局。
         if (!rotation && !framed && !metrics.shadowEnabled) {
@@ -11684,7 +12593,7 @@
         const outerLeft = -localOuterWidth / 2;
         const outerTop = -localOuterHeight / 2;
         const innerLeft = outerLeft + fitted.thickness;
-        const innerTop = outerTop + fitted.thickness;
+        const innerTop = outerTop + fitted.top;
         let borderDrawn = false;
 
         if (metrics.shadowEnabled) {
@@ -11697,15 +12606,15 @@
 
           if (framed && fitted.type === "stamp") {
             // 邮票孔是透明区域，直接对带孔的边框投射阴影，避免孔洞被底色填满。
-            drawPhotoBorder(ctx, localOuterWidth, localOuterHeight, fitted, radius);
+            drawPhotoBorder(ctx, localOuterWidth, localOuterHeight, fitted, frameRadius);
             borderDrawn = true;
           } else {
-            const shadowOnInner = !framed || fitted.type === "dashed";
+            const shadowOnInner = !framed || fitted.type === "dashed" || fitted.type === "neon";
             const shadowLeft = shadowOnInner ? innerLeft : outerLeft;
             const shadowTop = shadowOnInner ? innerTop : outerTop;
             const shadowWidth = shadowOnInner ? innerWidth : localOuterWidth;
             const shadowHeight = shadowOnInner ? innerHeight : localOuterHeight;
-            roundedRectPath(ctx, shadowLeft, shadowTop, shadowWidth, shadowHeight, radius);
+            roundedRectPath(ctx, shadowLeft, shadowTop, shadowWidth, shadowHeight, frameRadius);
             ctx.fillStyle = framed ? fitted.color : "#000";
             ctx.fill();
           }
@@ -11713,12 +12622,25 @@
         }
 
         if (!borderDrawn) {
-          drawPhotoBorder(ctx, localOuterWidth, localOuterHeight, fitted, radius);
+          if (fitted.type === "ins-card" && !metrics.shadowEnabled) {
+            const shadowScale = getContextShadowScale(ctx);
+            ctx.save();
+            ctx.shadowColor = "rgba(15,23,42,0.16)";
+            ctx.shadowBlur = 18 * Math.max(shadowScale.x, shadowScale.y);
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 8 * shadowScale.y;
+            roundedRectPath(ctx, outerLeft, outerTop, localOuterWidth, localOuterHeight, frameRadius);
+            ctx.fillStyle = fitted.color;
+            ctx.fill();
+            ctx.restore();
+          }
+          drawPhotoBorder(ctx, localOuterWidth, localOuterHeight, fitted, frameRadius);
         }
 
-        const innerRadius = Math.max(0, radius - Math.min(fitted.thickness, radius));
+        const innerRadius = Math.max(0, frameRadius - Math.min(fitted.thickness, frameRadius));
         ctx.save();
-        roundedRectPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, innerRadius);
+        ctx.beginPath();
+        addBorderInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, fitted, innerRadius);
         ctx.clip();
         if (cover) {
           drawImageCover(ctx, photo.image, innerLeft, innerTop, innerWidth, innerHeight);
@@ -12534,7 +13456,7 @@
         if (opacity <= 0) return null;
         const fontSize = clampNumber(Number(layer.fontSize) || 16, 10, 120);
         if (fontSize <= 0) return null;
-        const lineHeight = fontSize * 1.3;
+        const lineHeight = fontSize * getWatermarkLineSpacing(layer);
         const rawX = Number(layer.x);
         const rawY = Number(layer.y);
         const centerX = (Number.isFinite(rawX) ? clampNumber(rawX, -0.5, 1.5) : 0.5) * width;
@@ -12564,6 +13486,108 @@
         };
       }
 
+      function getWatermarkFreeTarget() {
+        if (!appState.photos.length) return { photo: null, index: 0 };
+        const index = Math.max(0, appState.photos.findIndex((photo) => photo.id === appState.activePhotoId));
+        return { photo: appState.photos[index] || appState.photos[0], index };
+      }
+
+      function drawWatermarkFreeLayout(ctx, width, height, layer, angle, lineHeight) {
+        const target = getWatermarkFreeTarget();
+        const lines = getWatermarkLines(layer, target.photo, target.index);
+        const rawX = Number(layer.x);
+        const rawY = Number(layer.y);
+        const x = clampNumber(Number.isFinite(rawX) ? rawX : 0.5, 0, 1) * width;
+        const y = clampNumber(Number.isFinite(rawY) ? rawY : 0.5, 0, 1) * height;
+        drawWatermarkTextBlock(ctx, x, y, lines, lineHeight, angle, layer);
+      }
+
+      function drawWatermarkTextBlock(ctx, x, y, lines, lineHeight, rotation, layer) {
+        if (!lines || !lines.some((line) => String(line).trim())) return;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+        lines.forEach((line, index) => {
+          paintWatermarkTextLine(ctx, line, 0, (index - (lines.length - 1) / 2) * lineHeight, layer);
+        });
+        drawWatermarkFrame(ctx, lines, 0, 0, lineHeight, layer);
+        ctx.restore();
+      }
+
+      function drawWatermarkGridLayout(ctx, width, height, layer, angle, lineHeight) {
+        const columns = 3;
+        const rows = 3;
+        for (let row = 0; row < rows; row += 1) {
+          for (let column = 0; column < columns; column += 1) {
+            const x = width * ((column + 0.5) / columns);
+            const y = height * ((row + 0.5) / rows);
+            const photoContext = getWatermarkPhotoAt(x, y);
+            const lines = getWatermarkLines(layer, photoContext.photo, photoContext.index);
+            drawWatermarkTextBlock(ctx, x, y, lines, lineHeight, angle, layer);
+          }
+        }
+      }
+
+      function drawWatermarkSpokesLayout(ctx, width, height, layer, angle, lineHeight) {
+        const centerX = width / 2;
+        const centerY = height / 2;
+        const radius = Math.min(width, height) * 0.3;
+
+        for (let index = 0; index < 8; index += 1) {
+          const direction = (index * Math.PI) / 4;
+          const x = centerX + Math.cos(direction) * radius;
+          const y = centerY + Math.sin(direction) * radius;
+          const photoContext = getWatermarkPhotoAt(x, y);
+          const lines = getWatermarkLines(layer, photoContext.photo, photoContext.index);
+          drawWatermarkTextBlock(ctx, x, y, lines, lineHeight, angle + direction, layer);
+        }
+      }
+
+      function drawWatermarkWavyLayout(ctx, width, height, layer, angle, lineHeight) {
+        const spacing = clampNumber(Number(layer.spacing) || 180, 50, 400);
+        const bands = Math.max(2, Math.min(6, Math.round(height / Math.max(spacing, 110))));
+        const amplitude = Math.min(height * 0.07, Math.max(16, spacing * 0.28));
+        const period = Math.max(220, spacing * 2.4);
+        const step = Math.max(80, spacing * 0.78);
+
+        for (let band = 0; band < bands; band += 1) {
+          const baseY = height * ((band + 1) / (bands + 1));
+          for (let x = -spacing; x <= width + spacing; x += step) {
+            const phase = (x / period) * Math.PI * 2 + band * 0.8;
+            const y = baseY + Math.sin(phase) * amplitude;
+            const slope = Math.cos(phase) * amplitude * ((Math.PI * 2) / period);
+            const photoContext = getWatermarkPhotoAt(x, y);
+            const lines = getWatermarkLines(layer, photoContext.photo, photoContext.index);
+            drawWatermarkTextBlock(ctx, x, y, lines, lineHeight, angle + Math.atan(slope), layer);
+          }
+        }
+      }
+
+      function drawWatermarkScatteredLayout(ctx, width, height, layer, angle, lineHeight) {
+        let seed = (Number(layer.id) || 1) ^ 0x9e3779b9;
+        seed = (seed ^ (Number(layer.fontSize) || 16) * 13) >>> 0;
+        const random = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        const cellsX = 3;
+        const cellsY = 3;
+
+        for (let row = 0; row < cellsY; row += 1) {
+          for (let column = 0; column < cellsX; column += 1) {
+            const cellWidth = width / cellsX;
+            const cellHeight = height / cellsY;
+            const x = (column + 0.5) * cellWidth + (random() - 0.5) * cellWidth * 0.42;
+            const y = (row + 0.5) * cellHeight + (random() - 0.5) * cellHeight * 0.42;
+            const rotation = angle + (random() - 0.5) * (Math.PI / 6);
+            const photoContext = getWatermarkPhotoAt(x, y);
+            const lines = getWatermarkLines(layer, photoContext.photo, photoContext.index);
+            drawWatermarkTextBlock(ctx, x, y, lines, lineHeight, rotation, layer);
+          }
+        }
+      }
+
       function drawWatermarkLayer(ctx, width, height, layer) {
         if (!layer || !layer.enabled) return;
 
@@ -12573,13 +13597,14 @@
         const layout = getWatermarkLayout(layer);
         const fontSize = clampNumber(Number(layer.fontSize) || 16, 10, 120);
         const angle = (clampNumber(Number(layer.angle) || 0, -180, 180) * Math.PI) / 180;
-        const lineHeight = fontSize * 1.3;
+        const lineSpacingRatio = getWatermarkLineSpacing(layer);
+        const lineHeight = fontSize * lineSpacingRatio;
         const opacity = clampNumber(Number(layer.opacity) || 0, 0, 1);
         if (opacity <= 0) return;
 
         const blendMode = normalizeBlendMode(layer.blendMode);
         const centerFontSize = clampNumber(fontSize * 2.4, 24, 240);
-        const centerLineHeight = centerFontSize * 1.25;
+        const centerLineHeight = centerFontSize * lineSpacingRatio;
         const fontSpec = getWatermarkFontSpec(layer);
 
         ctx.save();
@@ -12663,7 +13688,22 @@
         }
 
         ctx.font = `${fontSize}px ${fontSpec}`;
-        if (layout === "cross") {
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        if (layout === "free") {
+          drawWatermarkFreeLayout(ctx, width, height, layer, angle, lineHeight);
+        } else if (layout === "grid") {
+          drawWatermarkGridLayout(ctx, width, height, layer, angle, lineHeight);
+        } else if (layout === "spokes") {
+          drawWatermarkSpokesLayout(ctx, width, height, layer, angle, lineHeight);
+        } else if (layout === "wavy") {
+          drawWatermarkWavyLayout(ctx, width, height, layer, angle, lineHeight);
+        } else if (layout === "scattered") {
+          drawWatermarkScatteredLayout(ctx, width, height, layer, angle, lineHeight);
+        } else if (layout === "diagonal") {
+          drawWatermarkTileGrid(ctx, width, height, layer, "matrix", Math.PI / 4 + angle, lineHeight);
+        } else if (layout === "cross") {
           drawWatermarkTileGrid(ctx, width, height, layer, "matrix", -Math.PI / 6, lineHeight);
           drawWatermarkTileGrid(ctx, width, height, layer, "matrix", Math.PI / 6, lineHeight);
         } else {
@@ -13060,7 +14100,7 @@
       // 边框在印章之后单独覆盖一次“边框环”，只覆盖四周留白，
       // 不会重画图片主体，因此印章压到边框边缘时会被边框遮住。
       function drawBorderOverlayRect(ctx, rect, metrics) {
-        if (!metrics.enabled || metrics.thickness <= 0) return;
+        if (!metrics.enabled || (metrics.thickness <= 0 && metrics.top <= 0 && metrics.bottom <= 0)) return;
 
         const x = rect.x;
         const y = rect.y;
@@ -13070,16 +14110,20 @@
 
         if (rect.slice) {
           const fitted = fitPhotoBorderMetrics(metrics, width, height);
-          if (!fitted.enabled || fitted.thickness <= 0) return;
+          if (!fitted.enabled || (fitted.thickness <= 0 && fitted.top <= 0 && fitted.bottom <= 0)) return;
           ctx.save();
           ctx.globalCompositeOperation = "source-over";
           ctx.globalAlpha = 1;
-          ctx.fillStyle = fitted.color;
-          ctx.fillRect(x, y, fitted.thickness, height);
-          ctx.fillRect(x + width - fitted.thickness, y, fitted.thickness, height);
-          if (fitted.bottom > 0) {
-            ctx.fillRect(x, y + height - fitted.bottom, width, fitted.bottom);
+          ctx.beginPath();
+          if (fitted.thickness > 0) {
+            ctx.rect(x, y, fitted.thickness, height);
+            ctx.rect(x + width - fitted.thickness, y, fitted.thickness, height);
           }
+          if (fitted.bottom > 0) {
+            ctx.rect(x, y + height - fitted.bottom, width, fitted.bottom);
+          }
+          ctx.clip();
+          drawBorderPatternSurface(ctx, x, y, width, height, fitted, 0);
           if (fitted.type === "gallery") {
             const channels = getTextureColorChannels(fitted.color);
             const luminance = (channels.r * 0.299 + channels.g * 0.587 + channels.b * 0.114) / 255;
@@ -13100,7 +14144,7 @@
         const localOuterWidth = quarterTurn ? height : width;
         const localOuterHeight = quarterTurn ? width : height;
         const fitted = fitPhotoBorderMetrics(metrics, localOuterWidth, localOuterHeight);
-        if (!fitted.enabled || fitted.thickness <= 0) return;
+        if (!fitted.enabled || (fitted.thickness <= 0 && fitted.top <= 0 && fitted.bottom <= 0)) return;
 
         ctx.save();
         ctx.globalCompositeOperation = "source-over";
@@ -13111,10 +14155,11 @@
         const left = -localOuterWidth / 2;
         const top = -localOuterHeight / 2;
         const innerLeft = left + fitted.thickness;
-        const innerTop = top + fitted.thickness;
+        const innerTop = top + fitted.top;
         const innerWidth = Math.max(1, localOuterWidth - fitted.horizontal);
         const innerHeight = Math.max(1, localOuterHeight - fitted.vertical);
-        const innerRadius = Math.max(0, radius - Math.min(fitted.thickness, radius));
+        const frameRadius = getBorderRadius(fitted, radius);
+        const innerRadius = Math.max(0, frameRadius - Math.min(fitted.thickness, frameRadius));
 
         if (fitted.type === "dashed") {
           ctx.strokeStyle = fitted.color;
@@ -13133,9 +14178,33 @@
           return;
         }
 
+        if (fitted.type === "neon") {
+          const shadowScale = getContextShadowScale(ctx);
+          const lineWidth = Math.max(2, Math.min(6, fitted.thickness * 0.2));
+          const inset = fitted.thickness * 0.5;
+          ctx.save();
+          ctx.strokeStyle = fitted.color;
+          ctx.lineWidth = lineWidth;
+          ctx.shadowColor = fitted.color;
+          ctx.shadowBlur = Math.max(10, fitted.thickness * 1.4) * Math.max(shadowScale.x, shadowScale.y);
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+          roundedRectPath(
+            ctx,
+            left + inset,
+            top + inset,
+            Math.max(1, localOuterWidth - inset * 2),
+            Math.max(1, localOuterHeight - inset * 2),
+            Math.max(0, frameRadius - inset)
+          );
+          ctx.stroke();
+          ctx.restore();
+          return;
+        }
+
         ctx.beginPath();
-        addRoundedRectPath(ctx, left, top, localOuterWidth, localOuterHeight, radius);
-        addRoundedRectPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, innerRadius);
+        addRoundedRectPath(ctx, left, top, localOuterWidth, localOuterHeight, frameRadius);
+        addBorderInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, fitted, innerRadius);
 
         if (fitted.type === "stamp") {
           const holeRadius = Math.max(2, Math.min(fitted.thickness * 0.55, 18));
@@ -13155,8 +14224,19 @@
           }
         }
 
-        ctx.fillStyle = fitted.color;
-        ctx.fill("evenodd");
+        ctx.save();
+        ctx.clip("evenodd");
+        drawBorderPatternSurface(ctx, left, top, localOuterWidth, localOuterHeight, fitted, frameRadius);
+        ctx.restore();
+
+        drawWavyInnerOutline(ctx, innerLeft, innerTop, innerWidth, innerHeight, fitted, innerRadius);
+
+        if (fitted.type === "camera-ui") {
+          ctx.fillStyle = fitted.color;
+          ctx.fillRect(left, top, localOuterWidth, fitted.top);
+          ctx.fillRect(left, top + localOuterHeight - fitted.bottom, localOuterWidth, fitted.bottom);
+          drawCameraGrid(ctx, innerLeft, innerTop, innerWidth, innerHeight);
+        }
 
         if (fitted.type === "film") {
           const holeColor = "#f5f3ee";
@@ -13201,12 +14281,13 @@
           );
         }
 
+        drawBorderDecorations(ctx, left, top, localOuterWidth, localOuterHeight, fitted, frameRadius);
         ctx.restore();
       }
 
       function drawBorders(ctx, width, height) {
         const metrics = getPhotoBorderMetrics();
-        if (!metrics.enabled || metrics.thickness <= 0) return;
+        if (!metrics.enabled || (metrics.thickness <= 0 && metrics.top <= 0 && metrics.bottom <= 0)) return;
         watermarkPhotoRects.forEach((rect) => drawBorderOverlayRect(ctx, rect, metrics));
       }
 
@@ -14092,6 +15173,12 @@
           });
         }
 
+        borderCategoryTabs.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            setBorderCategory(tab.dataset.borderCategory);
+          });
+        });
+
         borderTypeButtons.forEach((button) => {
           button.addEventListener("click", () => {
             const type = button.dataset.borderType;
@@ -14099,9 +15186,19 @@
             const border = appState.layout.border;
             const previousDefault = BORDER_DEFAULT_COLORS[border.type] || "#ffffff";
             border.type = type;
+            const minimumThickness = {
+              "ins-card": 22,
+              "code-block": 30,
+              neon: 12
+            }[type] || 0;
+            if (minimumThickness && Number(border.thickness) < minimumThickness) {
+              border.thickness = minimumThickness;
+            }
             if (!border.color || border.color === previousDefault) {
               border.color = BORDER_DEFAULT_COLORS[type] || "#ffffff";
             }
+            if (!Number.isFinite(Number(border.topHeight))) border.topHeight = 120;
+            if (!Number.isFinite(Number(border.bottomHeight))) border.bottomHeight = 300;
             updateLayoutControls();
             requestRender();
           });
@@ -14113,6 +15210,37 @@
             requestRender();
           });
         }
+        if (ui.borderPattern) {
+          ui.borderPattern.addEventListener("change", () => {
+            appState.layout.border.pattern = normalizeBorderPattern(ui.borderPattern.value);
+            if (ui.borderPatternColorRow) {
+              ui.borderPatternColorRow.hidden = appState.layout.border.pattern === "solid";
+            }
+            requestRender();
+          });
+        }
+        if (ui.borderPatternColor) {
+          ui.borderPatternColor.addEventListener("input", () => {
+            const value = /^#[0-9a-f]{6}$/i.test(ui.borderPatternColor.value)
+              ? ui.borderPatternColor.value
+              : "#d9c7b5";
+            appState.layout.border.patternColor = value;
+            if (ui.borderPatternColorValue) ui.borderPatternColorValue.textContent = value;
+            requestRender();
+          });
+        }
+        borderShapeButtons.forEach((button) => {
+          button.addEventListener("click", () => {
+            const shape = normalizeBorderInnerShape(button.dataset.innerShape);
+            appState.layout.border.innerShape = shape;
+            borderShapeButtons.forEach((item) => {
+              const active = item === button;
+              item.classList.toggle("is-active", active);
+              item.setAttribute("aria-pressed", String(active));
+            });
+            requestRender();
+          });
+        });
         if (ui.borderThickness) {
           ui.borderThickness.addEventListener("input", () => {
             const value = Math.round(clampNumber(Number(ui.borderThickness.value), 0, 300));
@@ -14129,6 +15257,22 @@
             const value = Math.round(clampNumber(Number(ui.borderBottomThickness.value), 0, 800));
             appState.layout.border.bottomThickness = value;
             if (ui.borderBottomThicknessValue) ui.borderBottomThicknessValue.textContent = `${value}px`;
+            requestRender();
+          });
+        }
+        if (ui.borderTopHeight) {
+          ui.borderTopHeight.addEventListener("input", () => {
+            const value = Math.round(clampNumber(Number(ui.borderTopHeight.value), 50, 800));
+            appState.layout.border.topHeight = value;
+            if (ui.borderTopHeightValue) ui.borderTopHeightValue.textContent = `${value}px`;
+            requestRender();
+          });
+        }
+        if (ui.borderBottomHeight) {
+          ui.borderBottomHeight.addEventListener("input", () => {
+            const value = Math.round(clampNumber(Number(ui.borderBottomHeight.value), 50, 800));
+            appState.layout.border.bottomHeight = value;
+            if (ui.borderBottomHeightValue) ui.borderBottomHeightValue.textContent = `${value}px`;
             requestRender();
           });
         }
