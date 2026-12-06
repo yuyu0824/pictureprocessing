@@ -5537,7 +5537,7 @@
                 </div>
                 <div class="check-row">
                   <label for="exportClear">导出后清空画布</label>
-                  <input id="exportClear" type="checkbox">
+                  <input id="exportClear" type="checkbox" title="勾选后恢复全部画布参数；不勾选只清空图片队列">
                 </div>
               </div>
 
@@ -6137,6 +6137,11 @@
           fillMode: "cover"
         }
       };
+
+      // 导出后全盘重置所用的初始快照。只克隆纯数据，不触碰素材库。
+      const initialLayoutSnapshot = JSON.parse(JSON.stringify(appState.layout));
+      const initialBackgroundSnapshot = JSON.parse(JSON.stringify(appState.background));
+      const initialTextureSnapshot = JSON.parse(JSON.stringify(appState.texture));
 
       const $ = (id) => document.getElementById(id);
 
@@ -11197,6 +11202,62 @@
         requestRender();
         resetCanvasView(true);
         if (!silent) showToast("图片队列已清空");
+      }
+
+      function resetAllSettings() {
+        // 必须保留的用户资产：素材库、自定义字体、自定义背景图。
+        const preservedBackgroundImage = {
+          customImage: appState.background.customImage || null,
+          customImageSrc: appState.background.customImageSrc || "",
+          customImageName: appState.background.customImageName || ""
+        };
+        const previousTextureUrl = appState.texture && appState.texture.customImageUrl
+          ? appState.texture.customImageUrl
+          : "";
+
+        appState.photos.forEach(revokePhoto);
+        appState.photos = [];
+        appState.activePhotoId = null;
+        appState.workMode = "multi";
+
+        appState.layout = JSON.parse(JSON.stringify(initialLayoutSnapshot));
+        appState.background = Object.assign(
+          JSON.parse(JSON.stringify(initialBackgroundSnapshot)),
+          preservedBackgroundImage
+        );
+        appState.texture = JSON.parse(JSON.stringify(initialTextureSnapshot));
+        appState.watermarks = [];
+
+        selectedWatermarkId = null;
+        stampDragState = null;
+        isComparing = false;
+        exportSettings.clearAfter = false;
+
+        if (previousTextureUrl && previousTextureUrl.startsWith("blob:")
+          && !appState.textureLibrary.some((item) => item.url === previousTextureUrl)) {
+          URL.revokeObjectURL(previousTextureUrl);
+        }
+
+        activeBorderCategory = "all";
+        setCompareMode(false);
+        setBorderCategory("all");
+        updateLayoutControls();
+        syncBackgroundControls();
+        syncTextureControls();
+        syncExportControls();
+        syncModeUI();
+        renderPhotoList();
+        renderWatermarkList();
+        syncWatermarkEditor();
+        renderStampLibrary();
+        renderStickerLibrary();
+        renderTextureLibrary();
+        renderAssetLibraryIfOpen();
+        switchTab("images");
+        setSheetMode("default", true);
+        renderAll();
+        resetCanvasView(true);
+        requestFit();
       }
 
       function selectPhoto(id) {
@@ -17003,6 +17064,10 @@
             : await exportSingleComposite(settings);
 
           if (settings.clearAfter) {
+            resetAllSettings();
+          } else {
+            // 未勾选“导出后清空画布”时只释放当前图片队列，
+            // 不改变排版、背景、底纹和水印参数。
             clearPhotos({ skipConfirm: true, silent: true });
           }
 
@@ -18029,6 +18094,7 @@
         setCompareMode,
         exportImage,
         exportCurrentImage,
+        resetAllSettings,
         exportSingleComposite,
         exportMultipleComposites,
         createExportCanvas,
