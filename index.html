@@ -3005,6 +3005,11 @@
       border-top: 1px solid #edf1f5;
     }
 
+    #stampLibraryBlock[hidden],
+    #stickerLibraryBlock[hidden] {
+      display: none !important;
+    }
+
     .stamp-library-head {
       display: flex;
       align-items: center;
@@ -4767,6 +4772,7 @@
                 </button>
               </div>
               <input id="stampUploader" class="watermark-font-uploader" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" aria-label="选择印章图片" />
+              <input id="stickerUploader" class="watermark-font-uploader" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" aria-label="选择贴纸图片" />
 
               <div class="watermark-list-head">
                 <strong>水印图层</strong>
@@ -5004,7 +5010,7 @@
                     </select>
                   </label>
 
-                  <div class="stamp-library">
+                  <div class="stamp-library" id="stampLibraryBlock">
                     <div class="stamp-library-head">
                       <div>
                         <strong>水印图库</strong>
@@ -5023,6 +5029,20 @@
                     </div>
                     <div id="stampLibraryGrid" class="stamp-library-grid" role="listbox" aria-label="印章素材图库"></div>
                     <p class="stamp-library-note">上传的印章会保存在本机图库中，刷新页面后仍可使用；点击卡片即可套用到当前图层。</p>
+                  </div>
+
+                  <div class="stamp-library" id="stickerLibraryBlock" hidden>
+                    <div class="stamp-library-head">
+                      <div>
+                        <strong>贴纸图库</strong>
+                        <span id="stickerLibraryCount">0 个素材</span>
+                      </div>
+                      <div class="stamp-library-actions">
+                        <button id="uploadStickerLibraryBtn" class="stamp-library-upload" type="button">+ 上传贴纸</button>
+                      </div>
+                    </div>
+                    <div id="stickerLibraryGrid" class="stamp-library-grid" role="listbox" aria-label="贴纸素材图库"></div>
+                    <p class="stamp-library-note">贴纸独立于印章保存；点击卡片即可套用到当前贴纸图层。</p>
                   </div>
                 </div>
               </div>
@@ -5408,6 +5428,9 @@
         <button class="asset-tab is-active" type="button" role="tab" data-asset-tab="watermark" aria-selected="true" aria-controls="assetGrid">
           水印图库<span class="asset-tab-count" data-tab-count="watermark">6</span>
         </button>
+        <button class="asset-tab" type="button" role="tab" data-asset-tab="sticker" aria-selected="false" aria-controls="assetGrid">
+          贴纸图库<span class="asset-tab-count" data-tab-count="sticker">0</span>
+        </button>
         <button class="asset-tab" type="button" role="tab" data-asset-tab="texture" aria-selected="false" aria-controls="assetGrid">
           底纹图库<span class="asset-tab-count" data-tab-count="texture">6</span>
         </button>
@@ -5617,6 +5640,8 @@
         watermarks: [],
         // 所有上传过的印章素材；印章图层只保存 stampId 引用这里。
         stampLibrary: [],
+        // 贴纸独立于印章：贴纸图层直接保存 imageObj / url，同时保留图库历史。
+        stickerLibrary: [],
         // 全局素材库：底纹与背景图也各自保留完整历史。
         textureLibrary: [],
         backgroundLibrary: [],
@@ -5850,8 +5875,14 @@
         watermarkStampBlend: $("watermarkStampBlend"),
         uploadStampLibraryBtn: $("uploadStampLibraryBtn"),
         viewStampLibraryBtn: $("viewStampLibraryBtn"),
+        stampLibraryBlock: $("stampLibraryBlock"),
         stampLibraryGrid: $("stampLibraryGrid"),
         stampLibraryCount: $("stampLibraryCount"),
+        stickerUploader: $("stickerUploader"),
+        uploadStickerLibraryBtn: $("uploadStickerLibraryBtn"),
+        stickerLibraryBlock: $("stickerLibraryBlock"),
+        stickerLibraryGrid: $("stickerLibraryGrid"),
+        stickerLibraryCount: $("stickerLibraryCount"),
         uploadTextureLibraryBtn: $("uploadTextureLibraryBtn"),
         viewTextureLibraryBtn: $("viewTextureLibraryBtn"),
         textureLibraryGrid: $("textureLibraryGrid"),
@@ -5893,6 +5924,8 @@
       let stampImageTargetId = null;
       let stampLoadToken = 0;
       let stampLibrarySequence = 0;
+      let stickerImageTargetId = null;
+      let stickerLoadToken = 0;
       let assetDbPromise = null;
       let assetPersistFailureShown = false;
       let stampDragState = null;
@@ -6139,6 +6172,7 @@
 
       const ASSET_LIBRARY_TABS = [
         { id: "watermark", label: "水印图库", uploadLabel: "上传印章", empty: "印章图库还是空的，先上传一张 PNG 透明印章。" },
+        { id: "sticker", label: "贴纸图库", uploadLabel: "上传贴纸", empty: "贴纸图库还是空的，先上传一张 PNG 透明贴纸。" },
         { id: "texture", label: "底纹图库", uploadLabel: "上传底纹", empty: "还没有自定义底纹，先上传一张底纹图片。" },
         { id: "background", label: "自定义背景", uploadLabel: "上传背景", empty: "还没有自定义背景，先上传一张背景图片。" },
         { id: "font", label: "字体库", uploadLabel: "上传字体", empty: "字体库为空，可上传 TTF / OTF / WOFF / WOFF2。" }
@@ -6163,8 +6197,8 @@
 
       function getTextWatermarkTarget() {
         const selected = getSelectedWatermark();
-        if (selected && selected.type !== "stamp") return selected;
-        return appState.watermarks.find((layer) => layer.type !== "stamp") || null;
+        if (selected && selected.type === "text") return selected;
+        return appState.watermarks.find((layer) => layer.type === "text") || null;
       }
 
       function getBuiltinFontAssets() {
@@ -6325,6 +6359,7 @@
 
       function getAssetListByType(type) {
         if (type === "stamp") return appState.stampLibrary;
+        if (type === "sticker") return appState.stickerLibrary;
         if (type === "texture") return appState.textureLibrary;
         if (type === "bg" || type === "background") return appState.backgroundLibrary;
         return null;
@@ -6349,7 +6384,13 @@
           try {
             const decoded = await decodeAssetBlob(record.blob);
             const fallbackName = createDefaultAssetName(
-              record.type === "stamp" ? "印章" : record.type === "texture" ? "底纹" : "背景",
+              record.type === "stamp"
+                ? "印章"
+                : record.type === "sticker"
+                  ? "贴纸"
+                  : record.type === "texture"
+                    ? "底纹"
+                    : "背景",
               list
             );
             list.push({
@@ -6369,6 +6410,7 @@
         if (added > 0) {
           saveAssetNameMetadata();
           renderStampLibrary();
+          renderStickerLibrary();
           updateStampInteractionState();
           renderAssetLibrary();
           requestRender();
@@ -6597,6 +6639,18 @@
           }));
         }
 
+        if (tabId === "sticker") {
+          return appState.stickerLibrary.map((entry) => ({
+            id: `sticker:${entry.id}`,
+            sourceId: entry.id,
+            kind: "sticker",
+            name: entry.name || "未命名贴纸",
+            meta: "贴纸素材",
+            imageObj: entry.imageObj,
+            imageUrl: entry.url
+          }));
+        }
+
         if (tabId === "texture") {
           return appState.textureLibrary.map((entry) => ({
             id: `texture:${entry.id}`,
@@ -6649,6 +6703,11 @@
         if (item.kind === "stamp") {
           const selected = getSelectedWatermark();
           return Boolean(selected && selected.type === "stamp" && selected.stampId === item.sourceId);
+        }
+
+        if (item.kind === "sticker") {
+          const selected = getSelectedWatermark();
+          return Boolean(selected && selected.type === "sticker" && selected.stickerId === item.sourceId);
         }
 
         if (item.kind === "texture") {
@@ -6869,6 +6928,36 @@
         return true;
       }
 
+      function applyStickerAssetFromLibrary(item) {
+        const entry = getStickerLibraryItem(item.sourceId);
+        if (!entry) {
+          showToast("这个贴纸素材已不存在", "error");
+          return false;
+        }
+
+        let layer = getSelectedWatermark();
+        if (!layer || layer.type !== "sticker") {
+          layer = createStickerWatermarkLayer();
+          appState.watermarks.push(layer);
+        }
+
+        if (stampDragState) endStampDrag();
+        selectedWatermarkId = layer.id;
+        stickerImageTargetId = layer.id;
+        layer.stickerId = entry.id;
+        layer.imageObj = entry.imageObj;
+        layer.url = entry.url;
+        layer.imageName = entry.name;
+        switchTab("watermark");
+        renderWatermarkList();
+        syncWatermarkEditor();
+        renderStickerLibrary();
+        updateStampInteractionState();
+        requestRender();
+        showToast(`已套用贴纸「${entry.name}」`, "success");
+        return true;
+      }
+
       function applyTextureAssetFromLibrary(item) {
         if (!item.imageObj) {
           showToast("这张底纹图片已不可用", "error");
@@ -6928,6 +7017,7 @@
 
         let applied = false;
         if (assetLibraryState.tab === "watermark") applied = applyStampAssetFromLibrary(item);
+        else if (assetLibraryState.tab === "sticker") applied = applyStickerAssetFromLibrary(item);
         else if (assetLibraryState.tab === "texture") applied = applyTextureAssetFromLibrary(item);
         else if (assetLibraryState.tab === "background") applied = applyBackgroundAssetFromLibrary(item);
         else if (assetLibraryState.tab === "font") applied = applyFontAssetFromLibrary(item);
@@ -6956,11 +7046,35 @@
         return layer;
       }
 
+      function ensureStickerAssetTargetLayer() {
+        let layer = getSelectedWatermark();
+        if (!layer || layer.type !== "sticker") {
+          layer = appState.watermarks.find((item) => item.type === "sticker") || null;
+        }
+        if (!layer) {
+          layer = createStickerWatermarkLayer();
+          appState.watermarks.push(layer);
+        }
+        selectedWatermarkId = layer.id;
+        stickerImageTargetId = layer.id;
+        renderWatermarkList();
+        syncWatermarkEditor();
+        renderStickerLibrary();
+        updateStampInteractionState();
+        requestRender();
+        return layer;
+      }
+
       function triggerAssetLibraryUpload() {
         const tabId = assetLibraryState.tab;
         if (tabId === "watermark") {
           const layer = ensureStampAssetTargetLayer();
           openStampUploader(layer.id);
+          return;
+        }
+        if (tabId === "sticker") {
+          const layer = ensureStickerAssetTargetLayer();
+          openStickerUploader(layer.id);
           return;
         }
         if (tabId === "texture" && ui.textureFileInput) {
@@ -7321,9 +7435,38 @@
         };
       }
 
+      function createStickerWatermarkLayer() {
+        return {
+          id: nextWatermarkId(),
+          type: "sticker",
+          enabled: true,
+          stickerId: null,
+          imageObj: null,
+          url: "",
+          imageName: "",
+          mode: "free",
+          spacing: 150,
+          opacity: 1,
+          scale: 1,
+          angle: 0,
+          x: 0.5,
+          y: 0.5,
+          blendMode: "source-over"
+        };
+      }
+
+      function isImageWatermarkLayer(layer) {
+        return Boolean(layer && (layer.type === "stamp" || layer.type === "sticker"));
+      }
+
       function getStampLibraryItem(stampId) {
         if (!stampId) return null;
         return appState.stampLibrary.find((item) => item.id === stampId) || null;
+      }
+
+      function getStickerLibraryItem(stickerId) {
+        if (!stickerId) return null;
+        return appState.stickerLibrary.find((item) => item.id === stickerId) || null;
       }
 
       function createStampLibraryId() {
@@ -7811,6 +7954,102 @@
           });
       }
 
+      function getStickerTargetLayer() {
+        const selected = getSelectedWatermark();
+        if (selected && selected.type === "sticker") return selected;
+        if (stickerImageTargetId) {
+          const target = appState.watermarks.find(
+            (layer) => layer.id === stickerImageTargetId && layer.type === "sticker"
+          );
+          if (target) return target;
+        }
+        return appState.watermarks.find((layer) => layer.type === "sticker") || null;
+      }
+
+      function openStickerUploader(targetId) {
+        const target = targetId ? appState.watermarks.find((layer) => layer.id === targetId) : getStickerTargetLayer();
+        if (!target || target.type !== "sticker") {
+          showToast("请先选择一个贴纸层", "error");
+          return;
+        }
+        stickerImageTargetId = target.id;
+        if (ui.stickerUploader) ui.stickerUploader.click();
+      }
+
+      async function loadStickerImageFile(file) {
+        if (!isStampImageFile(file)) {
+          showToast("请选择 PNG / JPG / WEBP 贴纸图片", "error");
+          return false;
+        }
+        if (file.size > MAX_STAMP_IMAGE_SIZE) {
+          showToast("贴纸图片不能超过 20MB", "error");
+          return false;
+        }
+        let target = getStickerTargetLayer();
+        if (!target) {
+          addStickerWatermarkLayer();
+          target = getStickerTargetLayer();
+        }
+        const token = ++stickerLoadToken;
+        const objectUrl = URL.createObjectURL(file);
+        let image;
+        try {
+          image = await new Promise((resolve, reject) => {
+            const candidate = new Image();
+            candidate.onload = () => resolve(candidate);
+            candidate.onerror = () => reject(new Error("image decode failed"));
+            candidate.src = objectUrl;
+          });
+        } catch (error) {
+          URL.revokeObjectURL(objectUrl);
+          if (token === stickerLoadToken) showToast("贴纸图片加载失败，请更换文件", "error");
+          return false;
+        }
+        if (token !== stickerLoadToken) {
+          URL.revokeObjectURL(objectUrl);
+          return false;
+        }
+
+        const entry = {
+          id: createAssetLibraryId("sticker"),
+          name: createDefaultAssetName("贴纸", appState.stickerLibrary),
+          imageObj: image,
+          url: objectUrl,
+          blob: file
+        };
+        appState.stickerLibrary.push(entry);
+        void persistAssetImage(entry, "sticker", file);
+        saveAssetNameMetadata();
+
+        if (target && target.type === "sticker") {
+          target.stickerId = entry.id;
+          target.imageObj = entry.imageObj;
+          target.url = entry.url;
+          target.imageName = entry.name;
+          selectedWatermarkId = target.id;
+          stickerImageTargetId = target.id;
+        }
+
+        renderWatermarkList();
+        syncWatermarkEditor();
+        renderStickerLibrary();
+        renderAssetLibraryIfOpen();
+        updateStampInteractionState();
+        requestRender();
+        showToast(target ? "贴纸已上传并应用" : "贴纸已加入图库", "success");
+        return true;
+      }
+
+      function handleStickerUploaderChange(event) {
+        const file = event && event.target && event.target.files ? event.target.files[0] : null;
+        const run = file ? loadStickerImageFile(file) : Promise.resolve(false);
+        run
+          .catch(() => showToast("贴纸图片加载失败，请更换文件", "error"))
+          .finally(() => {
+            if (ui.stickerUploader) ui.stickerUploader.value = "";
+          });
+      }
+
       function renderStampLibrary() {
         if (!ui.stampLibraryGrid) return;
         const selected = getSelectedWatermark();
@@ -7865,6 +8104,64 @@
 
           card.addEventListener("click", () => applyStampToSelectedLayer(item.id));
           ui.stampLibraryGrid.appendChild(card);
+        });
+      }
+
+      function renderStickerLibrary() {
+        if (!ui.stickerLibraryGrid) return;
+        const items = Array.isArray(appState.stickerLibrary) ? appState.stickerLibrary : [];
+        const selected = getSelectedWatermark();
+        const currentId = selected && selected.type === "sticker" ? selected.stickerId : null;
+        ui.stickerLibraryGrid.innerHTML = "";
+
+        if (ui.stickerLibraryCount) {
+          ui.stickerLibraryCount.textContent = `${items.length} 个素材`;
+        }
+
+        if (!items.length) {
+          const empty = document.createElement("div");
+          empty.className = "stamp-library-empty";
+          empty.textContent = "贴纸图库还是空的，上传一张 PNG 透明贴纸开始使用";
+          ui.stickerLibraryGrid.appendChild(empty);
+          return;
+        }
+
+        items.forEach((item) => {
+          const isSelected = item.id === currentId;
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = `stamp-library-card${isSelected ? " is-selected" : ""}`;
+          card.dataset.stickerId = item.id;
+          card.setAttribute("role", "option");
+          card.setAttribute("aria-selected", isSelected ? "true" : "false");
+          card.setAttribute("aria-label", item.name || "贴纸素材");
+
+          const thumb = document.createElement("span");
+          thumb.className = "stamp-library-thumb";
+          const image = document.createElement("img");
+          image.src = item.url;
+          image.alt = item.name || "贴纸素材";
+          image.loading = "lazy";
+          thumb.appendChild(image);
+
+          const name = document.createElement("span");
+          name.className = "stamp-library-name";
+          name.textContent = item.name || "未命名";
+          name.title = item.name || "未命名";
+
+          card.appendChild(thumb);
+          card.appendChild(name);
+
+          if (isSelected) {
+            const check = document.createElement("span");
+            check.className = "stamp-library-check";
+            check.textContent = "✓";
+            check.setAttribute("aria-hidden", "true");
+            card.appendChild(check);
+          }
+
+          card.addEventListener("click", () => applyStickerToSelectedLayer(item.id));
+          ui.stickerLibraryGrid.appendChild(card);
         });
       }
 
@@ -7953,6 +8250,31 @@
         updateStampInteractionState();
         requestRender();
         showToast("已套用印章素材", "success");
+        return true;
+      }
+
+      function applyStickerToSelectedLayer(stickerId) {
+        const layer = getSelectedWatermark();
+        if (!layer || layer.type !== "sticker") {
+          showToast("请先选择一个贴纸层", "error");
+          return false;
+        }
+        const item = getStickerLibraryItem(stickerId);
+        if (!item || !item.imageObj) {
+          showToast("这个贴纸素材已不存在", "error");
+          return false;
+        }
+        if (stampDragState) endStampDrag();
+        layer.stickerId = item.id;
+        layer.imageObj = item.imageObj;
+        layer.url = item.url;
+        layer.imageName = item.name || "贴纸图片";
+        renderStickerLibrary();
+        renderWatermarkList();
+        syncWatermarkEditor();
+        updateStampInteractionState();
+        requestRender();
+        showToast("已套用贴纸素材", "success");
         return true;
       }
 
@@ -8379,7 +8701,7 @@
 
       function insertWatermarkTextAtCursor(rawText) {
         const layer = getSelectedWatermark();
-        if (!layer || layer.type === "stamp") {
+        if (!layer || layer.type !== "text") {
           showToast("请先选择一个文字水印层", "error");
           return;
         }
@@ -8420,29 +8742,17 @@
         showToast("已添加印章层，请从图库选择或上传印章");
       }
 
-      function createStickerWatermarkLayer() {
-        const layer = createStampWatermarkLayer();
-        layer.sticker = true;
-        layer.mode = "free";
-        layer.angle = 0;
-        layer.scale = 1;
-        layer.opacity = 1;
-        layer.blendMode = "source-over";
-        return layer;
-      }
-
       function addStickerWatermarkLayer() {
         const layer = createStickerWatermarkLayer();
         appState.watermarks.push(layer);
         selectedWatermarkId = layer.id;
-        stampImageTargetId = layer.id;
+        stickerImageTargetId = layer.id;
         renderWatermarkList();
         syncWatermarkEditor();
-        renderStampLibrary();
+        renderStickerLibrary();
         updateStampInteractionState();
         requestRender();
-        openStampUploader(layer.id);
-        showToast("贴纸层已创建，选择一张 PNG 图片即可贴上");
+        showToast("已添加贴纸层，请从图库选择或上传贴纸");
       }
 
       function deleteWatermarkLayer(id) {
@@ -8451,6 +8761,7 @@
 
         appState.watermarks.splice(index, 1);
         if (stampImageTargetId === id) stampImageTargetId = null;
+        if (stickerImageTargetId === id) stickerImageTargetId = null;
         if (selectedWatermarkId === id) {
           const next = appState.watermarks[Math.min(index, appState.watermarks.length - 1)];
           selectedWatermarkId = next ? next.id : null;
@@ -8458,6 +8769,7 @@
         renderWatermarkList();
         syncWatermarkEditor();
         renderStampLibrary();
+        renderStickerLibrary();
         updateStampInteractionState();
         requestRender();
         showToast("水印图层已删除");
@@ -8479,8 +8791,11 @@
         }
 
         appState.watermarks.forEach((layer) => {
-          const isStamp = layer.type === "stamp";
-          const stampItem = isStamp ? getStampLibraryItem(layer.stampId) : null;
+          const isSticker = layer.type === "sticker";
+          const isImage = isSticker || layer.type === "stamp";
+          const stampItem = isSticker
+            ? (layer.imageObj ? { name: layer.imageName || "贴纸图片", imageObj: layer.imageObj, url: layer.url } : null)
+            : (isImage ? getStampLibraryItem(layer.stampId) : null);
           const selected = layer.id === selectedWatermarkId;
           const row = document.createElement("div");
           row.className = `watermark-row${selected ? " is-selected" : ""}${layer.enabled ? "" : " is-disabled"}`;
@@ -8493,8 +8808,8 @@
           toggle.type = "checkbox";
           toggle.className = "watermark-toggle";
           toggle.checked = Boolean(layer.enabled);
-          const layerLabel = isStamp ? (layer.sticker ? "贴纸" : "印章") : "文字";
-          toggle.setAttribute("aria-label", `显示水印：${isStamp ? (stampItem ? stampItem.name : `未选择${layerLabel}`) : layer.text || "文字层"}`);
+          const layerLabel = isSticker ? "贴纸" : isImage ? "印章" : "文字";
+          toggle.setAttribute("aria-label", `显示水印：${isImage ? (stampItem ? stampItem.name : `未选择${layerLabel}`) : layer.text || "文字层"}`);
           toggle.addEventListener("click", (event) => event.stopPropagation());
           toggle.addEventListener("change", () => {
             layer.enabled = toggle.checked;
@@ -8509,7 +8824,7 @@
 
           const preview = document.createElement("span");
           preview.className = "watermark-preview";
-          preview.textContent = isStamp ? (stampItem ? stampItem.name : "未选择图片") : layer.text || "（空文本）";
+          preview.textContent = isImage ? (stampItem ? stampItem.name : "未选择图片") : layer.text || "（空文本）";
 
           const remove = document.createElement("button");
           remove.type = "button";
@@ -8589,18 +8904,23 @@
         }
 
         ui.watermarkEditor.hidden = false;
-        const isStamp = layer.type === "stamp";
-        if (ui.watermarkTextEditor) ui.watermarkTextEditor.hidden = isStamp;
-        if (ui.watermarkStampEditor) ui.watermarkStampEditor.hidden = !isStamp;
+        const isSticker = layer.type === "sticker";
+        const isImage = isSticker || layer.type === "stamp";
+        if (ui.watermarkTextEditor) ui.watermarkTextEditor.hidden = isImage;
+        if (ui.watermarkStampEditor) ui.watermarkStampEditor.hidden = !isImage;
 
         if (ui.watermarkEditorType) {
-          const label = isStamp ? (layer.sticker ? "贴纸层" : "印章层") : "文字层";
+          const label = isSticker ? "贴纸层" : isImage ? "印章层" : "文字层";
           ui.watermarkEditorType.textContent = layer.enabled ? label : `${label} · 已停用`;
         }
 
-        if (isStamp) {
-          const stampItem = getStampLibraryItem(layer.stampId);
+        if (isImage) {
+          const stampItem = isSticker
+            ? (layer.imageObj ? { name: layer.imageName || "贴纸图片", imageObj: layer.imageObj, url: layer.url } : null)
+            : getStampLibraryItem(layer.stampId);
           const hasImage = Boolean(stampItem && stampItem.imageObj);
+          if (ui.stampLibraryBlock) ui.stampLibraryBlock.hidden = isSticker;
+          if (ui.stickerLibraryBlock) ui.stickerLibraryBlock.hidden = !isSticker;
           if (ui.watermarkStampMode) ui.watermarkStampMode.value = layer.mode === "free" ? "free" : "tile";
           const stampTiled = layer.mode !== "free";
           const stampSpacing = Math.round(clampNumber(Number(layer.spacing) || 150, 50, 500));
@@ -8619,9 +8939,9 @@
           if (ui.watermarkStampAngle) ui.watermarkStampAngle.value = String(clampNumber(Number(layer.angle) || 0, -180, 180));
           if (ui.watermarkStampAngleValue) ui.watermarkStampAngleValue.textContent = `${clampNumber(Number(layer.angle) || 0, -180, 180)}°`;
           if (ui.watermarkStampBlend) ui.watermarkStampBlend.value = layer.blendMode || "source-over";
-          if (ui.watermarkStampFileName) ui.watermarkStampFileName.textContent = hasImage ? stampItem.name || (layer.sticker ? "贴纸图片" : "印章图片") : "PNG / JPG / WEBP";
+          if (ui.watermarkStampFileName) ui.watermarkStampFileName.textContent = hasImage ? stampItem.name || (isSticker ? "贴纸图片" : "印章图片") : "PNG / JPG / WEBP";
           if (ui.chooseStampImageBtn) {
-            const assetLabel = layer.sticker ? "贴纸" : "印章";
+            const assetLabel = isSticker ? "贴纸" : "印章";
             ui.chooseStampImageBtn.textContent = hasImage ? `更换${assetLabel}图片` : `选择${assetLabel}图片`;
           }
           if (ui.watermarkStampPreviewImg) {
@@ -8636,7 +8956,8 @@
             }
           }
           if (ui.watermarkStampPreviewEmpty) ui.watermarkStampPreviewEmpty.hidden = hasImage;
-          renderStampLibrary();
+          if (isSticker) renderStickerLibrary();
+          else renderStampLibrary();
           return;
         }
 
@@ -8674,7 +8995,7 @@
 
       function commitWatermarkText(value, caret) {
         const layer = getSelectedWatermark();
-        if (!layer || layer.type === "stamp") return;
+        if (!layer || layer.type !== "text") return;
 
         layer.text = value;
         layer.variableText = value;
@@ -8710,8 +9031,9 @@
         if (ui.chooseStampImageBtn) {
           ui.chooseStampImageBtn.addEventListener("click", () => {
             const layer = getSelectedWatermark();
-            if (!layer || layer.type !== "stamp") return;
-            openStampUploader(layer.id);
+            if (!layer || !isImageWatermarkLayer(layer)) return;
+            if (layer.type === "sticker") openStickerUploader(layer.id);
+            else openStampUploader(layer.id);
           });
         }
         if (ui.uploadStampLibraryBtn) {
@@ -8727,6 +9049,19 @@
         if (ui.stampUploader) {
           ui.stampUploader.addEventListener("change", handleStampUploaderChange);
         }
+        if (ui.uploadStickerLibraryBtn) {
+          ui.uploadStickerLibraryBtn.addEventListener("click", () => {
+            const layer = getSelectedWatermark();
+            if (!layer || layer.type !== "sticker") {
+              showToast("请先选择一个贴纸层", "error");
+              return;
+            }
+            openStickerUploader(layer.id);
+          });
+        }
+        if (ui.stickerUploader) {
+          ui.stickerUploader.addEventListener("change", handleStickerUploaderChange);
+        }
         document.querySelectorAll("[data-stamp-category]").forEach((button) => {
           button.addEventListener("click", () => {
             document.querySelectorAll("[data-stamp-category]").forEach((item) => {
@@ -8739,7 +9074,7 @@
         if (ui.watermarkStampMode) {
           ui.watermarkStampMode.addEventListener("change", () => {
             const layer = getSelectedWatermark();
-            if (!layer || layer.type !== "stamp") return;
+            if (!layer || !isImageWatermarkLayer(layer)) return;
             layer.mode = ui.watermarkStampMode.value === "free" ? "free" : "tile";
             if (ui.watermarkStampSpacingRow) ui.watermarkStampSpacingRow.hidden = layer.mode === "free";
             if (ui.watermarkStampSpacing) ui.watermarkStampSpacing.disabled = layer.mode === "free";
@@ -8751,7 +9086,7 @@
         if (ui.watermarkStampSpacing) {
           ui.watermarkStampSpacing.addEventListener("input", () => {
             const layer = getSelectedWatermark();
-            if (!layer || layer.type !== "stamp") return;
+            if (!layer || !isImageWatermarkLayer(layer)) return;
             layer.spacing = Math.round(clampNumber(Number(ui.watermarkStampSpacing.value) || 150, 50, 500));
             if (ui.watermarkStampSpacingValue) {
               ui.watermarkStampSpacingValue.textContent = `${layer.spacing}px`;
@@ -8762,7 +9097,7 @@
         if (ui.watermarkStampOpacity) {
           ui.watermarkStampOpacity.addEventListener("input", () => {
             const layer = getSelectedWatermark();
-            if (!layer || layer.type !== "stamp") return;
+            if (!layer || !isImageWatermarkLayer(layer)) return;
             layer.opacity = clampNumber(Number(ui.watermarkStampOpacity.value) / 100, 0, 1);
             if (ui.watermarkStampOpacityValue) {
               ui.watermarkStampOpacityValue.textContent = `${Math.round(layer.opacity * 100)}%`;
@@ -8773,7 +9108,7 @@
         if (ui.watermarkStampScale) {
           ui.watermarkStampScale.addEventListener("input", () => {
             const layer = getSelectedWatermark();
-            if (!layer || layer.type !== "stamp") return;
+            if (!layer || !isImageWatermarkLayer(layer)) return;
             layer.scale = clampNumber(Number(ui.watermarkStampScale.value) / 100, 0.1, 3);
             if (ui.watermarkStampScaleValue) {
               ui.watermarkStampScaleValue.textContent = `${Math.round(layer.scale * 100)}%`;
@@ -8784,7 +9119,7 @@
         if (ui.watermarkStampAngle) {
           ui.watermarkStampAngle.addEventListener("input", () => {
             const layer = getSelectedWatermark();
-            if (!layer || layer.type !== "stamp") return;
+            if (!layer || !isImageWatermarkLayer(layer)) return;
             layer.angle = clampNumber(Number(ui.watermarkStampAngle.value) || 0, -180, 180);
             if (ui.watermarkStampAngleValue) {
               ui.watermarkStampAngleValue.textContent = `${Math.round(layer.angle)}°`;
@@ -8795,7 +9130,7 @@
         if (ui.watermarkStampBlend) {
           ui.watermarkStampBlend.addEventListener("change", () => {
             const layer = getSelectedWatermark();
-            if (!layer || layer.type !== "stamp") return;
+            if (!layer || !isImageWatermarkLayer(layer)) return;
             if (!BLEND_MODES.includes(ui.watermarkStampBlend.value)) return;
             layer.blendMode = ui.watermarkStampBlend.value;
             requestRender();
@@ -8923,7 +9258,7 @@
         watermarkModeButtons.forEach((button) => {
           button.addEventListener("click", () => {
             const layer = getSelectedWatermark();
-            if (!layer || layer.type === "stamp") return;
+            if (!layer || layer.type !== "text") return;
             const mode = button.dataset.watermarkMode === "free" ? "free" : "tile";
             layer.mode = mode;
             if (!Number.isFinite(Number(layer.x))) layer.x = 0.5;
@@ -12338,7 +12673,7 @@
       }
 
       function getStampImageSize(layer) {
-        const item = getStampLibraryItem(layer && layer.stampId);
+        const item = layer && layer.type === "sticker" ? layer : getStampLibraryItem(layer && layer.stampId);
         const image = item && item.imageObj;
         if (!image) return null;
         const naturalWidth = Number(image.naturalWidth || image.width) || 0;
@@ -12349,14 +12684,14 @@
 
       function getSelectedFreeStampLayer() {
         const layer = getSelectedWatermark();
-        if (!layer || layer.type !== "stamp" || layer.mode !== "free") return null;
-        if (!layer.enabled || !getStampLibraryItem(layer.stampId)) return null;
+        if (!layer || !isImageWatermarkLayer(layer) || layer.mode !== "free") return null;
+        if (!layer.enabled || !getStampImageSize(layer)) return null;
         if (!(Number(layer.opacity) > 0)) return null;
         return layer;
       }
 
       function getStampGeometry(layer, width, height) {
-        if (!layer || layer.type !== "stamp" || !layer.enabled) return null;
+        if (!layer || !isImageWatermarkLayer(layer) || !layer.enabled) return null;
         const imageSize = getStampImageSize(layer);
         if (!imageSize || width <= 0 || height <= 0) return null;
 
@@ -12485,14 +12820,14 @@
       function getWatermarkLayerAtPoint(point) {
         if (!point) return null;
         const ordered = appState.watermarks
-          .filter((layer) => !layer.sticker)
-          .concat(appState.watermarks.filter((layer) => layer.sticker));
+          .filter((layer) => layer.type !== "sticker")
+          .concat(appState.watermarks.filter((layer) => layer.type === "sticker"));
         for (let index = ordered.length - 1; index >= 0; index -= 1) {
           const layer = ordered[index];
           if (!layer.enabled || layer.mode !== "free") continue;
           if (layer.type === "text") {
             if (isPointOnFreeText(layer, point)) return layer;
-          } else if (layer.type === "stamp" && isPointOnStamp(layer, point)) {
+          } else if (isImageWatermarkLayer(layer) && isPointOnStamp(layer, point)) {
             return layer;
           }
         }
@@ -12639,7 +12974,7 @@
         if (event.cancelable) event.preventDefault();
 
         const layer = appState.watermarks.find((item) => item.id === stampDragState.layerId);
-        if (!layer || layer.mode !== "free" || (layer.type !== "stamp" && layer.type !== "text")) {
+        if (!layer || layer.mode !== "free" || (!isImageWatermarkLayer(layer) && layer.type !== "text")) {
           endStampDrag();
           return;
         }
@@ -12877,7 +13212,7 @@
 
       function drawStamps(ctx, width, height) {
         appState.watermarks.forEach((layer) => {
-          if (layer.type === "stamp" && !layer.sticker) {
+          if (layer.type === "stamp") {
             drawStampWatermarkLayer(ctx, width, height, layer);
           }
         });
@@ -12895,7 +13230,7 @@
 
       function drawStickers(ctx, width, height) {
         appState.watermarks.forEach((layer) => {
-          if (layer.sticker) {
+          if (layer.type === "sticker") {
             drawStampWatermarkLayer(ctx, width, height, layer);
           }
         });
@@ -14296,6 +14631,12 @@
         loadStampImageFile,
         getStampLibraryItem,
         renderStampLibrary,
+        addStickerWatermarkLayer,
+        loadStickerImageFile,
+        renderStickerLibrary,
+        applyStickerToSelectedLayer,
+        applyStickerAssetFromLibrary,
+        ensureStickerAssetTargetLayer,
         renderTextureLibrary,
         applyStampToSelectedLayer,
         drawStampWatermarkLayer,
