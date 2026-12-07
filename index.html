@@ -12955,11 +12955,16 @@
         return isTransparentBackground() ? getTransparentShadowPadding() : 0;
       }
 
-      // 独立单图不是“无缝贴边”图：有背景时必须保留外边距，
-      // 否则背景层会被图片完全盖住；透明背景才只预留阴影安全区。
+      // 独立单图不是“无缝贴边”图：只要背景不是透明，就必须留出一圈
+      // 真正可见的安全外边距。用户把“外边距”拉到 0 时，背景会被图片
+      // 完全盖住；因此单图模式强制使用至少 40px 的安全边距。
       function getSingleLayoutPadding() {
         if (isMusicPlayerFrame()) return 0;
-        return isTransparentBackground() ? getTransparentShadowPadding() : appState.layout.padding;
+        if (isTransparentBackground()) return getTransparentShadowPadding();
+        const padding = Math.round(
+          clampNumber(Number(appState.layout.padding) || 0, 0, 300)
+        );
+        return Math.max(40, padding);
       }
 
       function getFrameExtrasForPhoto(photo) {
