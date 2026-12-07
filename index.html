@@ -2097,6 +2097,39 @@
       grid-column: 1 / -1;
     }
 
+    .layout-drag-hint {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: -2px 0 9px;
+      padding: 7px 9px;
+      border: 1px dashed rgba(59, 130, 246, 0.3);
+      border-radius: 9px;
+      background: rgba(59, 130, 246, 0.055);
+      color: #4b6f9e;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .layout-drag-hint::before {
+      content: "↔";
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 16px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(59, 130, 246, 0.12);
+      color: #2563eb;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .layout-drag-hint[hidden] {
+      display: none;
+    }
+
     .settings-card {
       display: flex;
       flex-direction: column;
@@ -4647,6 +4680,8 @@
                 </button>
               </div>
 
+              <p class="layout-drag-hint" id="freeDragHint" hidden>点击画布上的图片可自由拖动位置</p>
+
               <div class="settings-card" id="subtitleSettings" hidden>
                 <label class="setting-row">
                   <span>底部截取比例</span>
@@ -6223,6 +6258,7 @@
         subtitleSettings: $("subtitleSettings"),
         subtitleRatio: $("subtitleRatio"),
         subtitleRatioValue: $("subtitleRatioValue"),
+        freeDragHint: $("freeDragHint"),
         bottomPadding: $("bottomPaddingRange"),
         bottomPaddingValue: $("bottomPaddingValue"),
         borderSettings: $("borderSettings"),
@@ -6468,6 +6504,8 @@
       let assetPersistFailureShown = false;
       let stampDragState = null;
       let stampTouchGuard = false;
+      let photoDragState = null;
+      let photoTouchGuard = false;
       let customFontLoading = false;
       let networkFontLoading = false;
       let networkFontSequence = 0;
@@ -6610,6 +6648,7 @@
         if (ui.subtitleSettings) ui.subtitleSettings.hidden = layout.type !== "subtitle";
         if (ui.subtitleRatio) ui.subtitleRatio.value = String(Math.round(subtitleRatio * 100));
         if (ui.subtitleRatioValue) ui.subtitleRatioValue.textContent = `${Math.round(subtitleRatio * 100)}%`;
+        if (ui.freeDragHint) ui.freeDragHint.hidden = layout.type !== "free";
 
         const bottomPadding = Math.round(clampNumber(Number(layout.bottomPadding) || 0, 0, 500));
         if (ui.bottomPadding) ui.bottomPadding.value = String(bottomPadding);
@@ -10290,6 +10329,10 @@
       }
 
       function onCanvasTouchStart(event) {
+        if (photoDragState || photoTouchGuard) {
+          if (event.cancelable) event.preventDefault();
+          return;
+        }
         if (stampTouchGuard || stampDragState) {
           if (event.cancelable) event.preventDefault();
           stampTouchGuard = true;
@@ -10309,6 +10352,10 @@
       }
 
       function onCanvasTouchMove(event) {
+        if (photoDragState || photoTouchGuard) {
+          if (event.cancelable) event.preventDefault();
+          return;
+        }
         if (stampTouchGuard || stampDragState) {
           if (event.cancelable) event.preventDefault();
           return;
@@ -10382,6 +10429,14 @@
       }
 
       function onCanvasTouchEnd(event) {
+        if (photoDragState) {
+          endPhotoDrag(event);
+          return;
+        }
+        if (photoTouchGuard) {
+          photoTouchGuard = false;
+          return;
+        }
         if (stampDragState) {
           endStampDrag();
           stampTouchGuard = false;
@@ -10411,6 +10466,8 @@
       }
 
       function onCanvasTouchCancel() {
+        if (photoDragState) endPhotoDrag();
+        photoTouchGuard = false;
         if (stampDragState) endStampDrag();
         stampTouchGuard = false;
         settleCanvasView();
@@ -10450,6 +10507,7 @@
       }
 
       function onCanvasWheel(event) {
+        if (photoDragState) return;
         if (!isDesktopLayout() || !appState.photos.length || !ui.canvasWrapper) return;
         if (ui.canvasWrapper.classList.contains("is-empty")) return;
 
@@ -10494,8 +10552,8 @@
         if (!appState.photos.length || !ui.canvasWrapper) return;
         if (ui.canvasWrapper.classList.contains("is-empty")) return;
 
-        // A stamp drag already owns this pointer; never start a canvas pan.
-        if (stampDragState || stampTouchGuard) return;
+        // A watermark/stamp/photo drag already owns this pointer; never start a canvas pan.
+        if (photoDragState || photoTouchGuard || stampDragState || stampTouchGuard) return;
 
         event.preventDefault();
         interruptViewAnimation();
@@ -10986,7 +11044,9 @@
               image,
               width: image.naturalWidth,
               height: image.naturalHeight,
-              rotation: 0
+              rotation: 0,
+              offsetX: 0,
+              offsetY: 0
             });
           };
 
@@ -11983,9 +12043,12 @@
             designWidth,
             transparentIpod ? 0 : getSingleFreeLayoutPadding()
           );
+          // 单图模式的画布高度必须严格等于相框外框高度：
+          // 图片 + 顶部厚度 + 底部厚度 + 外边距。底部留白属于拼图布局，
+          // 不能在这里追加，否则相框下方会露出一条背景色。
           return finalizeOutputSize(
             designWidth,
-            content.padding * 2 + content.contentHeight + bottomPadding,
+            content.padding * 2 + content.contentHeight,
             getPhysicalSourceWidth(designWidth, content.imageWidth, content.framed.innerWidth)
           );
         }
@@ -15052,11 +15115,14 @@
           Math.min(content.contentWidth, content.contentHeight) / 2
         );
         const index = Math.max(0, appState.photos.findIndex((item) => item.id === photo.id));
+        // 始终以当前画布高度重新求 Y，避免边框参数变化后图片留在旧位置。
+        const frameX = Math.max(0, (width - content.contentWidth) / 2);
+        const frameY = Math.max(0, (height - content.contentHeight) / 2);
         drawPhoto(
           ctx,
           photo,
-          content.padding,
-          content.padding,
+          frameX,
+          frameY,
           content.contentWidth,
           content.contentHeight,
           radius,
@@ -15065,8 +15131,8 @@
         watermarkPhotoRects.push({
           photo,
           index,
-          x: content.padding,
-          y: content.padding,
+          x: frameX,
+          y: frameY,
           width: content.contentWidth,
           height: content.contentHeight
         });
@@ -15206,11 +15272,13 @@
           Math.min(content.contentWidth, content.contentHeight) / 2
         );
         photos.forEach((photo) => {
+          const offsetX = Number.isFinite(Number(photo.offsetX)) ? Number(photo.offsetX) : 0;
+          const offsetY = Number.isFinite(Number(photo.offsetY)) ? Number(photo.offsetY) : 0;
           drawPhoto(
             ctx,
             photo,
-            content.padding,
-            content.padding,
+            content.padding + offsetX,
+            content.padding + offsetY,
             content.contentWidth,
             content.contentHeight,
             radius,
@@ -15220,11 +15288,13 @@
 
         const topPhoto = photos[photos.length - 1];
         const topIndex = photos.length - 1;
+        const topOffsetX = Number.isFinite(Number(topPhoto.offsetX)) ? Number(topPhoto.offsetX) : 0;
+        const topOffsetY = Number.isFinite(Number(topPhoto.offsetY)) ? Number(topPhoto.offsetY) : 0;
         watermarkPhotoRects.push({
           photo: topPhoto,
           index: topIndex,
-          x: content.padding,
-          y: content.padding,
+          x: content.padding + topOffsetX,
+          y: content.padding + topOffsetY,
           width: content.contentWidth,
           height: content.contentHeight
         });
@@ -16107,6 +16177,169 @@
         endStampDrag();
       }
 
+      function isFreePhotoDragLayout() {
+        return appState.layout.type === "free";
+      }
+
+      function getFreePhotoRect(photo) {
+        if (!photo || !isFreePhotoDragLayout()) return null;
+        const designWidth = Number(canvasOutput.designWidth) || 0;
+        const designHeight = Number(canvasOutput.designHeight) || 0;
+        if (designWidth <= 0 || designHeight <= 0) return null;
+        // renderFree bases every card on the first photo's aspect/frame metrics,
+        // so hit-testing must use the same content rect for all photos.
+        const layoutPhoto = appState.photos[0] || photo;
+        const content = getPhotoContentLayoutMetrics(layoutPhoto, designWidth, getSingleFreeLayoutPadding());
+        const offsetX = Number.isFinite(Number(photo.offsetX)) ? Number(photo.offsetX) : 0;
+        const offsetY = Number.isFinite(Number(photo.offsetY)) ? Number(photo.offsetY) : 0;
+        return {
+          x: content.padding + offsetX,
+          y: content.padding + offsetY,
+          width: content.contentWidth,
+          height: content.contentHeight,
+          radius: Math.min(appState.layout.radius, Math.min(content.contentWidth, content.contentHeight) / 2)
+        };
+      }
+
+      function getFreePhotoCanvasPoint(clientX, clientY) {
+        const point = getCanvasPointerPoint(clientX, clientY);
+        if (!point) return null;
+        const designWidth = Number(canvasOutput.designWidth) || 0;
+        const designHeight = Number(canvasOutput.designHeight) || 0;
+        if (designWidth <= 0 || designHeight <= 0) return null;
+        return {
+          x: point.x * designWidth,
+          y: point.y * designHeight,
+          point
+        };
+      }
+
+      function findFreePhotoAtPoint(point) {
+        if (!point) return null;
+        for (let index = appState.photos.length - 1; index >= 0; index -= 1) {
+          const photo = appState.photos[index];
+          const rect = getFreePhotoRect(photo);
+          if (!rect) continue;
+          if (
+            point.x >= rect.x &&
+            point.x <= rect.x + rect.width &&
+            point.y >= rect.y &&
+            point.y <= rect.y + rect.height
+          ) {
+            return photo;
+          }
+        }
+        return null;
+      }
+
+      function drawFreePhotoSelectionBox(ctx, width, height) {
+        if (!isFreePhotoDragLayout() || exportBusy || !appState.photos.length) return;
+        const photo = getActivePhoto();
+        const rect = getFreePhotoRect(photo);
+        if (!rect) return;
+        const inset = 4;
+        const x = rect.x - inset;
+        const y = rect.y - inset;
+        const w = rect.width + inset * 2;
+        const h = rect.height + inset * 2;
+        ctx.save();
+        ctx.strokeStyle = "#3b82f6";
+        ctx.lineWidth = 2;
+        if (ctx.setLineDash) ctx.setLineDash([8, 6]);
+        ctx.strokeRect(x, y, w, h);
+        if (ctx.setLineDash) ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      function endPhotoDrag(event) {
+        if (!photoDragState) return;
+        if (event && event.pointerId !== undefined && event.pointerId !== photoDragState.pointerId) {
+          return;
+        }
+        if (ui.canvasWrapper && typeof ui.canvasWrapper.releasePointerCapture === "function") {
+          try {
+            ui.canvasWrapper.releasePointerCapture(photoDragState.pointerId);
+          } catch (error) {
+            // Pointer may already be released.
+          }
+        }
+        photoDragState = null;
+        if (ui.canvasWrapper) ui.canvasWrapper.classList.remove("is-photo-dragging");
+        requestRender();
+        if (photoTouchGuard) {
+          window.setTimeout(() => {
+            photoTouchGuard = false;
+          }, 180);
+        }
+      }
+
+      function onFreePhotoPointerDown(event) {
+        if (photoDragState || stampDragState || stampTouchGuard) return;
+        if (!isFreePhotoDragLayout() || !appState.photos.length) return;
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+
+        const point = getFreePhotoCanvasPoint(event.clientX, event.clientY);
+        const photo = findFreePhotoAtPoint(point);
+        if (!photo) return;
+
+        if (event.cancelable) event.preventDefault();
+        if (event.stopPropagation) event.stopPropagation();
+
+        endDesktopPan();
+        canvasGesture = null;
+        appState.activePhotoId = photo.id;
+        renderPhotoList();
+
+        photoDragState = {
+          pointerId: event.pointerId,
+          photoId: photo.id,
+          startX: point.x,
+          startY: point.y,
+          startOffsetX: Number.isFinite(Number(photo.offsetX)) ? Number(photo.offsetX) : 0,
+          startOffsetY: Number.isFinite(Number(photo.offsetY)) ? Number(photo.offsetY) : 0
+        };
+        if (event.pointerType === "touch" || event.pointerType === "pen") photoTouchGuard = true;
+
+        if (ui.canvasWrapper) {
+          ui.canvasWrapper.classList.add("is-photo-dragging");
+          if (typeof ui.canvasWrapper.setPointerCapture === "function") {
+            try {
+              ui.canvasWrapper.setPointerCapture(event.pointerId);
+            } catch (error) {
+              // Pointer capture is optional.
+            }
+          }
+        }
+        requestRender();
+      }
+
+      function onFreePhotoPointerMove(event) {
+        if (!photoDragState || event.pointerId !== photoDragState.pointerId) return;
+        if (event.cancelable) event.preventDefault();
+
+        const point = getFreePhotoCanvasPoint(event.clientX, event.clientY);
+        if (!point) return;
+        const photo = appState.photos.find((item) => item.id === photoDragState.photoId);
+        if (!photo) {
+          endPhotoDrag();
+          return;
+        }
+        photo.offsetX = photoDragState.startOffsetX + (point.x - photoDragState.startX);
+        photo.offsetY = photoDragState.startOffsetY + (point.y - photoDragState.startY);
+        requestRender();
+      }
+
+      function onFreePhotoPointerUp(event) {
+        if (!photoDragState || event.pointerId !== photoDragState.pointerId) return;
+        if (event.cancelable) event.preventDefault();
+        endPhotoDrag(event);
+      }
+
+      function onFreePhotoPointerCancel(event) {
+        if (!photoDragState || event.pointerId !== photoDragState.pointerId) return;
+        endPhotoDrag(event);
+      }
+
       function drawStampWatermarkLayer(ctx, width, height, layer) {
         const geometry = getStampGeometry(layer, width, height);
         if (!geometry) return;
@@ -16447,7 +16680,10 @@
         drawTexts(ctx, width, height);
         drawStickers(ctx, width, height);
         // 导出时隐藏辅助框，避免把选框写进成图。
-        if (!exportBusy) drawStampSelectionBox(ctx, width, height);
+        if (!exportBusy) {
+          drawStampSelectionBox(ctx, width, height);
+          drawFreePhotoSelectionBox(ctx, width, height);
+        }
       }
 
       function renderAll() {
@@ -17972,6 +18208,16 @@
           ui.canvasWrapper.addEventListener("pointerup", onStampPointerUp);
           ui.canvasWrapper.addEventListener("pointercancel", onStampPointerCancel);
 
+          // Free-layout photo dragging owns the pointer before canvas pan.
+          ui.canvasWrapper.addEventListener("pointerdown", onFreePhotoPointerDown, { passive: false });
+          ui.canvasWrapper.addEventListener("pointermove", onFreePhotoPointerMove, { passive: false });
+          ui.canvasWrapper.addEventListener("pointerup", onFreePhotoPointerUp);
+          ui.canvasWrapper.addEventListener("pointercancel", onFreePhotoPointerCancel);
+          // Fallback if pointer capture is unavailable and the finger/mouse
+          // is released outside the canvas wrapper.
+          window.addEventListener("pointerup", onFreePhotoPointerUp);
+          window.addEventListener("pointercancel", onFreePhotoPointerCancel);
+
           // Desktop-only mouse gestures. Touch still flows through the
           // touchstart/touchmove pinch + pan handlers below.
           ui.canvasWrapper.addEventListener("pointerdown", onDesktopPointerDown, { passive: false });
@@ -18043,6 +18289,9 @@
         getCanvasOutput: () => ({ ...canvasOutput }),
         getPhotoFrameMetrics,
         getMusicPlayerLayout,
+        getFreePhotoRect,
+        getFreePhotoCanvasPoint,
+        drawFreePhotoSelectionBox,
         getArgyleTileMetrics,
         getGridStarPatternMetrics,
         getScatterGridPatternMetrics,
