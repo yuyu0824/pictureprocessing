@@ -2277,6 +2277,45 @@
       grid-column: 1 / -1;
     }
 
+    .crop-aspect-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .crop-aspect-row button {
+      min-height: 32px;
+      padding: 6px 4px;
+      border: 1px solid #e3e8ef;
+      border-radius: 9px;
+      background: #f7f9fc;
+      color: #435062;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+
+    .crop-aspect-row button:hover {
+      border-color: #bfd3ee;
+      background: #eef5ff;
+      color: #2563eb;
+    }
+
+    .crop-aspect-row button.is-active {
+      border-color: #2563eb;
+      background: #e8f2ff;
+      color: #1d4ed8;
+    }
+
+    .crop-hint {
+      margin: 8px 2px 2px;
+      color: #8a93a3;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
     .settings-card {
       display: flex;
       flex-direction: column;
@@ -4944,6 +4983,23 @@
                 </div>
               </div>
 
+              <div class="settings-card free-photo-editor" id="photoCropEditor" hidden>
+                <p class="settings-section-title">
+                  裁剪画面
+                  <span class="free-photo-name" id="photoCropName"></span>
+                </p>
+                <div class="check-row">
+                  <label for="photoCropEnabled">开启裁剪</label>
+                  <input id="photoCropEnabled" type="checkbox" aria-label="开启图片裁剪" />
+                </div>
+                <div class="crop-aspect-row" id="photoCropAspectRow" role="group" aria-label="裁剪宽高比">
+                  <button type="button" data-crop-aspect="square" aria-pressed="false">1:1</button>
+                  <button type="button" data-crop-aspect="four-three" aria-pressed="false">4:3</button>
+                  <button type="button" data-crop-aspect="original" aria-pressed="false">原图比例</button>
+                </div>
+                <p class="crop-hint">框内拖动调整裁剪内容；拖动蓝色十字图标或相框外侧，移动整张图片。</p>
+              </div>
+
               <div class="settings-card" id="photoColorEditor" hidden>
                 <p class="settings-section-title">
                   单图调色
@@ -6584,6 +6640,10 @@
         freePhotoLayerTop: $("freePhotoLayerTop"),
         freePhotoLayerBottom: $("freePhotoLayerBottom"),
         freePhotoReset: $("freePhotoReset"),
+        photoCropEditor: $("photoCropEditor"),
+        photoCropName: $("photoCropName"),
+        photoCropEnabled: $("photoCropEnabled"),
+        photoCropAspectRow: $("photoCropAspectRow"),
         photoColorEditor: $("photoColorEditor"),
         photoColorName: $("photoColorName"),
         photoBrightness: $("photoBrightness"),
@@ -6807,6 +6867,7 @@
       const layoutButtons = Array.from(document.querySelectorAll("[data-layout-type]"));
       const borderTypeButtons = Array.from(document.querySelectorAll("[data-border-type]"));
       const borderShapeButtons = Array.from(document.querySelectorAll("[data-inner-shape]"));
+      const cropAspectButtons = Array.from(document.querySelectorAll("[data-crop-aspect]"));
       const borderCategoryTabs = Array.from(document.querySelectorAll("[data-border-category]"));
       let activeBorderCategory = "all";
       const bgTypeButtons = Array.from(document.querySelectorAll("[data-bg-type]"));
@@ -6846,6 +6907,8 @@
       let stampDragState = null;
       let stampTouchGuard = false;
       let photoDragState = null;
+      let photoCropDragState = null;
+      let cropPinchState = null;
       let photoTouchGuard = false;
       let customFontLoading = false;
       let networkFontLoading = false;
@@ -7084,6 +7147,63 @@
         showToast(edge === "top" ? "已置于顶层" : "已置于底层");
       }
 
+      function syncPhotoCropEditor() {
+        if (!ui.photoCropEditor) return;
+        const photo = getExplicitActivePhoto();
+        const visible = appState.layout.type === "free" && Boolean(photo);
+        ui.photoCropEditor.hidden = !visible;
+        if (!visible) return;
+
+        const crop = getPhotoCropConfig(photo);
+        if (ui.photoCropName) ui.photoCropName.textContent = photo.name || "";
+        if (ui.photoCropEnabled) ui.photoCropEnabled.checked = crop.enabled;
+        const source = getPhotoCropSourceSize(photo);
+        const ratio = source.width / Math.max(1, source.height);
+        const aspect = crop.enabled ? ratio : (photo.width || source.width) / Math.max(1, photo.height || source.height);
+        const activeAspect = Math.abs(aspect - 1) < 0.01
+          ? "square"
+          : Math.abs(aspect - 4 / 3) < 0.01
+            ? "four-three"
+            : "original";
+        cropAspectButtons.forEach((button) => {
+          const active = button.dataset.cropAspect === activeAspect;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+      }
+
+      function getCropAspectValue(photo, aspect) {
+        const source = getPhotoCropSourceSize(photo);
+        if (aspect === "square") {
+          const side = Math.min(source.width, source.height);
+          return { width: side, height: side };
+        }
+        if (aspect === "four-three") {
+          const width = source.width;
+          const height = width * 3 / 4;
+          if (height <= source.height) return { width, height };
+          const fitHeight = source.height;
+          return { width: fitHeight * 4 / 3, height: fitHeight };
+        }
+        return { width: 0, height: 0 };
+      }
+
+      function setPhotoCropAspect(aspect) {
+        const photo = getExplicitActivePhoto();
+        if (!photo || appState.layout.type !== "free") return;
+        const crop = getPhotoCropConfig(photo);
+        const size = getCropAspectValue(photo, aspect);
+        crop.enabled = true;
+        crop.width = size.width;
+        crop.height = size.height;
+        crop.offsetX = 0;
+        crop.offsetY = 0;
+        photo.scale = 1;
+        syncPhotoCropEditor();
+        syncFreePhotoEditor();
+        renderAll();
+      }
+
       function resetActiveFreePhoto() {
         const photo = getActivePhoto();
         if (!photo) return;
@@ -7091,9 +7211,15 @@
         photo.offsetY = 0;
         photo.scale = 1;
         photo.rotate = 0;
+        const crop = getPhotoCropConfig(photo);
+        crop.enabled = false;
+        crop.width = 0;
+        crop.height = 0;
+        crop.offsetX = 0;
+        crop.offsetY = 0;
         syncFreePhotoEditor();
         renderAll();
-        showToast("已重置当前图片的位置、缩放和旋转");
+        showToast("已重置当前图片的位置、缩放、旋转和裁剪");
       }
 
       function updateLayoutControls() {
@@ -7118,6 +7244,7 @@
         if (ui.subtitleRatioValue) ui.subtitleRatioValue.textContent = `${Math.round(subtitleRatio * 100)}%`;
         if (ui.freeDragHint) ui.freeDragHint.hidden = layout.type !== "free";
         syncFreePhotoEditor();
+        syncPhotoCropEditor();
         syncPhotoColorEditor();
         if (ui.singlePreviewHint) ui.singlePreviewHint.hidden = layout.type !== "single" || !appState.photos.length;
 
@@ -10816,7 +10943,16 @@
       }
 
       function onCanvasTouchStart(event) {
-        if (photoDragState || photoTouchGuard) {
+        const cropPhoto = getCropEditingPhoto();
+        if (cropPhoto && event.touches && event.touches.length >= 2) {
+          if (event.cancelable) event.preventDefault();
+          endPhotoCropDrag();
+          endPhotoDrag();
+          photoTouchGuard = false;
+          startPhotoCropPinch(cropPhoto, event.touches);
+          return;
+        }
+        if (photoDragState || photoCropDragState || photoTouchGuard || cropPinchState) {
           if (event.cancelable) event.preventDefault();
           return;
         }
@@ -10839,7 +10975,19 @@
       }
 
       function onCanvasTouchMove(event) {
-        if (photoDragState || photoTouchGuard) {
+        const touches = event.touches || [];
+        if (cropPinchState && touches.length >= 2) {
+          if (event.cancelable) event.preventDefault();
+          const photo = appState.photos.find((item) => item.id === cropPinchState.photoId);
+          if (photo) {
+            const first = touches[0];
+            const second = touches[1];
+            const distance = Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);
+            setPhotoCropScale(photo, cropPinchState.startScale * (distance / cropPinchState.startDistance));
+          }
+          return;
+        }
+        if (photoDragState || photoCropDragState || photoTouchGuard) {
           if (event.cancelable) event.preventDefault();
           return;
         }
@@ -10850,8 +10998,6 @@
         if (!appState.photos.length || !canvasGesture) return;
 
         if (event.cancelable) event.preventDefault();
-
-        const touches = event.touches;
 
         if (touches.length >= 2) {
           if (canvasGesture.mode !== "pinch") {
@@ -10916,6 +11062,19 @@
       }
 
       function onCanvasTouchEnd(event) {
+        if (cropPinchState) {
+          if (!event.touches || event.touches.length < 2) {
+            endPhotoCropPinch();
+            photoTouchGuard = true;
+            window.setTimeout(() => { photoTouchGuard = false; }, 180);
+          }
+          if (event.cancelable) event.preventDefault();
+          return;
+        }
+        if (photoCropDragState) {
+          endPhotoCropDrag(event);
+          return;
+        }
         if (photoDragState) {
           endPhotoDrag(event);
           return;
@@ -10953,6 +11112,8 @@
       }
 
       function onCanvasTouchCancel() {
+        cropPinchState = null;
+        if (photoCropDragState) endPhotoCropDrag();
         if (photoDragState) endPhotoDrag();
         photoTouchGuard = false;
         if (stampDragState) endStampDrag();
@@ -10994,7 +11155,16 @@
       }
 
       function onCanvasWheel(event) {
-        if (photoDragState) return;
+        if (photoDragState || photoCropDragState) return;
+        const cropPhoto = getCropEditingPhoto();
+        if (cropPhoto) {
+          if (!appState.photos.length || !ui.canvasWrapper) return;
+          if (event.cancelable) event.preventDefault();
+          const delta = normalizeWheelDelta(event);
+          if (!delta) return;
+          setPhotoCropScale(cropPhoto, getFreePhotoScale(cropPhoto) * Math.exp(delta * 0.0015));
+          return;
+        }
         if (!isDesktopLayout() || !appState.photos.length || !ui.canvasWrapper) return;
         if (ui.canvasWrapper.classList.contains("is-empty")) return;
 
@@ -11040,7 +11210,7 @@
         if (ui.canvasWrapper.classList.contains("is-empty")) return;
 
         // A watermark/stamp/photo drag already owns this pointer; never start a canvas pan.
-        if (photoDragState || photoTouchGuard || stampDragState || stampTouchGuard) return;
+        if (photoDragState || photoCropDragState || cropPinchState || photoTouchGuard || stampDragState || stampTouchGuard) return;
 
         event.preventDefault();
         interruptViewAnimation();
@@ -11536,6 +11706,13 @@
               offsetY: 0,
               scale: 1,
               rotate: 0,
+              crop: {
+                enabled: false,
+                width: 0,
+                height: 0,
+                offsetX: 0,
+                offsetY: 0
+              },
               adjustments: {
                 brightness: 100,
                 contrast: 100,
@@ -14705,7 +14882,7 @@
         ctx.restore();
       }
 
-      function drawFeatheredImage(ctx, image, x, y, width, height, pathFn, blurAmount, cover, imageFilter) {
+      function drawFeatheredImage(ctx, image, x, y, width, height, pathFn, blurAmount, cover, imageFilter, contentDrawer) {
         if (!image || width <= 0 || height <= 0 || typeof pathFn !== "function") return false;
         const scale = getContextShadowScale(ctx);
         let qualityX = Math.max(0.25, Math.min(4, Math.abs(scale.x) || 1));
@@ -14733,7 +14910,9 @@
         try {
           if (offCtx.setTransform) offCtx.setTransform(qualityX, 0, 0, qualityY, 0, 0);
           if (imageFilter && imageFilter !== "none") offCtx.filter = imageFilter;
-          if (cover) {
+          if (typeof contentDrawer === "function") {
+            contentDrawer(offCtx, 0, 0, width, height);
+          } else if (cover) {
             drawImageCover(offCtx, image, 0, 0, width, height);
           } else {
             offCtx.drawImage(image, 0, 0, width, height);
@@ -15031,6 +15210,115 @@
         };
       }
 
+      function normalizePhotoCrop(value) {
+        const source = value && typeof value === "object" ? value : {};
+        return {
+          enabled: Boolean(source.enabled),
+          width: Math.max(0, Number(source.width) || 0),
+          height: Math.max(0, Number(source.height) || 0),
+          offsetX: Number.isFinite(Number(source.offsetX)) ? Number(source.offsetX) : 0,
+          offsetY: Number.isFinite(Number(source.offsetY)) ? Number(source.offsetY) : 0
+        };
+      }
+
+      function getPhotoCropConfig(photo) {
+        if (!photo) return normalizePhotoCrop(null);
+        if (!photo.crop || typeof photo.crop !== "object") photo.crop = normalizePhotoCrop(null);
+        photo.crop.enabled = Boolean(photo.crop.enabled);
+        photo.crop.width = Math.max(0, Number(photo.crop.width) || 0);
+        photo.crop.height = Math.max(0, Number(photo.crop.height) || 0);
+        photo.crop.offsetX = Number.isFinite(Number(photo.crop.offsetX)) ? Number(photo.crop.offsetX) : 0;
+        photo.crop.offsetY = Number.isFinite(Number(photo.crop.offsetY)) ? Number(photo.crop.offsetY) : 0;
+        return photo.crop;
+      }
+
+      function isPhotoCropEnabled(photo) {
+        return Boolean(photo && getPhotoCropConfig(photo).enabled);
+      }
+
+      function getPhotoCropSourceSize(photo) {
+        if (!photo || !photo.image) return { width: 1, height: 1, imageWidth: 1, imageHeight: 1 };
+        const imageWidth = Math.max(1, Number(photo.width) || photo.image.naturalWidth || photo.image.width || 1);
+        const imageHeight = Math.max(1, Number(photo.height) || photo.image.naturalHeight || photo.image.height || 1);
+        const crop = getPhotoCropConfig(photo);
+        const width = crop.width > 0 ? Math.min(imageWidth, crop.width) : imageWidth;
+        const height = crop.height > 0 ? Math.min(imageHeight, crop.height) : imageHeight;
+        return { width: Math.max(1, width), height: Math.max(1, height), imageWidth, imageHeight };
+      }
+
+      function getPhotoCropSourceRect(photo) {
+        if (!photo || !photo.image) return null;
+        const source = getPhotoCropSourceSize(photo);
+        const crop = getPhotoCropConfig(photo);
+        // 裁剪开启后，photo.scale 负责缩放整个相框与图片；裁剪源窗口本身保持 1:1。
+        const zoom = 1;
+        const viewWidth = Math.max(1, source.width / zoom);
+        const viewHeight = Math.max(1, source.height / zoom);
+        const maxOffsetX = Math.max(0, (source.imageWidth - viewWidth) / 2);
+        const maxOffsetY = Math.max(0, (source.imageHeight - viewHeight) / 2);
+        const sx = clampNumber(
+          (source.imageWidth - viewWidth) / 2 - crop.offsetX,
+          0,
+          Math.max(0, source.imageWidth - viewWidth)
+        );
+        const sy = clampNumber(
+          (source.imageHeight - viewHeight) / 2 - crop.offsetY,
+          0,
+          Math.max(0, source.imageHeight - viewHeight)
+        );
+        return {
+          sx,
+          sy,
+          sw: viewWidth,
+          sh: viewHeight,
+          maxOffsetX,
+          maxOffsetY,
+          source,
+          zoom
+        };
+      }
+
+      function drawCroppedPhotoContent(ctx, photo, x, y, width, height) {
+        const source = getPhotoCropSourceRect(photo);
+        if (!source) return false;
+        ctx.drawImage(
+          photo.image,
+          source.sx,
+          source.sy,
+          source.sw,
+          source.sh,
+          x,
+          y,
+          width,
+          height
+        );
+        return true;
+      }
+
+      function drawPhotoImageContent(ctx, photo, x, y, width, height, cover) {
+        if (isPhotoCropEnabled(photo)) {
+          drawCroppedPhotoContent(ctx, photo, x, y, width, height);
+          return;
+        }
+        if (cover) {
+          drawImageCover(ctx, photo.image, x, y, width, height);
+        } else {
+          ctx.drawImage(photo.image, x, y, width, height);
+        }
+      }
+
+      function getPhotoCropFrameSize(photo, maxWidth, maxHeight) {
+        const source = getPhotoCropSourceSize(photo);
+        const aspect = source.width / Math.max(1, source.height);
+        let width = Math.max(1, maxWidth);
+        let height = width / aspect;
+        if (height > maxHeight) {
+          height = Math.max(1, maxHeight);
+          width = height * aspect;
+        }
+        return { width, height };
+      }
+
       function getPhotoFilterString(photo) {
         const adjustments = normalizePhotoAdjustments(photo);
         if (
@@ -15085,7 +15373,8 @@
           (metrics.innerFrame && metrics.innerFrame.enabled) ||
           (metrics.innerFeather && metrics.innerFeather.enabled)
         );
-        if (!rotation && !framed && !metrics.shadowEnabled && !hasInnerEffects) {
+        const hasCrop = isPhotoCropEnabled(photo);
+        if (!rotation && !framed && !metrics.shadowEnabled && !hasInnerEffects && !hasCrop) {
           applyPhotoFilter(ctx, photo, () => {
             if (cover) {
               drawCoverInRect(ctx, photo.image, x, y, width, height, radius);
@@ -15208,7 +15497,7 @@
           roundedRectPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, innerRadius);
           ctx.clip();
           applyPhotoFilter(ctx, photo, () => {
-            drawImageCover(ctx, photo.image, innerLeft, innerTop, innerWidth, innerHeight);
+            drawPhotoImageContent(ctx, photo, innerLeft, innerTop, innerWidth, innerHeight, true);
           });
           ctx.restore();
         } else if (fitted.type !== "music-player") {
@@ -15227,7 +15516,8 @@
               },
               fitted.innerFeather.blurAmount,
               cover,
-              getPhotoFilterString(photo)
+              getPhotoFilterString(photo),
+              (target, px, py, pw, ph) => drawPhotoImageContent(target, photo, px, py, pw, ph, cover)
             );
           }
           if (!feathered) {
@@ -15236,11 +15526,7 @@
             addBorderInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, fitted, innerRadius);
             ctx.clip();
             applyPhotoFilter(ctx, photo, () => {
-              if (cover) {
-                drawImageCover(ctx, photo.image, innerLeft, innerTop, innerWidth, innerHeight);
-              } else {
-                ctx.drawImage(photo.image, innerLeft, innerTop, innerWidth, innerHeight);
-              }
+              drawPhotoImageContent(ctx, photo, innerLeft, innerTop, innerWidth, innerHeight, cover);
             });
             ctx.restore();
           }
@@ -15882,14 +16168,24 @@
         const offsetY = Number.isFinite(Number(photo.offsetY)) ? Number(photo.offsetY) : 0;
         const scale = getFreePhotoScale(photo);
         const rotate = getFreePhotoRotate(photo);
+        const crop = getPhotoCropConfig(photo);
+        let photoWidth = frame.imageWidth;
+        let photoHeight = frame.imageHeight;
+        if (crop.enabled) {
+          const cropFrame = getPhotoCropFrameSize(photo, frame.imageWidth, frame.imageHeight);
+          photoWidth = cropFrame.width;
+          photoHeight = cropFrame.height;
+        }
+        const x = frame.imageX + offsetX + (frame.imageWidth - photoWidth) / 2;
+        const y = frame.imageY + offsetY + (frame.imageHeight - photoHeight) / 2;
         return {
-          x: frame.imageX + offsetX,
-          y: frame.imageY + offsetY,
-          width: frame.imageWidth,
-          height: frame.imageHeight,
-          radius: Math.min(appState.layout.radius, Math.min(frame.imageWidth, frame.imageHeight) / 2),
-          centerX: frame.imageX + offsetX + frame.imageWidth / 2,
-          centerY: frame.imageY + offsetY + frame.imageHeight / 2,
+          x,
+          y,
+          width: photoWidth,
+          height: photoHeight,
+          radius: Math.min(appState.layout.radius, Math.min(photoWidth, photoHeight) / 2),
+          centerX: x + photoWidth / 2,
+          centerY: y + photoHeight / 2,
           scale,
           rotate,
           rotation: (rotate * Math.PI) / 180
@@ -16827,6 +17123,35 @@
         endStampDrag();
       }
 
+      function getCropEditingPhoto() {
+        const photo = getExplicitActivePhoto();
+        if (!photo || appState.layout.type !== "free" || !isPhotoCropEnabled(photo)) return null;
+        return photo;
+      }
+
+      function setPhotoCropScale(photo, nextScale) {
+        if (!photo) return;
+        photo.scale = clampNumber(Number(nextScale) || 1, 0.1, 3);
+        syncFreePhotoEditor();
+        requestRender();
+      }
+
+      function startPhotoCropPinch(photo, touches) {
+        const first = touches && touches[0];
+        const second = touches && touches[1];
+        if (!photo || !first || !second) return;
+        cropPinchState = {
+          photoId: photo.id,
+          startDistance: Math.max(1, Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY)),
+          startScale: getFreePhotoScale(photo)
+        };
+        canvasGesture = null;
+      }
+
+      function endPhotoCropPinch() {
+        cropPinchState = null;
+      }
+
       function isFreePhotoDragLayout() {
         return appState.layout.type === "free";
       }
@@ -16865,11 +17190,83 @@
         return Math.abs(localX) <= rect.width / 2 && Math.abs(localY) <= rect.height / 2;
       }
 
+      function getFreePhotoLocalPoint(photo, point) {
+        const rect = getFreePhotoRect(photo);
+        if (!rect || !point) return null;
+        const dx = point.x - rect.centerX;
+        const dy = point.y - rect.centerY;
+        const cos = Math.cos(rect.rotation);
+        const sin = Math.sin(rect.rotation);
+        return {
+          x: (dx * cos + dy * sin) / rect.scale,
+          y: (-dx * sin + dy * cos) / rect.scale,
+          rect
+        };
+      }
+
+      function getFreePhotoOuterBounds(photo, rect) {
+        const metrics = getPhotoRenderMetrics(photo);
+        const side = Math.max(0, Number(metrics.thickness) || 0);
+        const top = Math.max(0, Number(metrics.top) || 0);
+        const bottom = Math.max(0, Number(metrics.bottom) || 0);
+        return {
+          left: -rect.width / 2 - side,
+          right: rect.width / 2 + side,
+          top: -rect.height / 2 - top,
+          bottom: rect.height / 2 + bottom,
+          sideInset: side,
+          topInset: top,
+          bottomInset: bottom
+        };
+      }
+
+      function getFreePhotoMoveHandle(photo, rect) {
+        if (!photo || !isPhotoCropEnabled(photo)) return null;
+        const outer = getFreePhotoOuterBounds(photo, rect);
+        const radius = Math.max(10, Math.min(22, 15 / rect.scale));
+        return {
+          x: 0,
+          y: -rect.height / 2 - Math.min(outer.topInset * 0.55, 20) + 4,
+          radius
+        };
+      }
+
+      function isPointOnFreePhotoMoveHandle(photo, point) {
+        const local = getFreePhotoLocalPoint(photo, point);
+        if (!local) return false;
+        const handle = getFreePhotoMoveHandle(photo, local.rect);
+        if (!handle) return false;
+        return Math.hypot(local.x - handle.x, local.y - handle.y) <= handle.radius * 1.25;
+      }
+
+      function getFreePhotoHitZone(photo, point) {
+        const local = getFreePhotoLocalPoint(photo, point);
+        if (!local) return null;
+        const { rect } = local;
+        if (isPhotoCropEnabled(photo) && isPointOnFreePhotoMoveHandle(photo, point)) return "handle";
+        if (
+          Math.abs(local.x) <= rect.width / 2 &&
+          Math.abs(local.y) <= rect.height / 2
+        ) {
+          return "crop";
+        }
+        const outer = getFreePhotoOuterBounds(photo, rect);
+        if (
+          local.x >= outer.left &&
+          local.x <= outer.right &&
+          local.y >= outer.top &&
+          local.y <= outer.bottom
+        ) {
+          return "frame";
+        }
+        return null;
+      }
+
       function findFreePhotoAtPoint(point) {
         if (!point) return null;
         for (let index = appState.photos.length - 1; index >= 0; index -= 1) {
           const photo = appState.photos[index];
-          if (isPointInsideFreePhoto(photo, point)) return photo;
+          if (getFreePhotoHitZone(photo, point)) return photo;
         }
         return null;
       }
@@ -16881,35 +17278,78 @@
         if (!rect) return;
         const invScale = 1 / rect.scale;
         const inset = 4 * invScale;
-        const handleRadius = 6 * invScale;
+        const outer = getFreePhotoOuterBounds(photo, rect);
+        const cropEnabled = isPhotoCropEnabled(photo);
         ctx.save();
         ctx.translate(rect.centerX, rect.centerY);
         ctx.rotate(rect.rotation);
         ctx.scale(rect.scale, rect.scale);
+
+        // 外圈虚线：整张图片（含边框）的选中范围。
         ctx.strokeStyle = "#3b82f6";
         ctx.lineWidth = 2 * invScale;
         if (ctx.setLineDash) ctx.setLineDash([8 * invScale, 6 * invScale]);
         ctx.strokeRect(
-          -rect.width / 2 - inset,
-          -rect.height / 2 - inset,
-          rect.width + inset * 2,
-          rect.height + inset * 2
+          outer.left - inset,
+          outer.top - inset,
+          outer.right - outer.left + inset * 2,
+          outer.bottom - outer.top + inset * 2
         );
+
+        // 内圈实线：真正参与裁剪的画面范围。
+        if (cropEnabled) {
+          if (ctx.setLineDash) ctx.setLineDash([]);
+          ctx.strokeStyle = "#60a5fa";
+          ctx.lineWidth = 2 * invScale;
+          ctx.strokeRect(-rect.width / 2, -rect.height / 2, rect.width, rect.height);
+
+          const handle = getFreePhotoMoveHandle(photo, rect);
+          if (handle) {
+            ctx.beginPath();
+            ctx.arc(handle.x, handle.y, handle.radius, 0, Math.PI * 2);
+            ctx.fillStyle = "#2563eb";
+            ctx.fill();
+            ctx.lineWidth = 2 * invScale;
+            ctx.strokeStyle = "#ffffff";
+            ctx.stroke();
+
+            const arm = handle.radius * 0.5;
+            const tip = handle.radius * 0.78;
+            ctx.beginPath();
+            ctx.moveTo(handle.x - arm, handle.y);
+            ctx.lineTo(handle.x + arm, handle.y);
+            ctx.moveTo(handle.x, handle.y - arm);
+            ctx.lineTo(handle.x, handle.y + arm);
+            ctx.moveTo(handle.x - arm, handle.y);
+            ctx.lineTo(handle.x - tip, handle.y - arm * 0.42);
+            ctx.moveTo(handle.x + arm, handle.y);
+            ctx.lineTo(handle.x + tip, handle.y - arm * 0.42);
+            ctx.moveTo(handle.x, handle.y - arm);
+            ctx.lineTo(handle.x - arm * 0.42, handle.y - tip);
+            ctx.moveTo(handle.x, handle.y + arm);
+            ctx.lineTo(handle.x - arm * 0.42, handle.y + tip);
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.8 * invScale;
+            ctx.stroke();
+          }
+        } else {
+          // 非裁剪模式保留右上角白色变换点。
+          if (ctx.setLineDash) ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(
+            rect.width / 2 + inset,
+            -rect.height / 2 - inset,
+            6 * invScale,
+            0,
+            Math.PI * 2
+          );
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 2 * invScale;
+          ctx.strokeStyle = "#3b82f6";
+          ctx.stroke();
+        }
         if (ctx.setLineDash) ctx.setLineDash([]);
-        // Corner handle hints that this selected image can be transformed.
-        ctx.beginPath();
-        ctx.arc(
-          rect.width / 2 + inset,
-          -rect.height / 2 - inset,
-          handleRadius,
-          0,
-          Math.PI * 2
-        );
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-        ctx.lineWidth = 2 * invScale;
-        ctx.strokeStyle = "#3b82f6";
-        ctx.stroke();
         ctx.restore();
       }
 
@@ -16936,8 +17376,30 @@
         }
       }
 
+      function endPhotoCropDrag(event) {
+        if (!photoCropDragState) return;
+        if (event && event.pointerId !== undefined && event.pointerId !== photoCropDragState.pointerId) {
+          return;
+        }
+        if (ui.canvasWrapper && typeof ui.canvasWrapper.releasePointerCapture === "function") {
+          try {
+            ui.canvasWrapper.releasePointerCapture(photoCropDragState.pointerId);
+          } catch (error) {
+            // Pointer may already be released.
+          }
+        }
+        photoCropDragState = null;
+        if (ui.canvasWrapper) ui.canvasWrapper.classList.remove("is-photo-dragging");
+        requestRender();
+        if (photoTouchGuard) {
+          window.setTimeout(() => {
+            photoTouchGuard = false;
+          }, 180);
+        }
+      }
+
       function onFreePhotoPointerDown(event) {
-        if (photoDragState || stampDragState || stampTouchGuard) return;
+        if (photoDragState || photoCropDragState || cropPinchState || stampDragState || stampTouchGuard) return;
         if (!isFreePhotoDragLayout() || !appState.photos.length) return;
         if (event.pointerType === "mouse" && event.button !== 0) return;
 
@@ -16953,6 +17415,34 @@
         appState.activePhotoId = photo.id;
         renderPhotoList();
         updateLayoutControls();
+
+        if (isPhotoCropEnabled(photo) && getFreePhotoHitZone(photo, point) === "crop") {
+          const crop = getPhotoCropConfig(photo);
+          const frame = getFreePhotoRect(photo);
+          const source = getPhotoCropSourceSize(photo);
+          const displayScale = getFreePhotoScale(photo);
+          photoCropDragState = {
+            pointerId: event.pointerId,
+            photoId: photo.id,
+            startX: point.x,
+            startY: point.y,
+            startOffsetX: crop.offsetX,
+            startOffsetY: crop.offsetY,
+            pixelToSourceX: source.width / Math.max(1, (frame ? frame.width : 1) * displayScale),
+            pixelToSourceY: source.height / Math.max(1, (frame ? frame.height : 1) * displayScale),
+            maxOffsetX: Math.max(0, (source.imageWidth - source.width) / 2),
+            maxOffsetY: Math.max(0, (source.imageHeight - source.height) / 2)
+          };
+          if (event.pointerType === "touch" || event.pointerType === "pen") photoTouchGuard = true;
+          if (ui.canvasWrapper) {
+            ui.canvasWrapper.classList.add("is-photo-dragging");
+            if (typeof ui.canvasWrapper.setPointerCapture === "function") {
+              try { ui.canvasWrapper.setPointerCapture(event.pointerId); } catch (error) { /* optional */ }
+            }
+          }
+          requestRender();
+          return;
+        }
 
         photoDragState = {
           pointerId: event.pointerId,
@@ -16978,6 +17468,30 @@
       }
 
       function onFreePhotoPointerMove(event) {
+        if (photoCropDragState && event.pointerId === photoCropDragState.pointerId) {
+          if (event.cancelable) event.preventDefault();
+          const point = getFreePhotoCanvasPoint(event.clientX, event.clientY);
+          if (!point) return;
+          const photo = appState.photos.find((item) => item.id === photoCropDragState.photoId);
+          if (!photo) {
+            endPhotoCropDrag();
+            return;
+          }
+          const crop = getPhotoCropConfig(photo);
+          crop.offsetX = clampNumber(
+            photoCropDragState.startOffsetX + (point.x - photoCropDragState.startX) * photoCropDragState.pixelToSourceX,
+            -photoCropDragState.maxOffsetX,
+            photoCropDragState.maxOffsetX
+          );
+          crop.offsetY = clampNumber(
+            photoCropDragState.startOffsetY + (point.y - photoCropDragState.startY) * photoCropDragState.pixelToSourceY,
+            -photoCropDragState.maxOffsetY,
+            photoCropDragState.maxOffsetY
+          );
+          requestRender();
+          return;
+        }
+
         if (!photoDragState || event.pointerId !== photoDragState.pointerId) return;
         if (event.cancelable) event.preventDefault();
 
@@ -16994,12 +17508,21 @@
       }
 
       function onFreePhotoPointerUp(event) {
+        if (photoCropDragState && event.pointerId === photoCropDragState.pointerId) {
+          if (event.cancelable) event.preventDefault();
+          endPhotoCropDrag(event);
+          return;
+        }
         if (!photoDragState || event.pointerId !== photoDragState.pointerId) return;
         if (event.cancelable) event.preventDefault();
         endPhotoDrag(event);
       }
 
       function onFreePhotoPointerCancel(event) {
+        if (photoCropDragState && event.pointerId === photoCropDragState.pointerId) {
+          endPhotoCropDrag(event);
+          return;
+        }
         if (!photoDragState || event.pointerId !== photoDragState.pointerId) return;
         endPhotoDrag(event);
       }
@@ -18345,6 +18868,30 @@
           ui.freePhotoReset.addEventListener("click", resetActiveFreePhoto);
         }
 
+        if (ui.photoCropEnabled) {
+          ui.photoCropEnabled.addEventListener("change", () => {
+            const photo = getExplicitActivePhoto();
+            if (!photo || appState.layout.type !== "free") return;
+            const crop = getPhotoCropConfig(photo);
+            crop.enabled = Boolean(ui.photoCropEnabled.checked);
+            if (crop.enabled) {
+              const source = getPhotoCropSourceSize(photo);
+              if (crop.width <= 0) crop.width = source.width;
+              if (crop.height <= 0) crop.height = source.height;
+              crop.offsetX = 0;
+              crop.offsetY = 0;
+              photo.scale = 1;
+            }
+            syncPhotoCropEditor();
+            syncFreePhotoEditor();
+            renderAll();
+          });
+        }
+
+        cropAspectButtons.forEach((button) => {
+          button.addEventListener("click", () => setPhotoCropAspect(button.dataset.cropAspect));
+        });
+
         const photoColorControls = [
           [ui.photoBrightness, ui.photoBrightnessValue, "brightness", "%", 0, 200],
           [ui.photoContrast, ui.photoContrastValue, "contrast", "%", 0, 200],
@@ -19133,6 +19680,10 @@
         getMusicPlayerLayout,
         getFreePhotoRect,
         getFreePhotoBaseRect,
+        getFreePhotoHitZone,
+        getFreePhotoMoveHandle,
+        getFreePhotoOuterBounds,
+        isPointOnFreePhotoMoveHandle,
         getFreeLayoutFrame,
         getFreeBorderReserve,
         getFreePhotoCanvasPoint,
@@ -19144,6 +19695,13 @@
         syncPhotoColorEditor,
         normalizePhotoAdjustments,
         getPhotoFilterString,
+        normalizePhotoCrop,
+        getPhotoCropConfig,
+        getPhotoCropSourceSize,
+        getPhotoCropSourceRect,
+        getPhotoCropFrameSize,
+        syncPhotoCropEditor,
+        setPhotoCropAspect,
         moveFreePhotoToEdge,
         resetActiveFreePhoto,
         getArgyleTileMetrics,
