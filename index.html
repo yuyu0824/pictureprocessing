@@ -7187,6 +7187,9 @@
       let assetPersistFailureShown = false;
       let stampDragState = null;
       let stampTouchGuard = false;
+      let activeGuidelines = [];
+      const GUIDELINE_SNAP_PX = 8;
+      const GUIDELINE_COLOR = "#ff4757";
       let photoDragState = null;
       let photoCropDragState = null;
       let cropPinchState = null;
@@ -17449,6 +17452,99 @@
         if (!layer) ui.canvasWrapper.classList.remove("is-stamp-dragging");
       }
 
+      function clearActiveGuidelines() {
+        if (!activeGuidelines.length) return;
+        activeGuidelines = [];
+        requestRender();
+      }
+
+      function getLayerGuideGeometry(layer) {
+        if (!ui.canvas || !layer) return null;
+        const width = ui.canvas.width || 0;
+        const height = ui.canvas.height || 0;
+        if (!width || !height) return null;
+        return layer.type === "text"
+          ? getFreeTextGeometry(layer, width, height)
+          : getStampGeometry(layer, width, height);
+      }
+
+      function snapLayerToCanvasGuides(layer, bounds) {
+        if (!layer || !bounds || !ui.canvas) return [];
+        const geometry = getLayerGuideGeometry(layer);
+        if (!geometry) return [];
+
+        const rect = ui.canvas.getBoundingClientRect
+          ? ui.canvas.getBoundingClientRect()
+          : { width: ui.canvas.width || 1, height: ui.canvas.height || 1 };
+        const cssWidth = Math.max(1, Number(rect.width) || 1);
+        const cssHeight = Math.max(1, Number(rect.height) || 1);
+        const thresholdX = GUIDELINE_SNAP_PX / cssWidth;
+        const thresholdY = GUIDELINE_SNAP_PX / cssHeight;
+        const halfX = Math.abs(geometry.drawWidth * Math.cos(geometry.angle) +
+          geometry.drawHeight * Math.sin(geometry.angle)) / 2 / Math.max(1, ui.canvas.width);
+        const halfY = Math.abs(geometry.drawWidth * Math.sin(geometry.angle) +
+          geometry.drawHeight * Math.cos(geometry.angle)) / 2 / Math.max(1, ui.canvas.height);
+        const guidelines = [];
+
+        const chooseAxis = (value, axis, center, lowEdge, highEdge, lowLimit, highLimit) => {
+          const candidates = [];
+          if (Number.isFinite(center) && center >= lowLimit && center <= highLimit) {
+            candidates.push({ target: center, guide: center, distance: Math.abs(value - center) });
+          }
+          if (Number.isFinite(lowEdge) && lowEdge >= lowLimit && lowEdge <= highLimit) {
+            candidates.push({ target: lowEdge, guide: 0, distance: Math.abs(value - lowEdge) });
+          }
+          if (Number.isFinite(highEdge) && highEdge >= lowLimit && highEdge <= highLimit) {
+            candidates.push({ target: highEdge, guide: 1, distance: Math.abs(value - highEdge) });
+          }
+          candidates.sort((a, b) => a.distance - b.distance);
+          const nearest = candidates[0];
+          return nearest && nearest.distance <= (axis === "v" ? thresholdX : thresholdY)
+            ? nearest
+            : null;
+        };
+
+        const snapX = chooseAxis(layer.x, "v", 0.5, halfX, 1 - halfX, bounds.minX, bounds.maxX);
+        if (snapX) {
+          layer.x = clampNumber(snapX.target, bounds.minX, bounds.maxX);
+          guidelines.push({ axis: "v", value: snapX.guide });
+        }
+        const snapY = chooseAxis(layer.y, "h", 0.5, halfY, 1 - halfY, bounds.minY, bounds.maxY);
+        if (snapY) {
+          layer.y = clampNumber(snapY.target, bounds.minY, bounds.maxY);
+          guidelines.push({ axis: "h", value: snapY.guide });
+        }
+        return guidelines;
+      }
+
+      function drawActiveGuidelines(ctx, width, height, rect) {
+        if (!activeGuidelines.length || exportBusy) return;
+        const cssWidth = Math.max(1, Number(rect && rect.width) || width);
+        const pixelScale = width / cssWidth;
+        const contextScale = Math.max(1, getContextShadowScale(ctx).x);
+        const unit = pixelScale / contextScale;
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+        ctx.strokeStyle = GUIDELINE_COLOR;
+        ctx.lineWidth = Math.max(1, unit);
+        ctx.setLineDash([5 * unit, 5 * unit]);
+        activeGuidelines.forEach((guide) => {
+          ctx.beginPath();
+          if (guide.axis === "v") {
+            const x = guide.value * width;
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, height);
+          } else {
+            const y = guide.value * height;
+            ctx.moveTo(0, y);
+            ctx.lineTo(width, y);
+          }
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
       function endStampDrag() {
         if (!stampDragState) return;
         const pointerId = stampDragState.pointerId;
@@ -17462,6 +17558,7 @@
           }
         }
         stampDragState = null;
+        activeGuidelines = [];
         if (ui.canvasWrapper) ui.canvasWrapper.classList.remove("is-stamp-dragging");
         updateStampInteractionState();
         requestRender();
@@ -17484,6 +17581,7 @@
 
         event.preventDefault();
         event.stopPropagation();
+        activeGuidelines = [];
 
         if (selectedWatermarkId !== layer.id) {
           selectedWatermarkId = layer.id;
@@ -17536,6 +17634,7 @@
           bounds.minY,
           bounds.maxY
         );
+        activeGuidelines = snapLayerToCanvasGuides(layer, bounds);
 
         // 拖拽必须实时重绘，并通过 requestRender 合并到下一帧。
         requestRender();
@@ -18335,6 +18434,7 @@
         if (!exportBusy) {
           drawStampSelectionBox(ctx, width, height);
           drawFreePhotoSelectionBox(ctx, width, height);
+          drawActiveGuidelines(ctx, width, height, ui.canvas ? ui.canvas.getBoundingClientRect() : null);
         }
       }
 
@@ -20083,6 +20183,8 @@
           // is released outside the canvas wrapper.
           window.addEventListener("pointerup", onFreePhotoPointerUp);
           window.addEventListener("pointercancel", onFreePhotoPointerCancel);
+          window.addEventListener("pointerup", onStampPointerUp);
+          window.addEventListener("pointercancel", onStampPointerCancel);
 
           // Desktop-only mouse gestures. Touch still flows through the
           // touchstart/touchmove pinch + pan handlers below.
@@ -20266,6 +20368,10 @@
         applyStampToSelectedLayer,
         drawStampWatermarkLayer,
         drawStampSelectionBox,
+        drawActiveGuidelines,
+        clearActiveGuidelines,
+        snapLayerToCanvasGuides,
+        getActiveGuidelines: () => activeGuidelines.map((guide) => ({ ...guide })),
         getStampGeometry,
         getStampDragBounds,
         getSelectedFreeStampLayer,
