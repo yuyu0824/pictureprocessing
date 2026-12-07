@@ -2220,6 +2220,63 @@
       display: none;
     }
 
+    .free-photo-editor[hidden] {
+      display: none;
+    }
+
+    .photo-color-hint {
+      margin: 8px 2px 2px;
+      color: #8a93a3;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .free-photo-name {
+      margin-left: auto;
+      max-width: 58%;
+      overflow: hidden;
+      color: #8a94a3;
+      font-size: 9px;
+      font-weight: 600;
+      text-align: right;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .free-photo-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .free-photo-actions button {
+      min-height: 32px;
+      padding: 6px 8px;
+      border: 1px solid #e3e8ef;
+      border-radius: 9px;
+      background: #f7f9fc;
+      color: #435062;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+
+    .free-photo-actions button:hover {
+      border-color: #bfd3ee;
+      background: #eef5ff;
+      color: #2563eb;
+    }
+
+    .free-photo-actions button:active {
+      transform: translateY(1px);
+    }
+
+    #freePhotoReset {
+      grid-column: 1 / -1;
+    }
+
     .settings-card {
       display: flex;
       flex-direction: column;
@@ -4788,6 +4845,56 @@
 
               <p class="layout-drag-hint" id="freeDragHint" hidden>点击画布上的图片可自由拖动位置</p>
 
+              <div class="settings-card free-photo-editor" id="freePhotoEditor" hidden>
+                <p class="settings-section-title">
+                  单图调整
+                  <span class="free-photo-name" id="freePhotoEditorName"></span>
+                </p>
+                <label class="setting-row">
+                  <span>图片缩放</span>
+                  <input id="freePhotoScale" type="range" min="0.1" max="3" step="0.01" value="1" aria-label="单图缩放" />
+                  <output id="freePhotoScaleValue">100%</output>
+                </label>
+                <label class="setting-row">
+                  <span>图片旋转</span>
+                  <input id="freePhotoRotate" type="range" min="-180" max="180" step="1" value="0" aria-label="单图旋转" />
+                  <output id="freePhotoRotateValue">0°</output>
+                </label>
+                <div class="free-photo-actions">
+                  <button id="freePhotoLayerTop" type="button">置于顶层</button>
+                  <button id="freePhotoLayerBottom" type="button">置于底层</button>
+                  <button id="freePhotoReset" type="button">重置单图</button>
+                </div>
+              </div>
+
+              <div class="settings-card" id="photoColorEditor" hidden>
+                <p class="settings-section-title">
+                  单图调色
+                  <span class="free-photo-name" id="photoColorName"></span>
+                </p>
+                <label class="setting-row">
+                  <span>亮度</span>
+                  <input id="photoBrightness" type="range" min="0" max="200" step="1" value="100" aria-label="单图亮度" />
+                  <output id="photoBrightnessValue">100%</output>
+                </label>
+                <label class="setting-row">
+                  <span>对比度</span>
+                  <input id="photoContrast" type="range" min="0" max="200" step="1" value="100" aria-label="单图对比度" />
+                  <output id="photoContrastValue">100%</output>
+                </label>
+                <label class="setting-row">
+                  <span>饱和度</span>
+                  <input id="photoSaturate" type="range" min="0" max="200" step="1" value="100" aria-label="单图饱和度" />
+                  <output id="photoSaturateValue">100%</output>
+                </label>
+                <label class="setting-row">
+                  <span>柔化</span>
+                  <input id="photoBlur" type="range" min="0" max="20" step="1" value="0" aria-label="单图柔化模糊" />
+                  <output id="photoBlurValue">0px</output>
+                </label>
+                <p class="photo-color-hint">提高对比度与饱和度可获得轻微“伪锐化”效果。</p>
+              </div>
+
               <div class="settings-card" id="subtitleSettings" hidden>
                 <label class="setting-row">
                   <span>底部截取比例</span>
@@ -6369,6 +6476,25 @@
         subtitleRatio: $("subtitleRatio"),
         subtitleRatioValue: $("subtitleRatioValue"),
         freeDragHint: $("freeDragHint"),
+        freePhotoEditor: $("freePhotoEditor"),
+        freePhotoEditorName: $("freePhotoEditorName"),
+        freePhotoScale: $("freePhotoScale"),
+        freePhotoScaleValue: $("freePhotoScaleValue"),
+        freePhotoRotate: $("freePhotoRotate"),
+        freePhotoRotateValue: $("freePhotoRotateValue"),
+        freePhotoLayerTop: $("freePhotoLayerTop"),
+        freePhotoLayerBottom: $("freePhotoLayerBottom"),
+        freePhotoReset: $("freePhotoReset"),
+        photoColorEditor: $("photoColorEditor"),
+        photoColorName: $("photoColorName"),
+        photoBrightness: $("photoBrightness"),
+        photoBrightnessValue: $("photoBrightnessValue"),
+        photoContrast: $("photoContrast"),
+        photoContrastValue: $("photoContrastValue"),
+        photoSaturate: $("photoSaturate"),
+        photoSaturateValue: $("photoSaturateValue"),
+        photoBlur: $("photoBlur"),
+        photoBlurValue: $("photoBlurValue"),
         bottomPadding: $("bottomPaddingRange"),
         bottomPaddingValue: $("bottomPaddingValue"),
         borderSettings: $("borderSettings"),
@@ -6738,6 +6864,68 @@
         });
       }
 
+      function syncFreePhotoEditor() {
+        if (!ui.freePhotoEditor) return;
+        const photo = getActivePhoto();
+        const visible = appState.layout.type === "free" && Boolean(photo);
+        ui.freePhotoEditor.hidden = !visible;
+        if (!visible) return;
+
+        const scale = getFreePhotoScale(photo);
+        const rotate = Math.round(getFreePhotoRotate(photo));
+        if (ui.freePhotoEditorName) ui.freePhotoEditorName.textContent = photo.name || "";
+        if (ui.freePhotoScale) ui.freePhotoScale.value = String(scale);
+        if (ui.freePhotoScaleValue) ui.freePhotoScaleValue.textContent = `${Math.round(scale * 100)}%`;
+        if (ui.freePhotoRotate) ui.freePhotoRotate.value = String(rotate);
+        if (ui.freePhotoRotateValue) ui.freePhotoRotateValue.textContent = `${rotate}°`;
+      }
+
+      function syncPhotoColorEditor() {
+        if (!ui.photoColorEditor) return;
+        const photo = getActivePhoto();
+        const visible = Boolean(photo) && (appState.layout.type === "free" || isSinglePhotoMode());
+        ui.photoColorEditor.hidden = !visible;
+        if (!visible) return;
+
+        const adjustments = normalizePhotoAdjustments(photo);
+        if (ui.photoColorName) ui.photoColorName.textContent = photo.name || "";
+        if (ui.photoBrightness) ui.photoBrightness.value = String(Math.round(adjustments.brightness));
+        if (ui.photoBrightnessValue) ui.photoBrightnessValue.textContent = `${Math.round(adjustments.brightness)}%`;
+        if (ui.photoContrast) ui.photoContrast.value = String(Math.round(adjustments.contrast));
+        if (ui.photoContrastValue) ui.photoContrastValue.textContent = `${Math.round(adjustments.contrast)}%`;
+        if (ui.photoSaturate) ui.photoSaturate.value = String(Math.round(adjustments.saturate));
+        if (ui.photoSaturateValue) ui.photoSaturateValue.textContent = `${Math.round(adjustments.saturate)}%`;
+        if (ui.photoBlur) ui.photoBlur.value = String(adjustments.blur);
+        if (ui.photoBlurValue) ui.photoBlurValue.textContent = `${Math.round(adjustments.blur)}px`;
+      }
+
+      function moveFreePhotoToEdge(edge) {
+        const photo = getActivePhoto();
+        if (!photo) return;
+        const index = appState.photos.findIndex((item) => item.id === photo.id);
+        if (index < 0) return;
+        appState.photos.splice(index, 1);
+        if (edge === "top") appState.photos.push(photo);
+        else appState.photos.unshift(photo);
+        appState.activePhotoId = photo.id;
+        syncFreePhotoEditor();
+        renderPhotoList();
+        renderAll();
+        showToast(edge === "top" ? "已置于顶层" : "已置于底层");
+      }
+
+      function resetActiveFreePhoto() {
+        const photo = getActivePhoto();
+        if (!photo) return;
+        photo.offsetX = 0;
+        photo.offsetY = 0;
+        photo.scale = 1;
+        photo.rotate = 0;
+        syncFreePhotoEditor();
+        renderAll();
+        showToast("已重置当前图片的位置、缩放和旋转");
+      }
+
       function updateLayoutControls() {
         const layout = appState.layout;
 
@@ -6759,6 +6947,8 @@
         if (ui.subtitleRatio) ui.subtitleRatio.value = String(Math.round(subtitleRatio * 100));
         if (ui.subtitleRatioValue) ui.subtitleRatioValue.textContent = `${Math.round(subtitleRatio * 100)}%`;
         if (ui.freeDragHint) ui.freeDragHint.hidden = layout.type !== "free";
+        syncFreePhotoEditor();
+        syncPhotoColorEditor();
         if (ui.singlePreviewHint) ui.singlePreviewHint.hidden = layout.type !== "single" || !appState.photos.length;
 
         const bottomPadding = Math.round(clampNumber(Number(layout.bottomPadding) || 0, 0, 500));
@@ -11157,7 +11347,15 @@
               height: image.naturalHeight,
               rotation: 0,
               offsetX: 0,
-              offsetY: 0
+              offsetY: 0,
+              scale: 1,
+              rotate: 0,
+              adjustments: {
+                brightness: 100,
+                contrast: 100,
+                saturate: 100,
+                blur: 0
+              }
             });
           };
 
@@ -11489,6 +11687,8 @@
         if (!ui.photoList) return;
 
         ensureActivePhoto();
+        syncFreePhotoEditor();
+        syncPhotoColorEditor();
         if (ui.singlePreviewHint) {
           ui.singlePreviewHint.hidden = appState.layout.type !== "single" || !appState.photos.length;
         }
@@ -13305,7 +13505,7 @@
         ctx.restore();
       }
 
-      function drawMusicPlayerUi(ctx, left, top, outerWidth, outerHeight, metrics, radius, image) {
+      function drawMusicPlayerUi(ctx, left, top, outerWidth, outerHeight, metrics, radius, image, photo) {
         const layout = getMusicPlayerLayout(outerWidth, outerHeight);
         const { cover, content } = layout;
         const coverX = left + cover.x;
@@ -13344,7 +13544,9 @@
         roundedRectPath(ctx, coverX, coverY, cover.size, cover.size, cover.radius);
         ctx.clip();
         if (image) {
-          drawImageCover(ctx, image, coverX, coverY, cover.size, cover.size);
+          applyPhotoFilter(ctx, photo || { image }, () => {
+            drawImageCover(ctx, image, coverX, coverY, cover.size, cover.size);
+          });
         } else {
           const fallback = ctx.createLinearGradient
             ? ctx.createLinearGradient(coverX, coverY, coverX + cover.size, coverY + cover.size)
@@ -14298,7 +14500,7 @@
         ctx.restore();
       }
 
-      function drawFeatheredImage(ctx, image, x, y, width, height, pathFn, blurAmount, cover) {
+      function drawFeatheredImage(ctx, image, x, y, width, height, pathFn, blurAmount, cover, imageFilter) {
         if (!image || width <= 0 || height <= 0 || typeof pathFn !== "function") return false;
         const scale = getContextShadowScale(ctx);
         let qualityX = Math.max(0.25, Math.min(4, Math.abs(scale.x) || 1));
@@ -14325,11 +14527,13 @@
 
         try {
           if (offCtx.setTransform) offCtx.setTransform(qualityX, 0, 0, qualityY, 0, 0);
+          if (imageFilter && imageFilter !== "none") offCtx.filter = imageFilter;
           if (cover) {
             drawImageCover(offCtx, image, 0, 0, width, height);
           } else {
             offCtx.drawImage(image, 0, 0, width, height);
           }
+          offCtx.filter = "none";
 
           // 用内框路径作为羽化蒙版：中心实白，边缘经 blur 渐隐。
           offCtx.globalCompositeOperation = "destination-in";
@@ -14612,6 +14816,52 @@
         }
       }
 
+      function normalizePhotoAdjustments(photo) {
+        const source = (photo && photo.adjustments) || {};
+        return {
+          brightness: clampNumber(Number(source.brightness ?? 100), 0, 200),
+          contrast: clampNumber(Number(source.contrast ?? 100), 0, 200),
+          saturate: clampNumber(Number(source.saturate ?? 100), 0, 200),
+          blur: clampNumber(Number(source.blur ?? 0), 0, 20)
+        };
+      }
+
+      function getPhotoFilterString(photo) {
+        const adjustments = normalizePhotoAdjustments(photo);
+        if (
+          adjustments.brightness === 100 &&
+          adjustments.contrast === 100 &&
+          adjustments.saturate === 100 &&
+          adjustments.blur === 0
+        ) {
+          return "none";
+        }
+        return [
+          `brightness(${adjustments.brightness}%)`,
+          `contrast(${adjustments.contrast}%)`,
+          `saturate(${adjustments.saturate}%)`,
+          `blur(${adjustments.blur}px)`
+        ].join(" ");
+      }
+
+      function applyPhotoFilter(ctx, photo, draw) {
+        const filter = getPhotoFilterString(photo);
+        if (filter === "none") {
+          draw();
+          return;
+        }
+        ctx.save();
+        ctx.filter = filter;
+        try {
+          draw();
+        } finally {
+          // Never let an image filter leak into borders, stickers, or later photos.
+          ctx.filter = "none";
+          ctx.restore();
+          ctx.filter = "none";
+        }
+      }
+
       function drawPhoto(ctx, photo, x, y, width, height, radius, cover) {
         if (!photo || !photo.image || width <= 0 || height <= 0) return;
 
@@ -14631,11 +14881,13 @@
           (metrics.innerFeather && metrics.innerFeather.enabled)
         );
         if (!rotation && !framed && !metrics.shadowEnabled && !hasInnerEffects) {
-          if (cover) {
-            drawCoverInRect(ctx, photo.image, x, y, width, height, radius);
-          } else {
-            drawRoundedImage(ctx, photo.image, x, y, width, height, radius);
-          }
+          applyPhotoFilter(ctx, photo, () => {
+            if (cover) {
+              drawCoverInRect(ctx, photo.image, x, y, width, height, radius);
+            } else {
+              drawRoundedImage(ctx, photo.image, x, y, width, height, radius);
+            }
+          });
           return;
         }
 
@@ -14750,7 +15002,9 @@
           ctx.save();
           roundedRectPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, innerRadius);
           ctx.clip();
-          drawImageCover(ctx, photo.image, innerLeft, innerTop, innerWidth, innerHeight);
+          applyPhotoFilter(ctx, photo, () => {
+            drawImageCover(ctx, photo.image, innerLeft, innerTop, innerWidth, innerHeight);
+          });
           ctx.restore();
         } else if (fitted.type !== "music-player") {
           let feathered = false;
@@ -14767,7 +15021,8 @@
                 addBorderInnerPath(target, px, py, pw, ph, fitted, innerRadius);
               },
               fitted.innerFeather.blurAmount,
-              cover
+              cover,
+              getPhotoFilterString(photo)
             );
           }
           if (!feathered) {
@@ -14775,11 +15030,13 @@
             ctx.beginPath();
             addBorderInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, fitted, innerRadius);
             ctx.clip();
-            if (cover) {
-              drawImageCover(ctx, photo.image, innerLeft, innerTop, innerWidth, innerHeight);
-            } else {
-              ctx.drawImage(photo.image, innerLeft, innerTop, innerWidth, innerHeight);
-            }
+            applyPhotoFilter(ctx, photo, () => {
+              if (cover) {
+                drawImageCover(ctx, photo.image, innerLeft, innerTop, innerWidth, innerHeight);
+              } else {
+                ctx.drawImage(photo.image, innerLeft, innerTop, innerWidth, innerHeight);
+              }
+            });
             ctx.restore();
           }
         }
@@ -14796,7 +15053,8 @@
             localOuterHeight,
             fitted,
             frameRadius,
-            photo.image
+            photo.image,
+            photo
           );
         }
         ctx.restore();
@@ -14813,17 +15071,19 @@
         if (!rotation) {
           const sourceWidth = photo.image.width;
           const sourceHeight = photo.image.height;
-          ctx.drawImage(
-            photo.image,
-            0,
-            sourceHeight * (1 - ratio),
-            sourceWidth,
-            sourceHeight * ratio,
-            x,
-            y,
-            width,
-            height
-          );
+          applyPhotoFilter(ctx, photo, () => {
+            ctx.drawImage(
+              photo.image,
+              0,
+              sourceHeight * (1 - ratio),
+              sourceWidth,
+              sourceHeight * ratio,
+              x,
+              y,
+              width,
+              height
+            );
+          });
           ctx.restore();
           return;
         }
@@ -15372,46 +15632,78 @@
         });
       }
 
+      function getFreePhotoScale(photo) {
+        return clampNumber(Number(photo && photo.scale) || 1, 0.1, 3);
+      }
+
+      function getFreePhotoRotate(photo) {
+        return clampNumber(Number(photo && photo.rotate) || 0, -180, 180);
+      }
+
+      function getFreePhotoBaseRect(photo, width, height) {
+        if (!photo || !width || !height) return null;
+        const layoutPhoto = appState.photos[0] || photo;
+        const content = getPhotoContentLayoutMetrics(layoutPhoto, width, getSingleFreeLayoutPadding());
+        const offsetX = Number.isFinite(Number(photo.offsetX)) ? Number(photo.offsetX) : 0;
+        const offsetY = Number.isFinite(Number(photo.offsetY)) ? Number(photo.offsetY) : 0;
+        const scale = getFreePhotoScale(photo);
+        const rotate = getFreePhotoRotate(photo);
+        return {
+          x: content.padding + offsetX,
+          y: content.padding + offsetY,
+          width: content.contentWidth,
+          height: content.contentHeight,
+          radius: Math.min(appState.layout.radius, Math.min(content.contentWidth, content.contentHeight) / 2),
+          centerX: content.padding + offsetX + content.contentWidth / 2,
+          centerY: content.padding + offsetY + content.contentHeight / 2,
+          scale,
+          rotate,
+          rotation: (rotate * Math.PI) / 180
+        };
+      }
+
       function renderFree(ctx, width, height) {
         const photos = appState.photos;
         if (!photos.length) return;
 
-        const content = getPhotoContentLayoutMetrics(
-          photos[0],
-          width,
-          getSingleFreeLayoutPadding()
-        );
-        const radius = Math.min(
-          appState.layout.radius,
-          Math.min(content.contentWidth, content.contentHeight) / 2
-        );
         photos.forEach((photo) => {
-          const offsetX = Number.isFinite(Number(photo.offsetX)) ? Number(photo.offsetX) : 0;
-          const offsetY = Number.isFinite(Number(photo.offsetY)) ? Number(photo.offsetY) : 0;
+          const rect = getFreePhotoBaseRect(photo, width, height);
+          if (!rect) return;
+          ctx.save();
+          ctx.translate(rect.centerX, rect.centerY);
+          ctx.rotate(rect.rotation);
+          ctx.scale(rect.scale, rect.scale);
           drawPhoto(
             ctx,
             photo,
-            content.padding + offsetX,
-            content.padding + offsetY,
-            content.contentWidth,
-            content.contentHeight,
-            radius,
+            -rect.width / 2,
+            -rect.height / 2,
+            rect.width,
+            rect.height,
+            rect.radius,
             true
           );
+          ctx.restore();
         });
 
         const topPhoto = photos[photos.length - 1];
         const topIndex = photos.length - 1;
-        const topOffsetX = Number.isFinite(Number(topPhoto.offsetX)) ? Number(topPhoto.offsetX) : 0;
-        const topOffsetY = Number.isFinite(Number(topPhoto.offsetY)) ? Number(topPhoto.offsetY) : 0;
-        watermarkPhotoRects.push({
-          photo: topPhoto,
-          index: topIndex,
-          x: content.padding + topOffsetX,
-          y: content.padding + topOffsetY,
-          width: content.contentWidth,
-          height: content.contentHeight
-        });
+        const topRect = getFreePhotoBaseRect(topPhoto, width, height);
+        if (topRect) {
+          watermarkPhotoRects.push({
+            photo: topPhoto,
+            index: topIndex,
+            x: topRect.x,
+            y: topRect.y,
+            width: topRect.width,
+            height: topRect.height,
+            centerX: topRect.centerX,
+            centerY: topRect.centerY,
+            scale: topRect.scale,
+            rotation: topRect.rotation,
+            freeTransform: true
+          });
+        }
       }
 
       function renderMulti(ctx, width, height) {
@@ -16302,17 +16594,7 @@
         if (designWidth <= 0 || designHeight <= 0) return null;
         // renderFree bases every card on the first photo's aspect/frame metrics,
         // so hit-testing must use the same content rect for all photos.
-        const layoutPhoto = appState.photos[0] || photo;
-        const content = getPhotoContentLayoutMetrics(layoutPhoto, designWidth, getSingleFreeLayoutPadding());
-        const offsetX = Number.isFinite(Number(photo.offsetX)) ? Number(photo.offsetX) : 0;
-        const offsetY = Number.isFinite(Number(photo.offsetY)) ? Number(photo.offsetY) : 0;
-        return {
-          x: content.padding + offsetX,
-          y: content.padding + offsetY,
-          width: content.contentWidth,
-          height: content.contentHeight,
-          radius: Math.min(appState.layout.radius, Math.min(content.contentWidth, content.contentHeight) / 2)
-        };
+        return getFreePhotoBaseRect(photo, designWidth, designHeight);
       }
 
       function getFreePhotoCanvasPoint(clientX, clientY) {
@@ -16328,20 +16610,23 @@
         };
       }
 
+      function isPointInsideFreePhoto(photo, point) {
+        const rect = getFreePhotoRect(photo);
+        if (!rect || !point) return false;
+        const dx = point.x - rect.centerX;
+        const dy = point.y - rect.centerY;
+        const cos = Math.cos(rect.rotation);
+        const sin = Math.sin(rect.rotation);
+        const localX = (dx * cos + dy * sin) / rect.scale;
+        const localY = (-dx * sin + dy * cos) / rect.scale;
+        return Math.abs(localX) <= rect.width / 2 && Math.abs(localY) <= rect.height / 2;
+      }
+
       function findFreePhotoAtPoint(point) {
         if (!point) return null;
         for (let index = appState.photos.length - 1; index >= 0; index -= 1) {
           const photo = appState.photos[index];
-          const rect = getFreePhotoRect(photo);
-          if (!rect) continue;
-          if (
-            point.x >= rect.x &&
-            point.x <= rect.x + rect.width &&
-            point.y >= rect.y &&
-            point.y <= rect.y + rect.height
-          ) {
-            return photo;
-          }
+          if (isPointInsideFreePhoto(photo, point)) return photo;
         }
         return null;
       }
@@ -16351,19 +16636,40 @@
         const photo = getActivePhoto();
         const rect = getFreePhotoRect(photo);
         if (!rect) return;
-        const inset = 4;
-        const x = rect.x - inset;
-        const y = rect.y - inset;
-        const w = rect.width + inset * 2;
-        const h = rect.height + inset * 2;
+        const invScale = 1 / rect.scale;
+        const inset = 4 * invScale;
+        const handleRadius = 6 * invScale;
         ctx.save();
+        ctx.translate(rect.centerX, rect.centerY);
+        ctx.rotate(rect.rotation);
+        ctx.scale(rect.scale, rect.scale);
         ctx.strokeStyle = "#3b82f6";
-        ctx.lineWidth = 2;
-        if (ctx.setLineDash) ctx.setLineDash([8, 6]);
-        ctx.strokeRect(x, y, w, h);
+        ctx.lineWidth = 2 * invScale;
+        if (ctx.setLineDash) ctx.setLineDash([8 * invScale, 6 * invScale]);
+        ctx.strokeRect(
+          -rect.width / 2 - inset,
+          -rect.height / 2 - inset,
+          rect.width + inset * 2,
+          rect.height + inset * 2
+        );
         if (ctx.setLineDash) ctx.setLineDash([]);
+        // Corner handle hints that this selected image can be transformed.
+        ctx.beginPath();
+        ctx.arc(
+          rect.width / 2 + inset,
+          -rect.height / 2 - inset,
+          handleRadius,
+          0,
+          Math.PI * 2
+        );
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 2 * invScale;
+        ctx.strokeStyle = "#3b82f6";
+        ctx.stroke();
         ctx.restore();
       }
+
 
       function endPhotoDrag(event) {
         if (!photoDragState) return;
@@ -16732,7 +17038,28 @@
       function drawBorders(ctx, width, height) {
         const metrics = getPhotoBorderMetrics();
         if (!metrics.enabled || (metrics.thickness <= 0 && metrics.top <= 0 && metrics.bottom <= 0)) return;
-        watermarkPhotoRects.forEach((rect) => drawBorderOverlayRect(ctx, rect, metrics));
+        watermarkPhotoRects.forEach((rect) => {
+          if (rect.freeTransform) {
+            ctx.save();
+            ctx.translate(rect.centerX, rect.centerY);
+            ctx.rotate(rect.rotation + ((rect.photo.rotation || 0) * Math.PI) / 180);
+            ctx.scale(rect.scale, rect.scale);
+            drawBorderOverlayRect(
+              ctx,
+              {
+                ...rect,
+                x: -rect.width / 2,
+                y: -rect.height / 2,
+                freeTransform: false,
+                photo: { ...rect.photo, rotation: 0 }
+              },
+              metrics
+            );
+            ctx.restore();
+            return;
+          }
+          drawBorderOverlayRect(ctx, rect, metrics);
+        });
       }
 
       function drawStamps(ctx, width, height) {
@@ -17731,6 +18058,57 @@
           });
         }
 
+        if (ui.freePhotoScale) {
+          ui.freePhotoScale.addEventListener("input", () => {
+            const photo = getActivePhoto();
+            if (!photo) return;
+            photo.scale = clampNumber(Number(ui.freePhotoScale.value) || 1, 0.1, 3);
+            if (ui.freePhotoScaleValue) ui.freePhotoScaleValue.textContent = `${Math.round(photo.scale * 100)}%`;
+            requestRender();
+          });
+        }
+
+        if (ui.freePhotoRotate) {
+          ui.freePhotoRotate.addEventListener("input", () => {
+            const photo = getActivePhoto();
+            if (!photo) return;
+            photo.rotate = clampNumber(Number(ui.freePhotoRotate.value) || 0, -180, 180);
+            if (ui.freePhotoRotateValue) ui.freePhotoRotateValue.textContent = `${Math.round(photo.rotate)}°`;
+            requestRender();
+          });
+        }
+
+        if (ui.freePhotoLayerTop) {
+          ui.freePhotoLayerTop.addEventListener("click", () => moveFreePhotoToEdge("top"));
+        }
+
+        if (ui.freePhotoLayerBottom) {
+          ui.freePhotoLayerBottom.addEventListener("click", () => moveFreePhotoToEdge("bottom"));
+        }
+
+        if (ui.freePhotoReset) {
+          ui.freePhotoReset.addEventListener("click", resetActiveFreePhoto);
+        }
+
+        const photoColorControls = [
+          [ui.photoBrightness, ui.photoBrightnessValue, "brightness", "%", 0, 200],
+          [ui.photoContrast, ui.photoContrastValue, "contrast", "%", 0, 200],
+          [ui.photoSaturate, ui.photoSaturateValue, "saturate", "%", 0, 200],
+          [ui.photoBlur, ui.photoBlurValue, "blur", "px", 0, 20]
+        ];
+        photoColorControls.forEach(([input, output, key, unit, min, max]) => {
+          if (!input) return;
+          input.addEventListener("input", () => {
+            const photo = getActivePhoto();
+            if (!photo) return;
+            const adjustments = normalizePhotoAdjustments(photo);
+            adjustments[key] = clampNumber(Number(input.value), min, max);
+            photo.adjustments = adjustments;
+            if (output) output.textContent = `${Math.round(adjustments[key])}${unit}`;
+            requestRender();
+          });
+        });
+
         if (ui.subtitleRatio) {
           ui.subtitleRatio.addEventListener("input", () => {
             const percent = clampNumber(Number(ui.subtitleRatio.value), 0, 50);
@@ -18490,8 +18868,18 @@
         getPhotoFrameMetrics,
         getMusicPlayerLayout,
         getFreePhotoRect,
+        getFreePhotoBaseRect,
         getFreePhotoCanvasPoint,
+        getFreePhotoScale,
+        getFreePhotoRotate,
+        isPointInsideFreePhoto,
         drawFreePhotoSelectionBox,
+        syncFreePhotoEditor,
+        syncPhotoColorEditor,
+        normalizePhotoAdjustments,
+        getPhotoFilterString,
+        moveFreePhotoToEdge,
+        resetActiveFreePhoto,
         getArgyleTileMetrics,
         getGridStarPatternMetrics,
         getScatterGridPatternMetrics,
