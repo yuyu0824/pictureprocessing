@@ -2313,6 +2313,58 @@
       line-height: 1.55;
     }
 
+    .free-style-hint {
+      margin: 8px 0 2px;
+      padding: 8px 10px;
+      border: 1px dashed #f3b27a;
+      border-radius: 9px;
+      background: #fff8ef;
+      color: #a16207;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .free-style-toolbar[hidden] {
+      display: none;
+    }
+
+    .free-style-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 8px 0 2px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: #f4f7fc;
+      color: #64748b;
+      font-size: 11px;
+    }
+
+    .free-style-toolbar > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .free-style-apply {
+      flex: none;
+      padding: 5px 9px;
+      border: 1px solid #bfd4f7;
+      border-radius: 7px;
+      background: #eef5ff;
+      color: #2563eb;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .free-style-apply:active {
+      transform: scale(0.97);
+      background: #dbeafe;
+    }
+
     .setting-row {
       display: grid;
       grid-template-columns: 49px 1fr 46px;
@@ -2526,28 +2578,53 @@
       margin-bottom: 8px;
     }
 
-    .color-row {
+    .color-setting-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 34px;
+      margin-bottom: 8px;
     }
 
-    .color-row input[type="color"] {
-      width: 36px;
-      height: 30px;
-      padding: 2px;
+    .color-setting-row > span,
+    .color-setting-row > label {
+      flex: 1;
+      min-width: 0;
+      color: #4b5563;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .color-setting-value {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-left: auto;
+      flex: none;
+    }
+
+    .color-setting-row input[type="color"] {
+      width: 30px;
+      height: 24px;
+      padding: 1px;
       flex: none;
       border: 1px solid #e1e6ec;
-      border-radius: 8px;
+      border-radius: 7px;
       background: #fff;
       cursor: pointer;
     }
 
-    .color-row code {
-      flex: 1;
+    .color-setting-row code {
+      min-width: 58px;
       color: #8d97a4;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 9px;
+      font-size: 12px;
+      line-height: 1.2;
+      text-align: right;
     }
 
     .bg-upload-card {
@@ -4926,8 +5003,13 @@
                 </label>
               </div>
 
-              <div class="settings-card">
+              <div class="settings-card" id="borderStyleCard">
                 <p class="settings-section-title">边框样式</p>
+                <p class="free-style-hint" id="freeStyleHint" hidden>请先在画布中点选一张图片，再调整它的边框与阴影。</p>
+                <div class="free-style-toolbar" id="freeStyleToolbar" hidden>
+                  <span id="freeStyleTargetLabel">当前图片</span>
+                  <button class="free-style-apply" id="applyBorderToAll" type="button">应用到全部</button>
+                </div>
                 <div class="border-category-tabs" role="tablist" aria-label="边框分类">
                   <button class="border-category-tab is-active" type="button" data-border-category="all" role="tab" aria-selected="true">全部</button>
                   <button class="border-category-tab" type="button" data-border-category="classic" role="tab" aria-selected="false">经典相框</button>
@@ -4951,10 +5033,10 @@
                   <button class="border-style-option" type="button" data-border-type="music-player" aria-pressed="false">音乐播放器</button>
                 </div>
                 <div id="borderSettings" hidden>
-                  <div class="color-row" id="borderColorRow">
+                  <div class="color-setting-row" id="borderColorRow">
                     <span>边框颜色</span>
-                    <input id="borderColor" type="color" value="#ffffff" aria-label="边框颜色" />
-                    <code id="borderColorValue">#ffffff</code>
+                    <div class="color-setting-value"><input id="borderColor" type="color" value="#ffffff" aria-label="边框颜色" />
+                    <code id="borderColorValue">#ffffff</code></div>
                   </div>
                   <div class="texture-select-row" id="borderPatternRow">
                     <span>边框底纹</span>
@@ -4972,10 +5054,10 @@
                       <option value="scatterSnow">散落雪花</option>
                     </select>
                   </div>
-                  <div class="color-row" id="borderPatternColorRow" hidden>
+                  <div class="color-setting-row" id="borderPatternColorRow" hidden>
                     <span>底纹颜色</span>
-                    <input id="borderPatternColor" type="color" value="#d9c7b5" aria-label="边框底纹颜色" />
-                    <code id="borderPatternColorValue">#d9c7b5</code>
+                    <div class="color-setting-value"><input id="borderPatternColor" type="color" value="#d9c7b5" aria-label="边框底纹颜色" />
+                    <code id="borderPatternColorValue">#d9c7b5</code></div>
                   </div>
                   <label class="setting-row" id="borderPatternSizeRow" hidden>
                     <span>底纹大小</span>
@@ -5012,10 +5094,10 @@
                     <input id="borderSideThickness" type="range" min="10" max="100" step="1" value="30" aria-label="左右外壳宽度" />
                     <output id="borderSideThicknessValue">30px</output>
                   </label>
-                  <div class="color-row" id="musicMaskColorRow" hidden>
+                  <div class="color-setting-row" id="musicMaskColorRow" hidden>
                     <span>遮罩颜色</span>
-                    <input id="musicMaskColor" type="color" value="#000000" aria-label="音乐卡片遮罩颜色" />
-                    <code id="musicMaskColorValue">#000000</code>
+                    <div class="color-setting-value"><input id="musicMaskColor" type="color" value="#000000" aria-label="音乐卡片遮罩颜色" />
+                    <code id="musicMaskColorValue">#000000</code></div>
                   </div>
                   <label class="setting-row" id="musicMaskOpacityRow" hidden>
                     <span>遮罩不透明度</span>
@@ -5047,15 +5129,15 @@
                       <input id="innerFrameWidth" type="range" min="10" max="100" step="1" value="24" aria-label="相框色带厚度" />
                       <output id="innerFrameWidthValue">24px</output>
                     </label>
-                    <div class="color-row">
+                    <div class="color-setting-row">
                       <span>色带填充色</span>
-                      <input id="innerFrameFillColor" type="color" value="#dbeafe" aria-label="相框色带填充色" />
-                      <code id="innerFrameFillColorValue">#dbeafe</code>
+                      <div class="color-setting-value"><input id="innerFrameFillColor" type="color" value="#dbeafe" aria-label="相框色带填充色" />
+                      <code id="innerFrameFillColorValue">#dbeafe</code></div>
                     </div>
-                    <div class="color-row">
+                    <div class="color-setting-row">
                       <span>色带勾线色</span>
-                      <input id="innerFrameBorderColor" type="color" value="#ffffff" aria-label="相框色带勾线色" />
-                      <code id="innerFrameBorderColorValue">#ffffff</code>
+                      <div class="color-setting-value"><input id="innerFrameBorderColor" type="color" value="#ffffff" aria-label="相框色带勾线色" />
+                      <code id="innerFrameBorderColorValue">#ffffff</code></div>
                     </div>
                   </div>
                   <div class="check-row" id="innerFeatherToggleRow">
@@ -5072,17 +5154,17 @@
                 </details>
               </div>
 
-              <div class="settings-card">
+              <div class="settings-card" id="shadowStyleCard">
                 <p class="settings-section-title">立体阴影</p>
                 <div class="check-row">
                   <label for="shadowToggle">启用立体阴影</label>
                   <input id="shadowToggle" type="checkbox" aria-label="启用立体阴影" />
                 </div>
                 <div id="shadowSettings" hidden>
-                  <div class="color-row">
+                  <div class="color-setting-row">
                     <span>阴影颜色</span>
-                    <input id="shadowColor" type="color" value="#000000" aria-label="阴影颜色" />
-                    <code id="shadowColorValue">#000000</code>
+                    <div class="color-setting-value"><input id="shadowColor" type="color" value="#000000" aria-label="阴影颜色" />
+                    <code id="shadowColorValue">#000000</code></div>
                   </div>
                   <label class="setting-row">
                     <span>阴影强度</span>
@@ -5120,17 +5202,29 @@
                 </div>
 
                 <div data-bg-when="color" hidden>
-                  <div class="color-row">
-                    <input id="bgColor" type="color" value="#1f2937" aria-label="背景颜色" />
-                    <code>纯色背景</code>
+                  <div class="color-setting-row">
+                    <span>背景颜色</span>
+                    <div class="color-setting-value">
+                      <input id="bgColor" type="color" value="#1f2937" aria-label="背景颜色" />
+                      <code id="bgColorValue">#1f2937</code>
+                    </div>
                   </div>
                 </div>
 
                 <div data-bg-when="gradient" hidden>
-                  <div class="color-row" style="margin-bottom: 4px;">
-                    <input id="gradStart" type="color" value="#1f2937" aria-label="渐变起始颜色" />
-                    <input id="gradEnd" type="color" value="#9a3412" aria-label="渐变结束颜色" />
-                    <code>渐变两端</code>
+                  <div class="color-setting-row">
+                    <span>渐变起始色</span>
+                    <div class="color-setting-value">
+                      <input id="gradStart" type="color" value="#1f2937" aria-label="渐变起始颜色" />
+                      <code id="gradStartValue">#1f2937</code>
+                    </div>
+                  </div>
+                  <div class="color-setting-row">
+                    <span>渐变结束色</span>
+                    <div class="color-setting-value">
+                      <input id="gradEnd" type="color" value="#9a3412" aria-label="渐变结束颜色" />
+                      <code id="gradEndValue">#9a3412</code>
+                    </div>
                   </div>
                   <label class="setting-row">
                     <span>角度</span>
@@ -5220,10 +5314,10 @@
                       <option value="scatterSnow">散落雪花</option>
                     </select>
                   </div>
-                  <div class="color-row">
+                  <div class="color-setting-row">
                     <span>底纹颜色</span>
-                    <input id="bgPatternColor" type="color" value="#000000" aria-label="背景底纹颜色" />
-                    <code id="bgPatternColorValue">#000000</code>
+                    <div class="color-setting-value"><input id="bgPatternColor" type="color" value="#000000" aria-label="背景底纹颜色" />
+                    <code id="bgPatternColorValue">#000000</code></div>
                   </div>
                   <label class="setting-row">
                     <span>图案大小</span>
@@ -5394,9 +5488,12 @@
                   </div>
                 </div>
 
-                <div class="color-row">
-                  <input id="watermarkColor" type="color" value="#ffffff" aria-label="水印文字颜色" />
-                  <code>文字颜色</code>
+                <div class="color-setting-row">
+                  <span>文字颜色</span>
+                  <div class="color-setting-value">
+                    <input id="watermarkColor" type="color" value="#ffffff" aria-label="水印文字颜色" />
+                    <code id="watermarkColorValue">#ffffff</code>
+                  </div>
                 </div>
 
                 <label class="texture-select-row" for="watermarkTexture">
@@ -5618,9 +5715,12 @@
                   </button>
                 </div>
 
-                <div class="color-row" style="margin-bottom: 4px;">
-                  <input id="textureColor" type="color" value="#ffffff" aria-label="底纹线条颜色" />
-                  <code>线条颜色</code>
+                <div class="color-setting-row">
+                  <span>线条颜色</span>
+                  <div class="color-setting-value">
+                    <input id="textureColor" type="color" value="#ffffff" aria-label="底纹线条颜色" />
+                    <code id="textureColorValue">#ffffff</code>
+                  </div>
                 </div>
 
                 <label class="setting-row">
@@ -6270,10 +6370,9 @@
         return Object.prototype.hasOwnProperty.call(BORDER_HEIGHT_DEFAULTS, type);
       }
 
-      function getIpodSideThickness() {
-        const value = appState.layout && appState.layout.border
-          ? Number(appState.layout.border.sideThickness)
-          : IPOD_SIDE_PADDING;
+      function getIpodSideThickness(borderConfig) {
+        const border = borderConfig || (appState.layout && appState.layout.border);
+        const value = border ? Number(border.sideThickness) : IPOD_SIDE_PADDING;
         return clampNumber(Number.isFinite(value) ? value : IPOD_SIDE_PADDING, IPOD_SIDE_THICKNESS_MIN, IPOD_SIDE_THICKNESS_MAX);
       }
 
@@ -6497,6 +6596,11 @@
         photoBlurValue: $("photoBlurValue"),
         bottomPadding: $("bottomPaddingRange"),
         bottomPaddingValue: $("bottomPaddingValue"),
+        borderStyleCard: $("borderStyleCard"),
+        freeStyleHint: $("freeStyleHint"),
+        freeStyleToolbar: $("freeStyleToolbar"),
+        freeStyleTargetLabel: $("freeStyleTargetLabel"),
+        applyBorderToAll: $("applyBorderToAll"),
         borderSettings: $("borderSettings"),
         borderColorRow: $("borderColorRow"),
         borderColor: $("borderColor"),
@@ -6551,6 +6655,7 @@
         musicMaskOpacity: $("musicMaskOpacity"),
         musicMaskOpacityValue: $("musicMaskOpacityValue"),
         shadowToggle: $("shadowToggle"),
+        shadowStyleCard: $("shadowStyleCard"),
         shadowSettings: $("shadowSettings"),
         shadowColor: $("shadowColor"),
         shadowColorValue: $("shadowColorValue"),
@@ -6795,6 +6900,71 @@
         return appState.photos.find((photo) => photo.id === appState.activePhotoId) || appState.photos[0];
       }
 
+      function getExplicitActivePhoto() {
+        return appState.photos.find((photo) => photo.id === appState.activePhotoId) || null;
+      }
+
+      function cloneStyleValue(value) {
+        try {
+          return JSON.parse(JSON.stringify(value));
+        } catch (error) {
+          return value && typeof value === "object" ? { ...value } : value;
+        }
+      }
+
+      function isFreeStyleMode() {
+        return appState.layout.type === "free";
+      }
+
+      function ensurePhotoStyleConfig(photo) {
+        if (!photo) return photo;
+        if (!photo.border || typeof photo.border !== "object") {
+          photo.border = cloneStyleValue(appState.layout.border);
+        }
+        if (!photo.shadow || typeof photo.shadow !== "object") {
+          photo.shadow = cloneStyleValue(appState.layout.shadow);
+        }
+        return photo;
+      }
+
+      function getStylePhoto() {
+        if (!isFreeStyleMode()) return null;
+        return ensurePhotoStyleConfig(getExplicitActivePhoto());
+      }
+
+      function getStyleBorder() {
+        const photo = getStylePhoto();
+        return photo ? photo.border : appState.layout.border;
+      }
+
+      function getStyleShadow() {
+        const photo = getStylePhoto();
+        return photo ? photo.shadow : appState.layout.shadow;
+      }
+
+      function getPhotoRenderMetrics(photo) {
+        if (isFreeStyleMode() && photo) {
+          ensurePhotoStyleConfig(photo);
+          return getPhotoBorderMetrics(photo.border, photo.shadow);
+        }
+        return getPhotoFrameMetrics();
+      }
+
+      function applyActiveBorderToAll() {
+        const photo = getStylePhoto();
+        if (!photo) {
+          showToast("请先在画布中点选一张图片", "error");
+          return;
+        }
+        appState.photos.forEach((item) => {
+          item.border = cloneStyleValue(photo.border);
+          item.shadow = cloneStyleValue(photo.shadow);
+        });
+        updateLayoutControls();
+        requestRender();
+        showToast("已把当前图片的边框与阴影应用到全部图片");
+      }
+
       function isSinglePhotoMode() {
         return appState.workMode === "single" || appState.layout.type === "single";
       }
@@ -6955,8 +7125,11 @@
         if (ui.bottomPadding) ui.bottomPadding.value = String(bottomPadding);
         if (ui.bottomPaddingValue) ui.bottomPaddingValue.textContent = `${bottomPadding}px`;
 
-        const border = layout.border || {};
-        const shadow = layout.shadow || {};
+        const freeStyleMode = isFreeStyleMode();
+        const stylePhoto = getStylePhoto();
+        const styleEditable = !freeStyleMode || Boolean(stylePhoto);
+        const border = stylePhoto ? stylePhoto.border : (layout.border || {});
+        const shadow = stylePhoto ? stylePhoto.shadow : (layout.shadow || {});
         const borderType = BORDER_TYPES.includes(border.type) ? border.type : "none";
         const borderEnabled = borderType !== "none";
         const shadowEnabled = Boolean(shadow.enabled);
@@ -7000,9 +7173,22 @@
           const active = button.dataset.borderType === borderType;
           button.classList.toggle("is-active", active);
           button.setAttribute("aria-pressed", String(active));
+          button.disabled = !styleEditable;
         });
 
-        if (ui.borderSettings) ui.borderSettings.hidden = !borderEnabled;
+        if (ui.freeStyleHint) {
+          ui.freeStyleHint.hidden = !freeStyleMode || Boolean(stylePhoto);
+        }
+        if (ui.freeStyleToolbar) {
+          ui.freeStyleToolbar.hidden = !freeStyleMode || !stylePhoto;
+        }
+        if (ui.freeStyleTargetLabel) {
+          ui.freeStyleTargetLabel.textContent = stylePhoto
+            ? `当前：${stylePhoto.name || "图片"}`
+            : "当前图片";
+        }
+        if (ui.borderSettings) ui.borderSettings.hidden = !borderEnabled || !styleEditable;
+        if (ui.shadowStyleCard) ui.shadowStyleCard.hidden = !styleEditable;
         if (ui.borderColor) ui.borderColor.value = border.color || "#ffffff";
         if (ui.borderColorValue) ui.borderColorValue.textContent = border.color || "#ffffff";
         if (ui.borderPattern) ui.borderPattern.value = borderPatternType;
@@ -7058,7 +7244,7 @@
         if (ui.borderPatternSizeRow) ui.borderPatternSizeRow.hidden = !patternTextureEnabled;
         if (ui.borderPatternDensityRow) ui.borderPatternDensityRow.hidden = !patternTextureEnabled;
         const imageFrameAvailable = borderType !== "ipod-classic" && !musicPlayerBorder;
-        if (ui.imageInnerSettingsCard) ui.imageInnerSettingsCard.hidden = !imageFrameAvailable;
+        if (ui.imageInnerSettingsCard) ui.imageInnerSettingsCard.hidden = !imageFrameAvailable || !styleEditable;
         if (ui.borderShapeRow) ui.borderShapeRow.hidden = !imageFrameAvailable;
         if (ui.innerFrameToggleRow) ui.innerFrameToggleRow.hidden = !imageFrameAvailable;
         if (ui.innerFrameSettings) ui.innerFrameSettings.hidden = !imageFrameAvailable || !innerFrame.enabled;
@@ -11355,7 +11541,10 @@
                 contrast: 100,
                 saturate: 100,
                 blur: 0
-              }
+              },
+              // 自由拼接下每张图片拥有独立的边框/阴影，初始复制当前全局设置。
+              border: cloneStyleValue(appState.layout.border),
+              shadow: cloneStyleValue(appState.layout.shadow)
             });
           };
 
@@ -11631,13 +11820,14 @@
       }
 
       function selectPhoto(id) {
-        if (!isSinglePhotoMode()) return;
+        if (!isSinglePhotoMode() && !isFreeStyleMode()) return;
 
         const photo = appState.photos.find((item) => item.id === id);
         if (!photo) return;
 
         appState.activePhotoId = photo.id;
         renderPhotoList();
+        updateLayoutControls();
         renderAll();
       }
 
@@ -12211,11 +12401,13 @@
       }
 
       function isIpodTransparentFrame() {
+        if (isFreeStyleMode()) return false;
         const border = appState.layout && appState.layout.border;
         return isTransparentBackground() && Boolean(border && border.type === "ipod-classic");
       }
 
       function isMusicPlayerFrame() {
+        if (isFreeStyleMode()) return false;
         const border = appState.layout && appState.layout.border;
         return Boolean(border && border.type === "music-player");
       }
@@ -12225,15 +12417,23 @@
       }
 
       // 透明背景不保留固定留白；仅在开启阴影时预留一点点空间，防止阴影被裁掉。
-      function getTransparentShadowPadding() {
-        const shadow = appState.layout.shadow;
+      function getShadowPaddingValue(shadow) {
         if (!shadow || !shadow.enabled) return 0;
-
         const blur = clampNumber(Number(shadow.blur) || 0, 0, 150);
         const offsetX = clampNumber(Number(shadow.offsetX) || 0, -100, 100);
         const offsetY = clampNumber(Number(shadow.offsetY) || 0, -100, 100);
         const spread = blur * 1.6 + Math.max(Math.abs(offsetX), Math.abs(offsetY));
         return Math.round(clampNumber(spread, 0, 120));
+      }
+
+      function getTransparentShadowPadding() {
+        if (isFreeStyleMode() && appState.photos.length) {
+          return appState.photos.reduce(
+            (max, photo) => Math.max(max, getShadowPaddingValue(ensurePhotoStyleConfig(photo).shadow)),
+            0
+          );
+        }
+        return getShadowPaddingValue(appState.layout.shadow);
       }
 
       function getEffectiveLayoutPadding() {
@@ -12249,7 +12449,7 @@
       }
 
       function getFrameExtrasForPhoto(photo) {
-        const metrics = getPhotoFrameMetrics();
+        const metrics = getPhotoRenderMetrics(photo);
         const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
         const quarterTurn = rotation === 90 || rotation === 270;
         return {
@@ -12368,15 +12568,20 @@
         }
 
         if (layout.type === "free") {
-          const content = getPhotoContentLayoutMetrics(
-            photos[0],
-            designWidth,
-            transparentIpod ? 0 : getSingleFreeLayoutPadding()
+          const freePadding = transparentIpod ? 0 : getSingleFreeLayoutPadding();
+          const firstFramed = getPhotoFramedDisplaySize(photos[0]);
+          const baseWidth = Math.max(1, designWidth - freePadding * 2);
+          const baseHeight = Math.max(
+            1,
+            baseWidth * (firstFramed.innerHeight / Math.max(1, firstFramed.innerWidth))
           );
+          // 自由拼接是固定舞台：画布只由底图尺寸/背景尺寸决定，
+          // 单张图片的边框只在自己的图层上向外扩，超出画布的部分自然裁切。
+          const canvasHeight = freePadding * 2 + baseHeight + bottomPadding;
           return finalizeOutputSize(
             designWidth,
-            content.padding * 2 + content.contentHeight + bottomPadding,
-            getPhysicalSourceWidth(designWidth, content.imageWidth, content.framed.innerWidth)
+            canvasHeight,
+            getPhysicalSourceWidth(designWidth, baseWidth, firstFramed.innerWidth)
           );
         }
 
@@ -12645,10 +12850,10 @@
         return fallbackRadius;
       }
 
-      function getPhotoBorderMetrics() {
+      function getPhotoBorderMetrics(borderConfig, shadowConfig) {
         const layout = appState.layout || {};
-        const border = layout.border || {};
-        const shadow = layout.shadow || {};
+        const border = borderConfig || layout.border || {};
+        const shadow = shadowConfig || layout.shadow || {};
         const type = BORDER_TYPES.includes(border.type) ? border.type : "none";
         const enabled = type !== "none";
         const baseThickness = enabled
@@ -12670,7 +12875,7 @@
         }
         if (enabled && type === "ipod-classic") {
           // 照片内框 = 可调左右外壳宽度 + 7px 黑边；屏幕本体从 sideThickness 开始。
-          sideThickness = getIpodSideThickness() + IPOD_SCREEN_BEZEL;
+          sideThickness = getIpodSideThickness(border) + IPOD_SCREEN_BEZEL;
           topThickness = sideThickness;
         }
         const heightDefaults = BORDER_HEIGHT_DEFAULTS[type];
@@ -12771,8 +12976,8 @@
       }
 
       // 兼容旧调用名；现在返回边框+阴影的完整度量。
-      function getPhotoFrameMetrics() {
-        return getPhotoBorderMetrics();
+      function getPhotoFrameMetrics(borderConfig, shadowConfig) {
+        return getPhotoBorderMetrics(borderConfig, shadowConfig);
       }
 
       // 兜底：边框再厚，也必须给图片内容留出至少 2px 的可见区域，
@@ -14787,7 +14992,7 @@
 
       function getPhotoFramedDisplaySize(photo) {
         const display = getPhotoDisplaySize(photo);
-        const metrics = getPhotoFrameMetrics();
+        const metrics = getPhotoRenderMetrics(photo);
         const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
         const quarterTurn = rotation === 90 || rotation === 270;
 
@@ -14866,7 +15071,7 @@
         if (!photo || !photo.image || width <= 0 || height <= 0) return;
 
         const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
-        const metrics = getPhotoFrameMetrics();
+        const metrics = getPhotoRenderMetrics(photo);
         const framed = metrics.enabled;
         const frameRadius = framed
           ? (metrics.type === "music-player" ? 0 : getBorderRadius(metrics, radius))
@@ -15640,22 +15845,51 @@
         return clampNumber(Number(photo && photo.rotate) || 0, -180, 180);
       }
 
+      function getFreeBorderReserve(photos = appState.photos) {
+        const reserve = { side: 0, top: 0, bottom: 0, horizontal: 0, vertical: 0 };
+        (photos || []).forEach((photo) => {
+          const metrics = getPhotoRenderMetrics(photo);
+          reserve.side = Math.max(reserve.side, metrics.thickness || 0);
+          reserve.top = Math.max(reserve.top, metrics.top || 0);
+          reserve.bottom = Math.max(reserve.bottom, metrics.bottom || 0);
+        });
+        reserve.horizontal = reserve.side * 2;
+        reserve.vertical = reserve.top + reserve.bottom;
+        return reserve;
+      }
+
+      // 自由拼接是固定舞台：图片区域固定，边框向外扩展后由画布边缘自然裁切。
+      function getFreeLayoutFrame(width, height) {
+        const padding = getSingleFreeLayoutPadding();
+        const bottomPadding = getLayoutBottomPadding();
+        // 舞台尺寸固定，图片区域不再扣除任何边框厚度。
+        const imageWidth = Math.max(1, width - padding * 2);
+        const imageHeight = Math.max(1, height - padding * 2 - bottomPadding);
+        return {
+          padding,
+          bottomPadding,
+          imageX: padding,
+          imageY: padding,
+          imageWidth,
+          imageHeight
+        };
+      }
+
       function getFreePhotoBaseRect(photo, width, height) {
         if (!photo || !width || !height) return null;
-        const layoutPhoto = appState.photos[0] || photo;
-        const content = getPhotoContentLayoutMetrics(layoutPhoto, width, getSingleFreeLayoutPadding());
+        const frame = getFreeLayoutFrame(width, height);
         const offsetX = Number.isFinite(Number(photo.offsetX)) ? Number(photo.offsetX) : 0;
         const offsetY = Number.isFinite(Number(photo.offsetY)) ? Number(photo.offsetY) : 0;
         const scale = getFreePhotoScale(photo);
         const rotate = getFreePhotoRotate(photo);
         return {
-          x: content.padding + offsetX,
-          y: content.padding + offsetY,
-          width: content.contentWidth,
-          height: content.contentHeight,
-          radius: Math.min(appState.layout.radius, Math.min(content.contentWidth, content.contentHeight) / 2),
-          centerX: content.padding + offsetX + content.contentWidth / 2,
-          centerY: content.padding + offsetY + content.contentHeight / 2,
+          x: frame.imageX + offsetX,
+          y: frame.imageY + offsetY,
+          width: frame.imageWidth,
+          height: frame.imageHeight,
+          radius: Math.min(appState.layout.radius, Math.min(frame.imageWidth, frame.imageHeight) / 2),
+          centerX: frame.imageX + offsetX + frame.imageWidth / 2,
+          centerY: frame.imageY + offsetY + frame.imageHeight / 2,
           scale,
           rotate,
           rotation: (rotate * Math.PI) / 180
@@ -15666,9 +15900,17 @@
         const photos = appState.photos;
         if (!photos.length) return;
 
-        photos.forEach((photo) => {
+        photos.forEach((photo, index) => {
           const rect = getFreePhotoBaseRect(photo, width, height);
           if (!rect) return;
+          const metrics = getPhotoRenderMetrics(photo);
+          const side = Math.max(0, metrics.thickness || 0);
+          const top = Math.max(0, metrics.top || 0);
+          const bottom = Math.max(0, metrics.bottom || 0);
+          const outerWidth = rect.width + side * 2;
+          const outerHeight = rect.height + top + bottom;
+          const outerX = -rect.width / 2 - side;
+          const outerY = -rect.height / 2 - top;
           ctx.save();
           ctx.translate(rect.centerX, rect.centerY);
           ctx.rotate(rect.rotation);
@@ -15676,34 +15918,36 @@
           drawPhoto(
             ctx,
             photo,
-            -rect.width / 2,
-            -rect.height / 2,
-            rect.width,
-            rect.height,
-            rect.radius,
+            outerX,
+            outerY,
+            outerWidth,
+            outerHeight,
+            Math.min(appState.layout.radius, Math.min(outerWidth, outerHeight) / 2),
             true
           );
           ctx.restore();
-        });
-
-        const topPhoto = photos[photos.length - 1];
-        const topIndex = photos.length - 1;
-        const topRect = getFreePhotoBaseRect(topPhoto, width, height);
-        if (topRect) {
           watermarkPhotoRects.push({
-            photo: topPhoto,
-            index: topIndex,
-            x: topRect.x,
-            y: topRect.y,
-            width: topRect.width,
-            height: topRect.height,
-            centerX: topRect.centerX,
-            centerY: topRect.centerY,
-            scale: topRect.scale,
-            rotation: topRect.rotation,
-            freeTransform: true
+            photo,
+            index,
+            x: rect.x,
+            y: rect.y,
+            width: rect.width,
+            height: rect.height,
+            centerX: rect.centerX,
+            centerY: rect.centerY,
+            scale: rect.scale,
+            rotation: rect.rotation,
+            freeTransform: true,
+            freeBorder: photo.border,
+            freeShadow: photo.shadow,
+            freeOuter: {
+              x: outerX,
+              y: outerY,
+              width: outerWidth,
+              height: outerHeight
+            }
           });
-        }
+        });
       }
 
       function renderMulti(ctx, width, height) {
@@ -16592,8 +16836,7 @@
         const designWidth = Number(canvasOutput.designWidth) || 0;
         const designHeight = Number(canvasOutput.designHeight) || 0;
         if (designWidth <= 0 || designHeight <= 0) return null;
-        // renderFree bases every card on the first photo's aspect/frame metrics,
-        // so hit-testing must use the same content rect for all photos.
+        // 自由拼接的图片区域固定不变，边框只向外扩；命中测试与绘制共用同一个图片矩形。
         return getFreePhotoBaseRect(photo, designWidth, designHeight);
       }
 
@@ -16633,8 +16876,8 @@
 
       function drawFreePhotoSelectionBox(ctx, width, height) {
         if (!isFreePhotoDragLayout() || exportBusy || !appState.photos.length) return;
-        const photo = getActivePhoto();
-        const rect = getFreePhotoRect(photo);
+        const photo = getExplicitActivePhoto();
+        const rect = photo ? getFreePhotoRect(photo) : null;
         if (!rect) return;
         const invScale = 1 / rect.scale;
         const inset = 4 * invScale;
@@ -16709,6 +16952,7 @@
         canvasGesture = null;
         appState.activePhotoId = photo.id;
         renderPhotoList();
+        updateLayoutControls();
 
         photoDragState = {
           pointerId: event.pointerId,
@@ -17036,10 +17280,19 @@
       }
 
       function drawBorders(ctx, width, height) {
-        const metrics = getPhotoBorderMetrics();
-        if (!metrics.enabled || (metrics.thickness <= 0 && metrics.top <= 0 && metrics.bottom <= 0)) return;
+        const globalMetrics = getPhotoBorderMetrics();
         watermarkPhotoRects.forEach((rect) => {
+          const metrics = rect.freeBorder
+            ? getPhotoBorderMetrics(rect.freeBorder, rect.freeShadow)
+            : globalMetrics;
+          if (!metrics.enabled || (metrics.thickness <= 0 && metrics.top <= 0 && metrics.bottom <= 0)) return;
           if (rect.freeTransform) {
+            const outer = rect.freeOuter || {
+              x: -rect.width / 2,
+              y: -rect.height / 2,
+              width: rect.width,
+              height: rect.height
+            };
             ctx.save();
             ctx.translate(rect.centerX, rect.centerY);
             ctx.rotate(rect.rotation + ((rect.photo.rotation || 0) * Math.PI) / 180);
@@ -17048,8 +17301,10 @@
               ctx,
               {
                 ...rect,
-                x: -rect.width / 2,
-                y: -rect.height / 2,
+                x: outer.x,
+                y: outer.y,
+                width: outer.width,
+                height: outer.height,
                 freeTransform: false,
                 photo: { ...rect.photo, rotation: 0 }
               },
@@ -18137,7 +18392,7 @@
           button.addEventListener("click", () => {
             const type = button.dataset.borderType;
             if (!BORDER_TYPES.includes(type)) return;
-            const border = appState.layout.border;
+            const border = getStyleBorder();
             const previousDefault = BORDER_DEFAULT_COLORS[border.type] || "#ffffff";
             border.type = type;
             const minimumThickness = {
@@ -18167,19 +18422,22 @@
             requestRender();
           });
         });
+        if (ui.applyBorderToAll) {
+          ui.applyBorderToAll.addEventListener("click", applyActiveBorderToAll);
+        }
         if (ui.borderColor) {
           ui.borderColor.addEventListener("input", () => {
-            appState.layout.border.color = ui.borderColor.value;
+            getStyleBorder().color = ui.borderColor.value;
             if (ui.borderColorValue) ui.borderColorValue.textContent = ui.borderColor.value;
             requestRender();
           });
         }
         if (ui.borderPattern) {
           ui.borderPattern.addEventListener("change", () => {
-            appState.layout.border.patternType = normalizeBorderPatternType(ui.borderPattern.value);
-            if (appState.layout.border.patternType === "scatterSnow" &&
-                appState.layout.border.patternColor === "#d9c7b5") {
-              appState.layout.border.patternColor = "#dbe9f7";
+            getStyleBorder().patternType = normalizeBorderPatternType(ui.borderPattern.value);
+            if (getStyleBorder().patternType === "scatterSnow" &&
+                getStyleBorder().patternColor === "#d9c7b5") {
+              getStyleBorder().patternColor = "#dbe9f7";
             }
             updateLayoutControls();
             requestRender();
@@ -18188,7 +18446,7 @@
         if (ui.borderPatternSize) {
           ui.borderPatternSize.addEventListener("input", () => {
             const value = Math.round(normalizeBorderPatternSize(ui.borderPatternSize.value));
-            appState.layout.border.patternSize = value;
+            getStyleBorder().patternSize = value;
             if (ui.borderPatternSizeValue) ui.borderPatternSizeValue.textContent = `${value}px`;
             requestRender();
           });
@@ -18196,7 +18454,7 @@
         if (ui.borderPatternDensity) {
           ui.borderPatternDensity.addEventListener("input", () => {
             const value = Math.round(normalizeBorderPatternDensity(ui.borderPatternDensity.value));
-            appState.layout.border.patternDensity = value;
+            getStyleBorder().patternDensity = value;
             if (ui.borderPatternDensityValue) ui.borderPatternDensityValue.textContent = String(value);
             requestRender();
           });
@@ -18206,7 +18464,7 @@
             const value = /^#[0-9a-f]{6}$/i.test(ui.borderPatternColor.value)
               ? ui.borderPatternColor.value
               : "#d9c7b5";
-            appState.layout.border.patternColor = value;
+            getStyleBorder().patternColor = value;
             if (ui.borderPatternColorValue) ui.borderPatternColorValue.textContent = value;
             requestRender();
           });
@@ -18214,7 +18472,7 @@
         borderShapeButtons.forEach((button) => {
           button.addEventListener("click", () => {
             const shape = normalizeBorderInnerShape(button.dataset.innerShape);
-            appState.layout.border.innerShape = shape;
+            getStyleBorder().innerShape = shape;
             borderShapeButtons.forEach((item) => {
               const active = item === button;
               item.classList.toggle("is-active", active);
@@ -18225,25 +18483,25 @@
         });
         if (ui.innerFrameShapeSelect) {
           ui.innerFrameShapeSelect.addEventListener("change", () => {
-            appState.layout.border.innerShape = normalizeBorderInnerShape(ui.innerFrameShapeSelect.value);
+            getStyleBorder().innerShape = normalizeBorderInnerShape(ui.innerFrameShapeSelect.value);
             updateLayoutControls();
             requestRender();
           });
         }
         if (ui.innerFrameToggle) {
           ui.innerFrameToggle.addEventListener("change", () => {
-            const settings = normalizeInnerFrameSettings(appState.layout.border.innerFrame);
+            const settings = normalizeInnerFrameSettings(getStyleBorder().innerFrame);
             settings.enabled = ui.innerFrameToggle.checked;
-            appState.layout.border.innerFrame = settings;
+            getStyleBorder().innerFrame = settings;
             updateLayoutControls();
             requestRender();
           });
         }
         if (ui.innerFrameWidth) {
           ui.innerFrameWidth.addEventListener("input", () => {
-            const settings = normalizeInnerFrameSettings(appState.layout.border.innerFrame);
+            const settings = normalizeInnerFrameSettings(getStyleBorder().innerFrame);
             settings.width = Math.round(clampNumber(Number(ui.innerFrameWidth.value), INNER_FRAME_WIDTH_MIN, INNER_FRAME_WIDTH_MAX));
-            appState.layout.border.innerFrame = settings;
+            getStyleBorder().innerFrame = settings;
             if (ui.innerFrameWidthValue) ui.innerFrameWidthValue.textContent = `${settings.width}px`;
             requestRender();
           });
@@ -18251,9 +18509,9 @@
         if (ui.innerFrameFillColor) {
           ui.innerFrameFillColor.addEventListener("input", () => {
             const value = /^#[0-9a-f]{6}$/i.test(ui.innerFrameFillColor.value) ? ui.innerFrameFillColor.value : "#dbeafe";
-            const settings = normalizeInnerFrameSettings(appState.layout.border.innerFrame);
+            const settings = normalizeInnerFrameSettings(getStyleBorder().innerFrame);
             settings.fillColor = value;
-            appState.layout.border.innerFrame = settings;
+            getStyleBorder().innerFrame = settings;
             if (ui.innerFrameFillColorValue) ui.innerFrameFillColorValue.textContent = value;
             requestRender();
           });
@@ -18261,27 +18519,27 @@
         if (ui.innerFrameBorderColor) {
           ui.innerFrameBorderColor.addEventListener("input", () => {
             const value = /^#[0-9a-f]{6}$/i.test(ui.innerFrameBorderColor.value) ? ui.innerFrameBorderColor.value : "#ffffff";
-            const settings = normalizeInnerFrameSettings(appState.layout.border.innerFrame);
+            const settings = normalizeInnerFrameSettings(getStyleBorder().innerFrame);
             settings.borderColor = value;
-            appState.layout.border.innerFrame = settings;
+            getStyleBorder().innerFrame = settings;
             if (ui.innerFrameBorderColorValue) ui.innerFrameBorderColorValue.textContent = value;
             requestRender();
           });
         }
         if (ui.innerFeatherToggle) {
           ui.innerFeatherToggle.addEventListener("change", () => {
-            const settings = normalizeInnerFeatherSettings(appState.layout.border.innerFeather);
+            const settings = normalizeInnerFeatherSettings(getStyleBorder().innerFeather);
             settings.enabled = ui.innerFeatherToggle.checked;
-            appState.layout.border.innerFeather = settings;
+            getStyleBorder().innerFeather = settings;
             updateLayoutControls();
             requestRender();
           });
         }
         if (ui.innerFeatherBlur) {
           ui.innerFeatherBlur.addEventListener("input", () => {
-            const settings = normalizeInnerFeatherSettings(appState.layout.border.innerFeather);
+            const settings = normalizeInnerFeatherSettings(getStyleBorder().innerFeather);
             settings.blurAmount = Math.round(clampNumber(Number(ui.innerFeatherBlur.value), INNER_FEATHER_BLUR_MIN, INNER_FEATHER_BLUR_MAX));
-            appState.layout.border.innerFeather = settings;
+            getStyleBorder().innerFeather = settings;
             if (ui.innerFeatherBlurValue) ui.innerFeatherBlurValue.textContent = `${settings.blurAmount}px`;
             requestRender();
           });
@@ -18289,10 +18547,10 @@
         if (ui.borderThickness) {
           ui.borderThickness.addEventListener("input", () => {
             const value = Math.round(clampNumber(Number(ui.borderThickness.value), 0, 300));
-            appState.layout.border.thickness = value;
+            getStyleBorder().thickness = value;
             if (ui.borderThicknessValue) ui.borderThicknessValue.textContent = `${value}px`;
-            if (appState.layout.border.type !== "polaroid") {
-              appState.layout.border.bottomThickness = value;
+            if (getStyleBorder().type !== "polaroid") {
+              getStyleBorder().bottomThickness = value;
             }
             requestRender();
           });
@@ -18300,7 +18558,7 @@
         if (ui.borderBottomThickness) {
           ui.borderBottomThickness.addEventListener("input", () => {
             const value = Math.round(clampNumber(Number(ui.borderBottomThickness.value), 0, 800));
-            appState.layout.border.bottomThickness = value;
+            getStyleBorder().bottomThickness = value;
             if (ui.borderBottomThicknessValue) ui.borderBottomThicknessValue.textContent = `${value}px`;
             requestRender();
           });
@@ -18308,7 +18566,7 @@
         if (ui.borderTopHeight) {
           ui.borderTopHeight.addEventListener("input", () => {
             const value = Math.round(clampNumber(Number(ui.borderTopHeight.value), 50, 800));
-            appState.layout.border.topHeight = value;
+            getStyleBorder().topHeight = value;
             if (ui.borderTopHeightValue) ui.borderTopHeightValue.textContent = `${value}px`;
             requestRender();
           });
@@ -18316,7 +18574,7 @@
         if (ui.borderBottomHeight) {
           ui.borderBottomHeight.addEventListener("input", () => {
             const value = Math.round(clampNumber(Number(ui.borderBottomHeight.value), 50, 800));
-            appState.layout.border.bottomHeight = value;
+            getStyleBorder().bottomHeight = value;
             if (ui.borderBottomHeightValue) ui.borderBottomHeightValue.textContent = `${value}px`;
             requestRender();
           });
@@ -18324,7 +18582,7 @@
         if (ui.borderSideThickness) {
           ui.borderSideThickness.addEventListener("input", () => {
             const value = Math.round(clampNumber(Number(ui.borderSideThickness.value), IPOD_SIDE_THICKNESS_MIN, IPOD_SIDE_THICKNESS_MAX));
-            appState.layout.border.sideThickness = value;
+            getStyleBorder().sideThickness = value;
             if (ui.borderSideThicknessValue) ui.borderSideThicknessValue.textContent = `${value}px`;
             requestRender();
           });
@@ -18334,7 +18592,7 @@
             const value = /^#[0-9a-f]{6}$/i.test(ui.musicMaskColor.value)
               ? ui.musicMaskColor.value
               : "#000000";
-            appState.layout.border.musicMaskColor = value;
+            getStyleBorder().musicMaskColor = value;
             if (ui.musicMaskColorValue) ui.musicMaskColorValue.textContent = value;
             requestRender();
           });
@@ -18342,7 +18600,7 @@
         if (ui.musicMaskOpacity) {
           ui.musicMaskOpacity.addEventListener("input", () => {
             const percent = Math.round(clampNumber(Number(ui.musicMaskOpacity.value), 0, 100));
-            appState.layout.border.musicMaskOpacity = percent / 100;
+            getStyleBorder().musicMaskOpacity = percent / 100;
             if (ui.musicMaskOpacityValue) ui.musicMaskOpacityValue.textContent = `${percent}%`;
             requestRender();
           });
@@ -18350,7 +18608,7 @@
 
         if (ui.shadowToggle) {
           ui.shadowToggle.addEventListener("change", () => {
-            appState.layout.shadow.enabled = ui.shadowToggle.checked;
+            getStyleShadow().enabled = ui.shadowToggle.checked;
             if (ui.shadowSettings) ui.shadowSettings.hidden = !ui.shadowToggle.checked;
             requestRender();
           });
@@ -18358,7 +18616,7 @@
         if (ui.shadowColor) {
           ui.shadowColor.addEventListener("input", () => {
             const value = /^#[0-9a-f]{6}$/i.test(ui.shadowColor.value) ? ui.shadowColor.value : "#000000";
-            appState.layout.shadow.color = value;
+            getStyleShadow().color = value;
             if (ui.shadowColorValue) ui.shadowColorValue.textContent = value;
             requestRender();
           });
@@ -18366,7 +18624,7 @@
         if (ui.shadowOpacity) {
           ui.shadowOpacity.addEventListener("input", () => {
             const percent = Math.round(clampNumber(Number(ui.shadowOpacity.value), 0, 100));
-            appState.layout.shadow.opacity = percent / 100;
+            getStyleShadow().opacity = percent / 100;
             if (ui.shadowOpacityValue) ui.shadowOpacityValue.textContent = `${percent}%`;
             requestRender();
           });
@@ -18374,7 +18632,7 @@
         if (ui.shadowBlur) {
           ui.shadowBlur.addEventListener("input", () => {
             const value = Math.round(clampNumber(Number(ui.shadowBlur.value), 0, 150));
-            appState.layout.shadow.blur = value;
+            getStyleShadow().blur = value;
             if (ui.shadowBlurValue) ui.shadowBlurValue.textContent = `${value}px`;
             requestRender();
           });
@@ -18382,7 +18640,7 @@
         if (ui.shadowOffsetX) {
           ui.shadowOffsetX.addEventListener("input", () => {
             const value = Math.round(clampNumber(Number(ui.shadowOffsetX.value), -100, 100));
-            appState.layout.shadow.offsetX = value;
+            getStyleShadow().offsetX = value;
             if (ui.shadowOffsetXValue) ui.shadowOffsetXValue.textContent = `${value}px`;
             requestRender();
           });
@@ -18390,7 +18648,7 @@
         if (ui.shadowOffsetY) {
           ui.shadowOffsetY.addEventListener("input", () => {
             const value = Math.round(clampNumber(Number(ui.shadowOffsetY.value), -100, 100));
-            appState.layout.shadow.offsetY = value;
+            getStyleShadow().offsetY = value;
             if (ui.shadowOffsetYValue) ui.shadowOffsetYValue.textContent = `${value}px`;
             requestRender();
           });
@@ -18866,9 +19124,17 @@
         getCanvasOrigin,
         getCanvasOutput: () => ({ ...canvasOutput }),
         getPhotoFrameMetrics,
+        getPhotoRenderMetrics,
+        updateLayoutControls,
+        getStylePhoto,
+        getStyleBorder,
+        getStyleShadow,
+        applyActiveBorderToAll,
         getMusicPlayerLayout,
         getFreePhotoRect,
         getFreePhotoBaseRect,
+        getFreeLayoutFrame,
+        getFreeBorderReserve,
         getFreePhotoCanvasPoint,
         getFreePhotoScale,
         getFreePhotoRotate,
