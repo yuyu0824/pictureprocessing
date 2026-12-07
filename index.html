@@ -1320,6 +1320,96 @@
       pointer-events: none;
     }
 
+    .single-preview-hint {
+      position: absolute;
+      z-index: 86;
+      top: calc(var(--canvas-safe-top) + 8px);
+      left: 50%;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: calc(100% - 28px);
+      padding: 7px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      color: rgba(255, 255, 255, 0.92);
+      background: rgba(12, 18, 27, 0.6);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 11px;
+      line-height: 1.35;
+      text-align: center;
+      pointer-events: none;
+      transform: translateX(-50%);
+    }
+
+    .single-preview-hint[hidden] {
+      display: none;
+    }
+
+    .single-preview-hint svg {
+      width: 14px;
+      height: 14px;
+      flex: none;
+      opacity: 0.8;
+    }
+
+    .export-progress-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 12000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(7, 11, 17, 0.58);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .export-progress-overlay[hidden] {
+      display: none;
+    }
+
+    .export-progress-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-width: 220px;
+      padding: 24px 26px 22px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      color: #f8fbff;
+      background: rgba(18, 25, 36, 0.94);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+      text-align: center;
+    }
+
+    .export-progress-card strong {
+      font-size: 14px;
+      letter-spacing: 0.01em;
+    }
+
+    .export-progress-card small {
+      color: rgba(226, 234, 244, 0.62);
+      font-size: 11px;
+    }
+
+    .export-progress-spinner {
+      width: 30px;
+      height: 30px;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-top-color: #ff6b4a;
+      border-radius: 50%;
+      animation: exportSpin 0.8s linear infinite;
+    }
+
+    @keyframes exportSpin {
+      to { transform: rotate(360deg); }
+    }
+
     .empty-card {
       display: flex;
       flex-direction: column;
@@ -4487,6 +4577,14 @@
           <canvas id="previewCanvas" class="preview-canvas" width="720" height="720" aria-label="拼接画布预览"></canvas>
         </div>
 
+        <div class="single-preview-hint" id="singlePreviewHint" role="status" hidden>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4.5 6.5h15v11h-15z" stroke="currentColor" stroke-width="1.6" />
+            <path d="m4.5 15 4-4 3 3 2.5-2.5 5.5 5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>当前为单图预览模式，点击下方列表切换图片</span>
+        </div>
+
         <div class="empty-state" id="emptyState">
           <div class="empty-card">
             <span class="empty-icon" aria-hidden="true">
@@ -4504,6 +4602,14 @@
       </section>
 
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <div class="export-progress-overlay" id="exportProgressOverlay" role="status" aria-live="polite" hidden>
+        <div class="export-progress-card">
+          <span class="export-progress-spinner" aria-hidden="true"></span>
+          <strong id="exportProgressText">正在导出…</strong>
+          <small id="exportProgressDetail">请稍候</small>
+        </div>
+      </div>
 
       <section class="sheet" id="sheet" aria-label="编辑面板">
         <div class="sheet-handle" id="sheetHandle" role="button" tabindex="0" aria-expanded="true" aria-controls="sheetBody" aria-label="拖动横条收起或展开编辑面板">
@@ -6211,6 +6317,10 @@
         renameAssetCancelBtn: $("renameAssetCancelBtn"),
         renameAssetSubmitBtn: $("renameAssetSubmitBtn"),
         toast: $("toast"),
+        singlePreviewHint: $("singlePreviewHint"),
+        exportProgressOverlay: $("exportProgressOverlay"),
+        exportProgressText: $("exportProgressText"),
+        exportProgressDetail: $("exportProgressDetail"),
         sheet: $("sheet"),
         sheetHandle: $("sheetHandle"),
         sheetBody: $("sheetBody"),
@@ -6649,6 +6759,7 @@
         if (ui.subtitleRatio) ui.subtitleRatio.value = String(Math.round(subtitleRatio * 100));
         if (ui.subtitleRatioValue) ui.subtitleRatioValue.textContent = `${Math.round(subtitleRatio * 100)}%`;
         if (ui.freeDragHint) ui.freeDragHint.hidden = layout.type !== "free";
+        if (ui.singlePreviewHint) ui.singlePreviewHint.hidden = layout.type !== "single" || !appState.photos.length;
 
         const bottomPadding = Math.round(clampNumber(Number(layout.bottomPadding) || 0, 0, 500));
         if (ui.bottomPadding) ui.bottomPadding.value = String(bottomPadding);
@@ -11329,7 +11440,7 @@
 
         appState.activePhotoId = photo.id;
         renderPhotoList();
-        requestRender();
+        renderAll();
       }
 
       function reversePhotos() {
@@ -11378,6 +11489,9 @@
         if (!ui.photoList) return;
 
         ensureActivePhoto();
+        if (ui.singlePreviewHint) {
+          ui.singlePreviewHint.hidden = appState.layout.type !== "single" || !appState.photos.length;
+        }
         ui.photoList.innerHTML = "";
 
         if (!appState.photos.length) {
@@ -16878,8 +16992,28 @@
         return isMobileDevice() || isWeChatBrowser();
       }
 
+      function isSingleBatchExport() {
+        return appState.workMode === "single"
+          && appState.layout.type === "single"
+          && appState.photos.length > 1;
+      }
+
+      function setExportProgress(visible, current = 0, total = 0, message = "", detail = "") {
+        if (!ui.exportProgressOverlay) return;
+        ui.exportProgressOverlay.hidden = !visible;
+        if (!visible) return;
+        if (ui.exportProgressText) {
+          ui.exportProgressText.textContent = message || "正在导出…";
+        }
+        if (ui.exportProgressDetail) {
+          const count = total > 0 ? ` ${Math.max(0, Math.min(current, total))}/${total}` : "";
+          ui.exportProgressDetail.textContent = detail || (count ? `正在处理${count}` : "请稍候");
+        }
+      }
+
       function syncExportAvailability() {
         const hasPhotos = appState.photos.length > 0;
+        const singleBatch = isSingleBatchExport();
 
         if (ui.exportNowBtn) {
           ui.exportNowBtn.disabled = !hasPhotos || exportBusy;
@@ -16893,8 +17027,20 @@
         if (ui.compareHoldBtn) {
           ui.compareHoldBtn.disabled = !hasPhotos || exportBusy;
         }
+        const exportMultiple = exportSettings.mode === "multiple" || singleBatch;
         if (ui.exportNowLabel) {
-          ui.exportNowLabel.textContent = exportBusy ? "正在导出…" : "导出当前图片";
+          ui.exportNowLabel.textContent = exportBusy
+            ? "正在导出…"
+            : exportMultiple
+              ? "批量导出全部"
+              : "导出当前图片";
+        }
+        if (ui.exportHint) {
+          ui.exportHint.textContent = singleBatch
+            ? "单图批量：一次导出全部图片，逐张应用当前排版、边框和水印并打包 ZIP。"
+            : exportMultiple
+              ? "批量模式将逐张生成图片并打包为 ZIP。"
+              : "按当前排版输出一张大图，可叠加背景、底纹和水印。";
         }
       }
 
@@ -17248,6 +17394,13 @@
         };
       }
 
+      function waitForNextFrame() {
+        return new Promise((resolve) => {
+          if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => resolve());
+          else setTimeout(resolve, 0);
+        });
+      }
+
       async function exportMultipleComposites(settings) {
         const photos = appState.photos.slice();
         if (!photos.length) throw new Error("请先添加图片");
@@ -17257,25 +17410,48 @@
           layoutType: appState.layout.type,
           activePhotoId: appState.activePhotoId
         };
-        const items = [];
+        let results = [];
         let effectiveScale = settings.scale;
+        let renderChain = Promise.resolve();
+
+        setExportProgress(true, 0, photos.length, "正在批量处理…", "正在准备每一张图片");
 
         try {
-          for (let index = 0; index < photos.length; index += 1) {
-            const photo = photos[index];
-            appState.workMode = "single";
-            appState.layout.type = "single";
-            appState.activePhotoId = photo.id;
-            renderPhotoList();
-            renderAll();
+          const jobs = photos.map((photo, index) => {
+            const job = renderChain.then(async () => {
+              await waitForNextFrame();
+              setExportProgress(
+                true,
+                index + 1,
+                photos.length,
+                `正在批量处理 (${index + 1}/${photos.length})...`,
+                `正在渲染 ${photo.name || "图片"}`
+              );
 
-            const output = createExportCanvas(settings.scale, settings.format);
-            if (!output) throw new Error("存在尺寸过大的图片，无法生成多图导出");
-            effectiveScale = output.ratio;
-            const blob = await canvasToBlob(output.canvas, settings.format);
-            const suffix = `${String(index + 1).padStart(2, "0")}-${photo.name || "image"}`;
-            items.push({ blob, name: makeExportFileName(settings, suffix) });
-          }
+              appState.workMode = "single";
+              appState.layout.type = "single";
+              appState.activePhotoId = photo.id;
+              renderPhotoList();
+              renderAll();
+
+              const output = createExportCanvas(settings.scale, settings.format);
+              if (!output) throw new Error("存在尺寸过大的图片，无法生成多图导出");
+              effectiveScale = Math.min(effectiveScale, output.ratio);
+              return { output, photo, index };
+            });
+
+            // 无论某一张失败与否，都让后续任务继续跑完，最后统一恢复状态。
+            renderChain = job.catch(() => {});
+            return job;
+          });
+
+          const settled = await Promise.all(jobs.map((job) => job.then(
+            (value) => ({ value }),
+            (error) => ({ error })
+          )));
+          const failure = settled.find((item) => item.error);
+          if (failure) throw failure.error;
+          results = settled.map((item) => item.value);
         } finally {
           appState.workMode = original.workMode;
           appState.layout.type = original.layoutType;
@@ -17283,6 +17459,20 @@
           renderPhotoList();
           renderAll();
         }
+
+        setExportProgress(
+          true,
+          photos.length,
+          photos.length,
+          "正在打包 ZIP…",
+          `正在生成 ${photos.length} 张图片的压缩包`
+        );
+
+        const items = await Promise.all(results.map(async ({ output, photo, index }) => {
+          const blob = await canvasToBlob(output.canvas, settings.format);
+          const suffix = `${String(index + 1).padStart(2, "0")}-${photo.name || "image"}`;
+          return { blob, name: makeExportFileName(settings, suffix) };
+        }));
 
         const zipBlob = await packageBlobsAsZip(items);
         const fallback = deliverArchiveBlob(zipBlob, makeExportArchiveName(settings));
@@ -17304,11 +17494,20 @@
         }
 
         const settings = getExportSettings();
+        const singleBatch = isSingleBatchExport();
+        const useMultiple = settings.mode === "multiple" || singleBatch;
         setCompareMode(false);
         setExportBusy(true);
+        setExportProgress(
+          true,
+          0,
+          singleBatch ? appState.photos.length : 1,
+          singleBatch ? "正在批量处理…" : "正在导出…",
+          singleBatch ? "正在准备每一张图片" : "正在生成当前画布"
+        );
 
         try {
-          const result = settings.mode === "multiple"
+          const result = useMultiple
             ? await exportMultipleComposites(settings)
             : await exportSingleComposite(settings);
 
@@ -17337,6 +17536,7 @@
           console.error("导出失败", error);
           showToast(error.message || "导出失败，请重试", "error");
         } finally {
+          setExportProgress(false);
           setExportBusy(false);
         }
       }
