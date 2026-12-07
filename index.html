@@ -396,7 +396,50 @@
       right: 14px;
       z-index: 90;
       display: flex;
+      align-items: center;
       justify-content: flex-end;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .history-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 1px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(15, 20, 28, 0.76);
+      box-shadow: 0 12px 30px rgba(8, 13, 21, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      pointer-events: auto;
+    }
+
+    .history-btn {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      color: #f7fafc;
+      background: transparent;
+      pointer-events: auto;
+      transition: background 140ms ease, opacity 140ms ease, transform 140ms ease;
+    }
+
+    .history-btn svg {
+      width: 16px;
+      height: 16px;
+      pointer-events: none;
+    }
+
+    .history-btn:active {
+      transform: scale(0.94);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .history-btn:disabled {
+      opacity: 0.34;
       pointer-events: none;
     }
 
@@ -4721,6 +4764,20 @@
       </header>
 
       <div class="canvas-tools">
+        <div class="history-tools" role="group" aria-label="历史记录">
+          <button class="history-btn" id="undoBtn" type="button" title="撤销 (Ctrl+Z)" aria-label="撤销上一步" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9.5 7.5 4.5 12l5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M4.8 12h8.4a5.3 5.3 0 0 1 0 10.6H11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button class="history-btn" id="redoBtn" type="button" title="重做 (Ctrl+Y / Ctrl+Shift+Z)" aria-label="重做下一步" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m14.5 7.5 5 4.5-5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M19.2 12h-8.4a5.3 5.3 0 0 0 0 10.6H13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
         <div class="view-tools" role="group" aria-label="画布视图控制">
           <span class="zoom-readout" aria-label="当前缩放比例">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -6546,11 +6603,235 @@
       const initialBackgroundSnapshot = JSON.parse(JSON.stringify(appState.background));
       const initialTextureSnapshot = JSON.parse(JSON.stringify(appState.texture));
 
+      // 撤销/重做只克隆可序列化的编辑状态；图片对象与素材库通过缓存按需复用。
+      const HISTORY_LIMIT = 20;
+      const historyAssetCache = new Map();
+      let historyStack = [];
+      let historyIndex = -1;
+      let historyRestoreInProgress = false;
+      let historyCommitTimer = 0;
+
+      function cloneHistoryValue(value) {
+        return JSON.parse(JSON.stringify(value));
+      }
+
+      function cacheHistoryAsset(key, asset) {
+        if (key && asset) historyAssetCache.set(key, asset);
+      }
+
+      function rememberHistoryAssets() {
+        appState.photos.forEach((photo) => {
+          if (!photo) return;
+          cacheHistoryAsset(`photo:${photo.id}`, photo.image);
+          cacheHistoryAsset(`photo-url:${photo.url}`, photo.image);
+        });
+        if (appState.background.customImage) {
+          cacheHistoryAsset(`bg:${appState.background.customImageSrc}`, appState.background.customImage);
+        }
+        if (appState.texture.customImage) {
+          cacheHistoryAsset(`texture:${appState.texture.customImageUrl}`, appState.texture.customImage);
+        }
+        appState.watermarks.forEach((layer) => {
+          if (layer && layer.type === "sticker" && layer.imageObj) {
+            cacheHistoryAsset(`sticker:${layer.stickerId || layer.url}`, layer.imageObj);
+            cacheHistoryAsset(`sticker-url:${layer.url}`, layer.imageObj);
+          }
+        });
+      }
+
+      function createHistorySnapshot() {
+        rememberHistoryAssets();
+
+        return {
+          photos: appState.photos.map((photo) => {
+            const { image, ...data } = photo;
+            return cloneHistoryValue(data);
+          }),
+          activePhotoId: appState.activePhotoId,
+          workMode: appState.workMode,
+          layout: cloneHistoryValue(appState.layout),
+          background: (() => {
+            const { customImage, ...data } = appState.background;
+            return cloneHistoryValue(data);
+          })(),
+          texture: (() => {
+            const { customImage, ...data } = appState.texture;
+            return cloneHistoryValue(data);
+          })(),
+          watermarks: appState.watermarks.map((layer) => {
+            const { imageObj, ...data } = layer;
+            return cloneHistoryValue(data);
+          }),
+          selectedWatermarkId
+        };
+      }
+
+      function resolveHistoryPhoto(raw) {
+        const photo = cloneHistoryValue(raw);
+        const current = appState.photos.find((item) => item.id === photo.id);
+        const cached =
+          historyAssetCache.get(`photo:${photo.id}`) ||
+          historyAssetCache.get(`photo-url:${photo.url}`) ||
+          (current ? current.image : null);
+
+        if (cached) {
+          photo.image = cached;
+          return photo;
+        }
+
+        if (!photo.url) return null;
+        const image = new Image();
+        image.decoding = "async";
+        image.src = photo.url;
+        photo.image = image;
+        return photo;
+      }
+
+      function resolveHistoryStickerLayer(raw) {
+        const layer = cloneHistoryValue(raw);
+        if (layer.type !== "sticker") return layer;
+
+        const cached =
+          historyAssetCache.get(`sticker:${layer.stickerId || layer.url}`) ||
+          historyAssetCache.get(`sticker-url:${layer.url}`);
+        if (cached) {
+          layer.imageObj = cached;
+          return layer;
+        }
+
+        const libraryItem = appState.stickerLibrary.find((item) => item.id === layer.stickerId);
+        if (libraryItem) {
+          layer.imageObj = libraryItem.imageObj;
+          layer.url = libraryItem.url;
+        }
+        return layer;
+      }
+
+      function restoreHistorySnapshot(snapshot) {
+        const currentBackground = appState.background;
+        const currentTexture = appState.texture;
+        const restoredPhotos = snapshot.photos.map(resolveHistoryPhoto).filter(Boolean);
+
+        appState.photos = restoredPhotos;
+        appState.activePhotoId = restoredPhotos.some((photo) => photo.id === snapshot.activePhotoId)
+          ? snapshot.activePhotoId
+          : restoredPhotos[0]?.id ?? null;
+        appState.workMode = snapshot.workMode === "single" ? "single" : "multi";
+
+        const restoredBackground = cloneHistoryValue(snapshot.background);
+        restoredBackground.customImage =
+          historyAssetCache.get(`bg:${restoredBackground.customImageSrc}`) ||
+          (currentBackground.customImageSrc === restoredBackground.customImageSrc ? currentBackground.customImage : null);
+        appState.background = restoredBackground;
+
+        const restoredTexture = cloneHistoryValue(snapshot.texture);
+        restoredTexture.customImage =
+          historyAssetCache.get(`texture:${restoredTexture.customImageUrl}`) ||
+          (currentTexture.customImageUrl === restoredTexture.customImageUrl ? currentTexture.customImage : null);
+        appState.texture = restoredTexture;
+
+        appState.layout = cloneHistoryValue(snapshot.layout);
+        appState.watermarks = snapshot.watermarks.map(resolveHistoryStickerLayer);
+        selectedWatermarkId = appState.watermarks.some((layer) => layer.id === snapshot.selectedWatermarkId)
+          ? snapshot.selectedWatermarkId
+          : null;
+
+        const maxPhotoId = appState.photos.reduce((max, photo) => Math.max(max, Number(photo.id) || 0), 0);
+        photoSequence = Math.max(photoSequence, maxPhotoId);
+
+        updateLayoutControls();
+        syncBackgroundControls();
+        syncTextureControls();
+        syncExportControls();
+        syncModeUI();
+        renderPhotoList();
+        renderWatermarkList();
+        syncWatermarkEditor();
+        renderStampLibrary();
+        renderAssetLibraryIfOpen();
+        renderAll();
+        applyCanvasView();
+        updateHistoryButtons();
+      }
+
+      function updateHistoryButtons() {
+        if (ui.undoBtn) ui.undoBtn.disabled = historyIndex <= 0;
+        if (ui.redoBtn) ui.redoBtn.disabled = historyIndex < 0 || historyIndex >= historyStack.length - 1;
+      }
+
+      function flushHistoryCommit() {
+        if (!historyCommitTimer) return;
+        window.clearTimeout(historyCommitTimer);
+        historyCommitTimer = 0;
+        commitHistory();
+      }
+
+      function commitHistory() {
+        if (historyRestoreInProgress) return;
+
+        const serialized = JSON.stringify(createHistorySnapshot());
+        if (historyIndex >= 0 && historyStack[historyIndex] === serialized) {
+          updateHistoryButtons();
+          return;
+        }
+
+        if (historyIndex < historyStack.length - 1) {
+          historyStack = historyStack.slice(0, historyIndex + 1);
+        }
+
+        historyStack.push(serialized);
+        if (historyStack.length > HISTORY_LIMIT) {
+          historyStack.shift();
+        }
+        historyIndex = historyStack.length - 1;
+        updateHistoryButtons();
+      }
+
+      function scheduleHistoryCommit(delay = 180) {
+        if (historyRestoreInProgress) return;
+        if (historyCommitTimer) window.clearTimeout(historyCommitTimer);
+        historyCommitTimer = window.setTimeout(() => {
+          historyCommitTimer = 0;
+          commitHistory();
+        }, delay);
+      }
+
+      function stepHistory(direction) {
+        flushHistoryCommit();
+        const nextIndex = historyIndex + direction;
+        if (nextIndex < 0 || nextIndex >= historyStack.length) return;
+
+        historyRestoreInProgress = true;
+        try {
+          const snapshot = JSON.parse(historyStack[nextIndex]);
+          historyIndex = nextIndex;
+          restoreHistorySnapshot(snapshot);
+          showToast(direction < 0 ? "已撤销上一步" : "已重做下一步");
+        } catch (error) {
+          console.error("恢复历史记录失败", error);
+          showToast("历史记录恢复失败", "error");
+        } finally {
+          historyRestoreInProgress = false;
+          updateHistoryButtons();
+        }
+      }
+
+      function undoHistory() {
+        stepHistory(-1);
+      }
+
+      function redoHistory() {
+        stepHistory(1);
+      }
+
+
       const $ = (id) => document.getElementById(id);
 
       const ui = {
         previewZone: $("previewZone"),
         canvasStage: $("canvasStage"),
+        undoBtn: $("undoBtn"),
+        redoBtn: $("redoBtn"),
         canvasWrapper: $("canvasWrapper"),
         canvas: $("previewCanvas"),
         emptyState: $("emptyState"),
@@ -6920,6 +7201,12 @@
       const RENDER_INPUT_THROTTLE_MS = 50;
       let fitAnimationFrame = 0;
       let noiseTileCanvas = null;
+      let backgroundBlurCache = new Map();
+      let argyleTileCache = new Map();
+      let renderCacheEnabled = true;
+      let lastContinuousInputAt = 0;
+      const BACKGROUND_BLUR_CACHE_LIMIT = 4;
+      const ARGYLE_TILE_CACHE_LIMIT = 24;
       let backgroundLoadToken = 0;
       let isComparing = false;
       let compareHoldPointerId = null;
@@ -11859,6 +12146,7 @@
               if (ui.photoList) ui.photoList.scrollTop = ui.photoList.scrollHeight;
             });
             requestRender();
+            commitHistory();
           }
 
           if (!loaded.length) {
@@ -11891,6 +12179,7 @@
 
         const [removed] = appState.photos.splice(index, 1);
         revokePhoto(removed);
+        clearRenderCaches();
 
         if (appState.activePhotoId === id) {
           appState.activePhotoId = appState.photos.length ? appState.photos[0].id : null;
@@ -11899,6 +12188,7 @@
         ensureActivePhoto();
         renderPhotoList();
         requestRender();
+        commitHistory();
         showToast("已移除 1 张图片");
       }
 
@@ -11934,10 +12224,46 @@
         appState.photos.forEach(revokePhoto);
         appState.photos = [];
         appState.activePhotoId = null;
+        clearRenderCaches();
         renderPhotoList();
         requestRender();
         resetCanvasView(true);
         if (!silent) showToast("图片队列已清空");
+      }
+
+      function releaseAllBlobUrls() {
+        const urls = new Set();
+        const addUrl = (value) => {
+          const url = typeof value === "string" ? value : "";
+          if (url.startsWith("blob:")) urls.add(url);
+        };
+        const addAsset = (asset) => {
+          if (!asset) return;
+          addUrl(asset.url);
+          addUrl(asset.src);
+          addUrl(asset.customImageUrl);
+          addUrl(asset.customImageSrc);
+        };
+
+        appState.photos.forEach((photo) => addUrl(photo.url));
+        addUrl(appState.background.customImageSrc);
+        addUrl(appState.background.customImageUrl);
+        addUrl(appState.texture.customImageUrl);
+        (appState.stampLibrary || []).forEach(addAsset);
+        (appState.stickerLibrary || []).forEach(addAsset);
+        (appState.textureLibrary || []).forEach(addAsset);
+        (appState.backgroundLibrary || []).forEach(addAsset);
+        addUrl(exportPreviewObjectUrl);
+
+        urls.forEach((url) => {
+          try {
+            URL.revokeObjectURL(url);
+          } catch (error) {
+            // 页面退出阶段忽略浏览器已释放的 URL。
+          }
+        });
+        exportPreviewObjectUrl = "";
+        clearRenderCaches();
       }
 
       function resetAllSettings() {
@@ -11955,6 +12281,7 @@
         appState.photos = [];
         appState.activePhotoId = null;
         appState.workMode = "multi";
+        clearRenderCaches();
 
         appState.layout = JSON.parse(JSON.stringify(initialLayoutSnapshot));
         appState.background = Object.assign(
@@ -14453,17 +14780,20 @@
         };
       }
 
-      function drawArgyleBorderPattern(ctx, left, top, width, height, step, color, density, patternSize) {
-        const densityRatio = normalizeBorderPatternDensity(density) / 100;
-        const tileMetrics = getArgyleTileMetrics(patternSize);
-        // Tile 不能大于相框本身，否则某些浏览器会只绘制一个不重复的图案。
-        const tileWidth = Math.max(4, Math.min(tileMetrics.width, Math.max(4, Math.ceil(width))));
-        const tileHeight = Math.max(4, Math.min(tileMetrics.height, Math.max(4, Math.ceil(height))));
+      function getArgyleTile(tileWidth, tileHeight, color, densityRatio) {
+        const key = `${tileWidth}x${tileHeight}|${color}|${densityRatio.toFixed(2)}`;
+        if (renderCacheEnabled && argyleTileCache.has(key)) {
+          const cached = argyleTileCache.get(key);
+          argyleTileCache.delete(key);
+          argyleTileCache.set(key, cached);
+          return cached;
+        }
+
         const tile = document.createElement("canvas");
         tile.width = tileWidth;
         tile.height = tileHeight;
         const tileCtx = tile.getContext("2d");
-        if (!tileCtx) return;
+        if (!tileCtx) return null;
 
         // 1. 底色铺满整个 Tile。
         tileCtx.clearRect(0, 0, tileWidth, tileHeight);
@@ -14512,6 +14842,24 @@
         tileCtx.stroke();
         tileCtx.setLineDash([]);
         tileCtx.globalAlpha = 1;
+
+        if (renderCacheEnabled) {
+          argyleTileCache.set(key, tile);
+          while (argyleTileCache.size > ARGYLE_TILE_CACHE_LIMIT) {
+            argyleTileCache.delete(argyleTileCache.keys().next().value);
+          }
+        }
+        return tile;
+      }
+
+      function drawArgyleBorderPattern(ctx, left, top, width, height, step, color, density, patternSize) {
+        const densityRatio = normalizeBorderPatternDensity(density) / 100;
+        const tileMetrics = getArgyleTileMetrics(patternSize);
+        // Tile 不能大于相框本身，否则某些浏览器会只绘制一个不重复的图案。
+        const tileWidth = Math.max(4, Math.min(tileMetrics.width, Math.max(4, Math.ceil(width))));
+        const tileHeight = Math.max(4, Math.min(tileMetrics.height, Math.max(4, Math.ceil(height))));
+        const tile = getArgyleTile(tileWidth, tileHeight, color, densityRatio);
+        if (!tile) return;
 
         // 5. 用 repeat 平铺到边框区域，Tile 的宽高比自动形成错落感。
         const pattern = ctx.createPattern(tile, "repeat");
@@ -15879,6 +16227,73 @@
         );
       }
 
+      function clearRenderCaches() {
+        backgroundBlurCache.clear();
+        argyleTileCache.clear();
+        noiseTileCanvas = null;
+      }
+
+      function setRenderCacheEnabled(enabled) {
+        renderCacheEnabled = Boolean(enabled);
+        clearRenderCaches();
+      }
+
+      function getBackgroundBlurLayer(ctx, photo, width, height, blur, opacity) {
+        if (!renderCacheEnabled || exportBusy || !photo || !photo.image) return null;
+        // 拖动滑块时直接实时绘制，避免“先画缓存、再画实时”造成双倍开销。
+        if (Date.now() - lastContinuousInputAt < 120) return null;
+
+        const scale = getContextShadowScale(ctx);
+        const baseScale = clampNumber(Math.max(scale.x, scale.y), 1, 2);
+        const maxPixels = 4000000;
+        const quality = Math.max(
+          0.25,
+          Math.min(baseScale, Math.sqrt(maxPixels / Math.max(1, width * height)))
+        );
+        const key = [
+          photo.id || photo.url,
+          Math.round(width),
+          Math.round(height),
+          Number(blur).toFixed(1),
+          Number(opacity).toFixed(2),
+          quality.toFixed(2)
+        ].join("|");
+
+        if (backgroundBlurCache.has(key)) {
+          const cached = backgroundBlurCache.get(key);
+          backgroundBlurCache.delete(key);
+          backgroundBlurCache.set(key, cached);
+          return cached;
+        }
+
+        const overscan = Math.max(24, blur * 2);
+        const layer = document.createElement("canvas");
+        layer.width = Math.max(1, Math.round(width * quality));
+        layer.height = Math.max(1, Math.round(height * quality));
+        const layerCtx = layer.getContext("2d");
+        if (!layerCtx) return null;
+        layerCtx.setTransform(quality, 0, 0, quality, 0, 0);
+        layerCtx.imageSmoothingEnabled = true;
+        layerCtx.imageSmoothingQuality = "high";
+        layerCtx.globalAlpha = clampNumber(opacity, 0, 1);
+        layerCtx.filter = blur > 0 ? `blur(${blur}px)` : "none";
+        drawImageCover(
+          layerCtx,
+          photo.image,
+          -overscan,
+          -overscan,
+          width + overscan * 2,
+          height + overscan * 2
+        );
+        layerCtx.filter = "none";
+
+        backgroundBlurCache.set(key, layer);
+        while (backgroundBlurCache.size > BACKGROUND_BLUR_CACHE_LIMIT) {
+          backgroundBlurCache.delete(backgroundBlurCache.keys().next().value);
+        }
+        return layer;
+      }
+
       function drawBackground(ctx, width, height) {
         const background = appState.background;
 
@@ -15925,19 +16340,32 @@
           if (photo) {
             const blur = clampNumber(background.blurAmount, 0, 60);
             const overscan = Math.max(24, blur * 2);
-
-            ctx.globalAlpha = clampNumber(background.opacity, 0, 1);
-            ctx.filter = blur > 0 ? `blur(${blur}px)` : "none";
-            drawImageCover(
+            const blurLayer = getBackgroundBlurLayer(
               ctx,
-              photo.image,
-              -overscan,
-              -overscan,
-              width + overscan * 2,
-              height + overscan * 2
+              photo,
+              width,
+              height,
+              blur,
+              background.opacity
             );
-            ctx.filter = "none";
-            ctx.globalAlpha = 1;
+
+            if (blurLayer) {
+              ctx.globalAlpha = 1;
+              ctx.drawImage(blurLayer, 0, 0, width, height);
+            } else {
+              ctx.globalAlpha = clampNumber(background.opacity, 0, 1);
+              ctx.filter = blur > 0 ? `blur(${blur}px)` : "none";
+              drawImageCover(
+                ctx,
+                photo.image,
+                -overscan,
+                -overscan,
+                width + overscan * 2,
+                height + overscan * 2
+              );
+              ctx.filter = "none";
+              ctx.globalAlpha = 1;
+            }
             ctx.fillStyle = "rgba(9, 14, 22, 0.2)";
             ctx.fillRect(0, 0, width, height);
           }
@@ -17134,6 +17562,7 @@
         photo.scale = clampNumber(Number(nextScale) || 1, 0.1, 3);
         syncFreePhotoEditor();
         requestRender();
+        scheduleHistoryCommit(220);
       }
 
       function startPhotoCropPinch(photo, touches) {
@@ -17149,7 +17578,9 @@
       }
 
       function endPhotoCropPinch() {
+        if (!cropPinchState) return;
         cropPinchState = null;
+        commitHistory();
       }
 
       function isFreePhotoDragLayout() {
@@ -17369,6 +17800,7 @@
         photoDragState = null;
         if (ui.canvasWrapper) ui.canvasWrapper.classList.remove("is-photo-dragging");
         requestRender();
+        commitHistory();
         if (photoTouchGuard) {
           window.setTimeout(() => {
             photoTouchGuard = false;
@@ -17391,6 +17823,7 @@
         photoCropDragState = null;
         if (ui.canvasWrapper) ui.canvasWrapper.classList.remove("is-photo-dragging");
         requestRender();
+        commitHistory();
         if (photoTouchGuard) {
           window.setTimeout(() => {
             photoTouchGuard = false;
@@ -18008,6 +18441,7 @@
         if (!isContinuousRenderInput(event.target)) return;
 
         continuousRenderInput = true;
+        lastContinuousInputAt = Date.now();
         window.clearTimeout(continuousRenderInputTimer);
         continuousRenderInputTimer = window.setTimeout(() => {
           continuousRenderInput = false;
@@ -18709,6 +19143,55 @@
             resetCanvasView(true);
           });
         }
+
+        if (ui.undoBtn) ui.undoBtn.addEventListener("click", undoHistory);
+        if (ui.redoBtn) ui.redoBtn.addEventListener("click", redoHistory);
+
+        document.addEventListener("keydown", (event) => {
+          if (!(event.ctrlKey || event.metaKey)) return;
+          const target = event.target;
+          if (
+            target &&
+            typeof target.closest === "function" &&
+            target.closest("input, textarea, select, [contenteditable='true']")
+          ) {
+            return;
+          }
+
+          const key = String(event.key || "").toLowerCase();
+          if (key === "z") {
+            event.preventDefault();
+            if (event.shiftKey) redoHistory();
+            else undoHistory();
+          } else if (key === "y") {
+            event.preventDefault();
+            redoHistory();
+          }
+        });
+
+        document.addEventListener("input", (event) => {
+          const target = event.target;
+          if (!target || typeof target.matches !== "function") return;
+          if (!target.matches("input, textarea, select")) return;
+          scheduleHistoryCommit(220);
+        });
+
+        document.addEventListener("change", (event) => {
+          const target = event.target;
+          if (!target || typeof target.matches !== "function") return;
+          if (!target.matches("input, textarea, select")) return;
+          scheduleHistoryCommit(120);
+        });
+
+        document.addEventListener("click", (event) => {
+          const target = event.target.closest
+            ? event.target.closest("button")
+            : null;
+          if (!target) return;
+          if (target === ui.undoBtn || target === ui.redoBtn) return;
+          if (!target.closest("#panel-images, #panel-layout, #panel-watermark, #panel-background, #panel-texture")) return;
+          scheduleHistoryCommit(120);
+        });
 
         bindHeaderActions();
 
@@ -19655,14 +20138,35 @@
         refreshCanvasFontsWhenReady();
         restoreNetworkFonts();
         hydrateAssetLibrariesFromDB().catch((error) => console.warn("恢复素材库失败", error));
+        window.addEventListener("pagehide", (event) => {
+          if (!event.persisted) releaseAllBlobUrls();
+        });
         requestFit();
+        updateHistoryButtons();
       }
 
       window.CollageApp = {
         appState,
         renderAll,
         requestRender,
+        clearRenderCaches,
+        setRenderCacheEnabled,
+        releaseAllBlobUrls,
+        getRenderCacheStats: () => ({
+          enabled: renderCacheEnabled,
+          backgroundBlur: backgroundBlurCache.size,
+          argyleTiles: argyleTileCache.size
+        }),
         scheduleThrottledRender,
+        commitHistory,
+        undoHistory,
+        redoHistory,
+        getHistoryState: () => ({
+          length: historyStack.length,
+          index: historyIndex,
+          canUndo: historyIndex > 0,
+          canRedo: historyIndex >= 0 && historyIndex < historyStack.length - 1
+        }),
         requestFit,
         fitCanvas,
         resetCanvasView,
