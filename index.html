@@ -5514,7 +5514,7 @@
               <div class="settings-card export-settings">
                 <label class="export-field">
                   <span>文件名前缀</span>
-                  <input id="exportPrefix" type="text" maxlength="32" value="拼图工坊" placeholder="拼图工坊" autocomplete="off" aria-label="导出文件名前缀">
+                  <input id="exportPrefix" type="text" maxlength="32" value="IMG_" placeholder="IMG_" autocomplete="off" aria-label="导出文件名前缀">
                 </label>
                 <label class="export-field">
                   <span>输出分辨率</span>
@@ -6482,13 +6482,14 @@
       let isComparing = false;
       let compareHoldPointerId = null;
       let exportBusy = false;
+      let exportFileSequence = 0;
       let exportPreviewObjectUrl = "";
       let jszipPromise = null;
       const exportSettings = {
         mode: "single",
         scale: 1,
         format: "png",
-        prefix: "拼图工坊",
+        prefix: "IMG_",
         zip: false,
         clearAfter: false
       };
@@ -16791,16 +16792,29 @@
 
       function getExportStamp() {
         const now = new Date();
-        return `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+        exportFileSequence = (exportFileSequence + 1) % 1000;
+        const millis = String(now.getMilliseconds()).padStart(3, "0");
+        const sequence = String(exportFileSequence).padStart(3, "0");
+        return `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}_${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}_${millis}${sequence}`;
       }
 
       function sanitizeExportPrefix(value) {
         const prefix = String(value == null ? "" : value)
-          .replace(/[\\/:*?"<>|\s]+/g, "-")
-          .replace(/^-+|-+$/g, "")
           .trim()
+          .replace(/[\\/:*?"<>|]+/g, "-")
+          .replace(/\s+/g, "-")
+          .replace(/[^A-Za-z0-9\u4e00-\u9fa5._-]+/g, "-")
+          .replace(/-{2,}/g, "-")
+          .replace(/^[.\-]+|[.\-]+$/g, "")
           .slice(0, 40);
-        return prefix || "拼图工坊";
+        // 纯符号不能作为文件名；保留结尾下划线（IMG_ 默认前缀）。
+        return /[A-Za-z0-9\u4e00-\u9fa5]/.test(prefix) ? prefix : "image_";
+      }
+
+      function getExportNameBase(settings) {
+        const prefix = sanitizeExportPrefix(settings && settings.prefix);
+        const separator = /[_\-]$/.test(prefix) ? "" : "-";
+        return `${prefix}${separator}${getExportStamp()}`;
       }
 
       function safeFileStem(value) {
@@ -16823,13 +16837,12 @@
 
       function makeExportFileName(settings, suffix) {
         const extension = settings.format === "jpeg" ? "jpg" : "png";
-        const prefix = sanitizeExportPrefix(settings && settings.prefix);
         const tail = suffix ? `-${sanitizeFileStem(suffix)}` : "";
-        return `${prefix}-${getExportStamp()}${tail}.${extension}`;
+        return `${getExportNameBase(settings)}${tail}.${extension}`;
       }
 
       function makeExportArchiveName(settings) {
-        return `${sanitizeExportPrefix(settings && settings.prefix)}-${getExportStamp()}.zip`;
+        return `${getExportNameBase(settings)}.zip`;
       }
 
       function triggerBlobDownload(blob, filename) {
@@ -18101,6 +18114,8 @@
         canvasToBlob,
         makeExportFileName,
         makeExportArchiveName,
+        getExportNameBase,
+        getExportStamp,
         sanitizeExportPrefix,
         getExportSettings,
         syncExportControls,
