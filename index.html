@@ -12955,6 +12955,13 @@
         return isTransparentBackground() ? getTransparentShadowPadding() : 0;
       }
 
+      // 独立单图不是“无缝贴边”图：有背景时必须保留外边距，
+      // 否则背景层会被图片完全盖住；透明背景才只预留阴影安全区。
+      function getSingleLayoutPadding() {
+        if (isMusicPlayerFrame()) return 0;
+        return isTransparentBackground() ? getTransparentShadowPadding() : appState.layout.padding;
+      }
+
       function getFrameExtrasForPhoto(photo) {
         const metrics = getPhotoRenderMetrics(photo);
         const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
@@ -13062,7 +13069,7 @@
           const content = getPhotoContentLayoutMetrics(
             photo,
             designWidth,
-            transparentIpod ? 0 : getSingleFreeLayoutPadding()
+            transparentIpod ? 0 : getSingleLayoutPadding()
           );
           // 单图模式的画布高度必须严格等于相框外框高度：
           // 图片 + 顶部厚度 + 底部厚度 + 外边距。底部留白属于拼图布局，
@@ -16404,7 +16411,7 @@
         const content = getPhotoContentLayoutMetrics(
           photo,
           width,
-          getSingleFreeLayoutPadding()
+          getSingleLayoutPadding()
         );
         const radius = Math.min(
           appState.layout.radius,
