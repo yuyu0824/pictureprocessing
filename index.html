@@ -5093,6 +5093,18 @@
                 </label>
               </div>
 
+              <div class="settings-card" id="gridFitSettings" hidden>
+                <div class="texture-select-row">
+                  <span>宫格填充方式</span>
+                  <select id="gridFitMode" aria-label="宫格填充方式">
+                    <option value="cover">裁剪铺满</option>
+                    <option value="masonry">自适应排版</option>
+                    <option value="contain">保留原图+卡纸底</option>
+                  </select>
+                </div>
+                <p class="photo-color-hint">自适应排版会按图片真实比例错落排列；保留原图+卡纸底会给每张图配上模糊底纸，避免大块空白。</p>
+              </div>
+
               <div class="settings-card">
                 <label class="setting-row">
                   <span>外边距</span>
@@ -6507,6 +6519,7 @@
           gap: 16,
           radius: 0,
           subtitleRatio: 0.22,
+          gridFitMode: "cover",
           bottomPadding: 0,
           border: {
             type: "none",
@@ -6911,6 +6924,8 @@
         subtitleSettings: $("subtitleSettings"),
         subtitleRatio: $("subtitleRatio"),
         subtitleRatioValue: $("subtitleRatioValue"),
+        gridFitSettings: $("gridFitSettings"),
+        gridFitMode: $("gridFitMode"),
         freeDragHint: $("freeDragHint"),
         freePhotoEditor: $("freePhotoEditor"),
         freePhotoEditorName: $("freePhotoEditorName"),
@@ -7532,6 +7547,12 @@
         if (ui.subtitleSettings) ui.subtitleSettings.hidden = layout.type !== "subtitle";
         if (ui.subtitleRatio) ui.subtitleRatio.value = String(Math.round(subtitleRatio * 100));
         if (ui.subtitleRatioValue) ui.subtitleRatioValue.textContent = `${Math.round(subtitleRatio * 100)}%`;
+        const gridLayoutActive =
+          layout.type === "grid" ||
+          layout.type === "vertical-grid" ||
+          layout.type === "horizontal-grid";
+        if (ui.gridFitSettings) ui.gridFitSettings.hidden = !gridLayoutActive;
+        if (ui.gridFitMode) ui.gridFitMode.value = layout.gridFitMode === "contain" ? "contain" : "cover";
         if (ui.freeDragHint) ui.freeDragHint.hidden = layout.type !== "free";
         syncFreePhotoEditor();
         syncPhotoCropEditor();
@@ -13156,9 +13177,25 @@
         if (layout.type === "vertical-grid") {
           const gridCount = Math.max(1, count);
           const cellWidth = Math.max(2, designWidth - padding * 2);
-          const cellHeight = cellWidth * 4 / 3;
-          const height = padding * 2 + cellHeight * gridCount + gap * (gridCount - 1) + bottomPadding;
+          const fitMode = getGridFitMode();
           const extras = getMaxFrameExtras(photos.slice(0, gridCount));
+          if (fitMode === "masonry") {
+            const plan = buildMasonryLayout(photos.slice(0, gridCount), designWidth, padding, gap, 1);
+            return finalizeOutputSize(
+              designWidth,
+              padding * 2 + plan.height + bottomPadding,
+              getPhysicalSourceWidth(
+                designWidth,
+                Math.max(1, plan.columnWidth - extras.horizontal),
+                sourceWidth
+              )
+            );
+          }
+          const firstAspect = photos[0] ? getGridPhotoAspect(photos[0]) : 4 / 3;
+          const cellHeight = fitMode === "contain"
+            ? Math.max(2, cellWidth / firstAspect)
+            : cellWidth * 4 / 3;
+          const height = padding * 2 + cellHeight * gridCount + gap * (gridCount - 1) + bottomPadding;
           return finalizeOutputSize(
             designWidth,
             height,
@@ -13173,9 +13210,25 @@
         if (layout.type === "horizontal-grid") {
           const gridCount = Math.max(1, count);
           const cellWidth = Math.max(240, designWidth * 0.72);
-          const cellHeight = cellWidth * 3 / 4;
           const width = padding * 2 + cellWidth * gridCount + gap * (gridCount - 1);
+          const fitMode = getGridFitMode();
           const extras = getMaxFrameExtras(photos.slice(0, gridCount));
+          if (fitMode === "masonry") {
+            const plan = buildMasonryLayout(photos.slice(0, gridCount), width, padding, gap, gridCount);
+            return finalizeOutputSize(
+              width,
+              padding * 2 + plan.height + bottomPadding,
+              getPhysicalSourceWidth(
+                width,
+                Math.max(1, plan.columnWidth - extras.horizontal),
+                sourceWidth
+              )
+            );
+          }
+          const firstAspect = photos[0] ? getGridPhotoAspect(photos[0]) : 4 / 3;
+          const cellHeight = fitMode === "contain"
+            ? Math.max(2, cellWidth / firstAspect)
+            : cellWidth * 3 / 4;
           return finalizeOutputSize(
             width,
             padding * 2 + cellHeight + bottomPadding,
@@ -13221,12 +13274,31 @@
         }
 
         if (layout.type === "grid") {
+          const fitMode = getGridFitMode();
+          const extras = getMaxFrameExtras(photos);
+          if (fitMode === "masonry") {
+            const plan = buildMasonryLayout(
+              photos,
+              designWidth,
+              padding,
+              gap,
+              getGridColumns(count)
+            );
+            return finalizeOutputSize(
+              designWidth,
+              padding * 2 + plan.height + bottomPadding,
+              getPhysicalSourceWidth(
+                designWidth,
+                Math.max(1, plan.columnWidth - extras.horizontal),
+                sourceWidth
+              )
+            );
+          }
           const columns = getGridColumns(count);
           const rows = Math.ceil(count / columns);
           const innerWidth = Math.max(1, designWidth - padding * 2);
           const cell = Math.max(2, (innerWidth - gap * (columns - 1)) / columns);
           const height = padding * 2 + rows * cell + gap * (rows - 1) + bottomPadding;
-          const extras = getMaxFrameExtras(photos);
           return finalizeOutputSize(
             designWidth,
             height,
@@ -16689,6 +16761,114 @@
         });
       }
 
+      function getGridFitMode() {
+        const mode = appState.layout.gridFitMode;
+        if (mode === "masonry") return "masonry";
+        return mode === "contain" ? "contain" : "cover";
+      }
+
+      function getGridPhotoAspect(photo) {
+        const display = getPhotoDisplaySize(photo);
+        return Math.max(0.05, display.width / Math.max(1, display.height));
+      }
+
+      function drawGridCardBackdrop(ctx, photo, x, y, width, height, radius) {
+        if (!photo || !photo.image) return;
+        ctx.save();
+        roundedRectPath(ctx, x, y, width, height, radius);
+        ctx.clip();
+        // 卡纸底：先把照片本身放大模糊，避免 contain 留下生硬的空白。
+        ctx.filter = "blur(16px)";
+        ctx.globalAlpha = 0.58;
+        drawImageCover(ctx, photo.image, x, y, width, height);
+        ctx.filter = "none";
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.fillRect(x, y, width, height);
+        ctx.restore();
+      }
+
+      // 宫格内部统一使用这个绘制入口：cover 继续铺满裁剪，contain
+      // 先裁到格子范围，再按原图比例缩放并居中，避免内容被裁掉。
+      function drawGridPhoto(ctx, photo, x, y, width, height, radius, fitMode) {
+        if (!photo || !photo.image || width <= 0 || height <= 0) {
+          return { x, y, width, height };
+        }
+
+        if (fitMode !== "contain") {
+          drawPhoto(ctx, photo, x, y, width, height, radius, true);
+          return { x, y, width, height };
+        }
+
+        drawGridCardBackdrop(ctx, photo, x, y, width, height, radius);
+
+        const display = getPhotoDisplaySize(photo);
+        const scale = Math.min(
+          width / Math.max(1, display.width),
+          height / Math.max(1, display.height)
+        );
+        const drawWidth = Math.max(1, display.width * scale);
+        const drawHeight = Math.max(1, display.height * scale);
+        const drawX = x + (width - drawWidth) / 2;
+        const drawY = y + (height - drawHeight) / 2;
+
+        ctx.save();
+        roundedRectPath(ctx, x, y, width, height, radius);
+        ctx.clip();
+        drawPhoto(
+          ctx,
+          photo,
+          drawX,
+          drawY,
+          drawWidth,
+          drawHeight,
+          Math.min(radius, Math.min(drawWidth, drawHeight) / 2),
+          false
+        );
+        ctx.restore();
+
+        return { x: drawX, y: drawY, width: drawWidth, height: drawHeight };
+      }
+
+      function buildMasonryLayout(photos, width, padding, gap, columns) {
+        const count = photos.length;
+        const safeColumns = Math.max(1, Math.min(columns, count || 1));
+        const innerWidth = Math.max(1, width - padding * 2);
+        const columnWidth = Math.max(
+          2,
+          (innerWidth - gap * (safeColumns - 1)) / safeColumns
+        );
+        const columnHeights = Array.from({ length: safeColumns }, () => 0);
+        const items = [];
+
+        photos.forEach((photo, index) => {
+          let column = 0;
+          for (let candidate = 1; candidate < safeColumns; candidate += 1) {
+            if (columnHeights[candidate] < columnHeights[column] - 0.01) {
+              column = candidate;
+            }
+          }
+          const display = getPhotoDisplaySize(photo);
+          const height = Math.max(2, columnWidth / getGridPhotoAspect(photo));
+          const item = {
+            photo,
+            index,
+            x: padding + column * (columnWidth + gap),
+            y: padding + columnHeights[column],
+            width: columnWidth,
+            height
+          };
+          items.push(item);
+          columnHeights[column] += height + gap;
+        });
+
+        const maxHeight = columnHeights.reduce(
+          (max, value) => Math.max(max, Math.max(0, value - gap)),
+          0
+        );
+        return { columns: safeColumns, columnWidth, items, height: maxHeight };
+      }
+
       function renderMulti(ctx, width, height) {
         const photos = appState.photos;
         const layout = appState.layout;
@@ -16701,13 +16881,25 @@
 
         if (layout.type === "vertical-grid") {
           const gridCount = Math.max(1, count);
+          const fitMode = getGridFitMode();
+          if (fitMode === "masonry") {
+            const plan = buildMasonryLayout(photos.slice(0, gridCount), width, padding, gap, 1);
+            plan.items.forEach((item) => {
+              const radius = Math.min(layout.radius, Math.min(item.width, item.height) / 2);
+              drawPhoto(ctx, item.photo, item.x, item.y, item.width, item.height, radius, true);
+              watermarkPhotoRects.push({ ...item });
+            });
+            return;
+          }
           const cellWidth = Math.max(2, width - padding * 2);
-          const cellHeight = cellWidth * 4 / 3;
+          const cellHeight = fitMode === "contain"
+            ? Math.max(2, cellWidth / getGridPhotoAspect(photos[0]))
+            : cellWidth * 4 / 3;
           let y = padding;
           photos.slice(0, gridCount).forEach((photo, index) => {
             const radius = Math.min(layout.radius, Math.min(cellWidth, cellHeight) / 2);
-            drawPhoto(ctx, photo, padding, y, cellWidth, cellHeight, radius, true);
-            watermarkPhotoRects.push({ photo, index, x: padding, y, width: cellWidth, height: cellHeight });
+            const rect = drawGridPhoto(ctx, photo, padding, y, cellWidth, cellHeight, radius, fitMode);
+            watermarkPhotoRects.push({ photo, index, ...rect });
             y += cellHeight + gap;
           });
           return;
@@ -16715,14 +16907,26 @@
 
         if (layout.type === "horizontal-grid") {
           const gridCount = Math.max(1, count);
+          const fitMode = getGridFitMode();
+          if (fitMode === "masonry") {
+            const plan = buildMasonryLayout(photos.slice(0, gridCount), width, padding, gap, gridCount);
+            plan.items.forEach((item) => {
+              const radius = Math.min(layout.radius, Math.min(item.width, item.height) / 2);
+              drawPhoto(ctx, item.photo, item.x, item.y, item.width, item.height, radius, true);
+              watermarkPhotoRects.push({ ...item });
+            });
+            return;
+          }
           const cellWidth = Math.max(2, (width - padding * 2 - gap * (gridCount - 1)) / gridCount);
-          const cellHeight = cellWidth * 3 / 4;
+          const cellHeight = fitMode === "contain"
+            ? Math.max(2, cellWidth / getGridPhotoAspect(photos[0]))
+            : cellWidth * 3 / 4;
           const y = padding;
           photos.slice(0, gridCount).forEach((photo, index) => {
             const x = padding + index * (cellWidth + gap);
             const radius = Math.min(layout.radius, Math.min(cellWidth, cellHeight) / 2);
-            drawPhoto(ctx, photo, x, y, cellWidth, cellHeight, radius, true);
-            watermarkPhotoRects.push({ photo, index, x, y, width: cellWidth, height: cellHeight });
+            const rect = drawGridPhoto(ctx, photo, x, y, cellWidth, cellHeight, radius, fitMode);
+            watermarkPhotoRects.push({ photo, index, ...rect });
           });
           return;
         }
@@ -16774,6 +16978,16 @@
         }
 
         if (layout.type === "grid") {
+          const fitMode = getGridFitMode();
+          if (fitMode === "masonry") {
+            const plan = buildMasonryLayout(photos, width, padding, gap, getGridColumns(count));
+            plan.items.forEach((item) => {
+              const radius = Math.min(layout.radius, Math.min(item.width, item.height) / 2);
+              drawPhoto(ctx, item.photo, item.x, item.y, item.width, item.height, radius, true);
+              watermarkPhotoRects.push({ ...item });
+            });
+            return;
+          }
           const columns = getGridColumns(count);
           const rows = Math.ceil(count / columns);
           const cell = Math.max(2, (width - padding * 2 - gap * (columns - 1)) / columns);
@@ -16790,8 +17004,8 @@
             const x = rowStartX + column * (cell + gap);
             const y = startY + row * (cell + gap);
             const radius = Math.min(layout.radius, cell / 2);
-            drawPhoto(ctx, photo, x, y, cell, cell, radius, true);
-            watermarkPhotoRects.push({ photo, index, x, y, width: cell, height: cell });
+            const rect = drawGridPhoto(ctx, photo, x, y, cell, cell, radius, fitMode);
+            watermarkPhotoRects.push({ photo, index, ...rect });
           });
           return;
         }
@@ -19511,6 +19725,15 @@
             const percent = clampNumber(Number(ui.subtitleRatio.value), 0, 50);
             appState.layout.subtitleRatio = percent / 100;
             if (ui.subtitleRatioValue) ui.subtitleRatioValue.textContent = `${Math.round(percent)}%`;
+            requestRender();
+          });
+        }
+
+        if (ui.gridFitMode) {
+          ui.gridFitMode.addEventListener("change", () => {
+            const nextMode = ui.gridFitMode.value;
+            appState.layout.gridFitMode =
+              nextMode === "masonry" || nextMode === "contain" ? nextMode : "cover";
             requestRender();
           });
         }
