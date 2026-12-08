@@ -15840,11 +15840,21 @@
 
         if (metrics.shadowEnabled && fitted.type !== "music-player") {
           const shadowScale = getContextShadowScale(ctx);
+          const gridMode = isGridLayoutMode();
+          // 宫格 gap 很小，沿用用户的大模糊会把相邻卡片糊成一条灰边。
+          // 宫格内收敛到更克制的阴影，同时保留圆角路径让四角阴影完整。
+          const shadowBlur = gridMode ? Math.min(metrics.shadowBlur, 5) : metrics.shadowBlur;
+          const shadowOffsetX = gridMode
+            ? clampNumber(metrics.shadowOffsetX, -2, 2)
+            : metrics.shadowOffsetX;
+          const shadowOffsetY = gridMode
+            ? Math.min(metrics.shadowOffsetY, 2)
+            : metrics.shadowOffsetY;
           ctx.save();
           ctx.shadowColor = metrics.shadowColor;
-          ctx.shadowBlur = metrics.shadowBlur * Math.max(shadowScale.x, shadowScale.y);
-          ctx.shadowOffsetX = metrics.shadowOffsetX * shadowScale.x;
-          ctx.shadowOffsetY = metrics.shadowOffsetY * shadowScale.y;
+          ctx.shadowBlur = shadowBlur * Math.max(shadowScale.x, shadowScale.y);
+          ctx.shadowOffsetX = shadowOffsetX * shadowScale.x;
+          ctx.shadowOffsetY = shadowOffsetY * shadowScale.y;
 
           if (framed && fitted.type === "stamp") {
             // 邮票孔是透明区域，直接对带孔的边框投射阴影，避免孔洞被底色填满。
@@ -15882,7 +15892,8 @@
             } else {
               roundedRectPath(ctx, shadowLeft, shadowTop, shadowWidth, shadowHeight, frameRadius);
             }
-            ctx.fillStyle = framed ? fitted.color : "#000";
+            // fill 只是阴影的投射源；图片随后会用同一圆角路径裁切并覆盖内部。
+            ctx.fillStyle = framed ? fitted.color : "#ffffff";
             ctx.fill();
           }
           ctx.restore();
@@ -16761,6 +16772,14 @@
         });
       }
 
+      function isGridLayoutMode() {
+        return (
+          appState.layout.type === "grid" ||
+          appState.layout.type === "vertical-grid" ||
+          appState.layout.type === "horizontal-grid"
+        );
+      }
+
       function getGridFitMode() {
         const mode = appState.layout.gridFitMode;
         if (mode === "masonry") return "masonry";
@@ -16812,9 +16831,8 @@
         const drawX = x + (width - drawWidth) / 2;
         const drawY = y + (height - drawHeight) / 2;
 
-        ctx.save();
-        roundedRectPath(ctx, x, y, width, height, radius);
-        ctx.clip();
+        // 不在格子外层再 clip：drawPhoto 已经用图片自己的圆角路径裁切内容，
+        // 若这里先 clip 会把阴影四角切掉，留下直角缺口。
         drawPhoto(
           ctx,
           photo,
@@ -16825,7 +16843,6 @@
           Math.min(radius, Math.min(drawWidth, drawHeight) / 2),
           false
         );
-        ctx.restore();
 
         return { x: drawX, y: drawY, width: drawWidth, height: drawHeight };
       }
