@@ -5177,8 +5177,19 @@
                       <option value="scatterHeart">散落爱心</option>
                       <option value="scatterStar">散落星星</option>
                       <option value="scatterSnow">散落雪花</option>
+                      <option value="custom">自定义图片</option>
                     </select>
                   </div>
+                  <div class="texture-select-row" id="borderCustomPatternRow" hidden>
+                    <span>自定义底纹</span>
+                    <button class="bg-upload-btn" id="borderCustomPatternUploadBtn" type="button">+ 上传图片</button>
+                    <input id="borderCustomPatternUploader" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+                  </div>
+                  <label class="setting-row" id="borderCustomPatternScaleRow" hidden>
+                    <span>底纹缩放</span>
+                    <input id="borderCustomPatternScale" type="range" min="0.1" max="3" step="0.1" value="1" aria-label="自定义底纹缩放" />
+                    <output id="borderCustomPatternScaleValue">1.0×</output>
+                  </label>
                   <div class="color-setting-row" id="borderPatternColorRow" hidden>
                     <span>底纹颜色</span>
                     <div class="color-setting-value"><input id="borderPatternColor" type="color" value="#d9c7b5" aria-label="边框底纹颜色" />
@@ -6375,9 +6386,12 @@
         "gridStar",
         "scatterHeart",
         "scatterStar",
-        "scatterSnow"
+        "scatterSnow",
+        "custom"
       ];
       const BORDER_PATTERN_MAX_OPERATIONS = 12000;
+      const CUSTOM_BORDER_PATTERN_ASSET_ID = "border-custom-pattern";
+      const CUSTOM_BORDER_PATTERN_STORAGE_KEY = "photo-studio.custom-border-pattern.v1";
       const BORDER_PATTERN_SIZE_MIN = 10;
       const BORDER_PATTERN_SIZE_MAX = 100;
       const BORDER_PATTERN_DENSITY_MIN = 10;
@@ -6404,6 +6418,11 @@
           BORDER_PATTERN_DENSITY_MIN,
           BORDER_PATTERN_DENSITY_MAX
         );
+      }
+
+      function normalizeCustomPatternScale(value) {
+        const scale = Number(value);
+        return clampNumber(Number.isFinite(scale) ? scale : 1, 0.1, 3);
       }
 
       function normalizeBorderInnerShape(value) {
@@ -6434,7 +6453,9 @@
         };
       }
 
-      const BACKGROUND_PATTERN_TYPES = BORDER_PATTERN_TYPES.filter((type) => type !== "solid");
+      const BACKGROUND_PATTERN_TYPES = BORDER_PATTERN_TYPES.filter(
+        (type) => type !== "solid" && type !== "custom"
+      );
 
       function normalizeBackgroundPatternSettings(value) {
         const settings = value && typeof value === "object" ? value : {};
@@ -6533,6 +6554,8 @@
             patternSize: 30,
             patternDensity: 50,
             patternColor: "#d9c7b5",
+            customPatternImage: null,
+            customPatternScale: 1,
             innerShape: "rect",
             innerFrame: {
               enabled: false,
@@ -6971,6 +6994,12 @@
         borderPatternDensityRow: $("borderPatternDensityRow"),
         borderPatternDensity: $("borderPatternDensity"),
         borderPatternDensityValue: $("borderPatternDensityValue"),
+        borderCustomPatternRow: $("borderCustomPatternRow"),
+        borderCustomPatternUploadBtn: $("borderCustomPatternUploadBtn"),
+        borderCustomPatternUploader: $("borderCustomPatternUploader"),
+        borderCustomPatternScaleRow: $("borderCustomPatternScaleRow"),
+        borderCustomPatternScale: $("borderCustomPatternScale"),
+        borderCustomPatternScaleValue: $("borderCustomPatternScaleValue"),
         borderThicknessRow: $("borderThicknessRow"),
         borderThickness: $("borderThickness"),
         borderThicknessValue: $("borderThicknessValue"),
@@ -7274,7 +7303,13 @@
 
       function cloneStyleValue(value) {
         try {
-          return JSON.parse(JSON.stringify(value));
+          const clone = JSON.parse(JSON.stringify(value));
+          // Image 对象无法被 JSON 序列化，边框克隆时单独保留自定义底纹。
+          if (value && typeof value === "object" && value.customPatternImage) {
+            clone.customPatternImage = value.customPatternImage;
+            clone.customPatternUrl = value.customPatternUrl || "";
+          }
+          return clone;
         } catch (error) {
           return value && typeof value === "object" ? { ...value } : value;
         }
@@ -7576,6 +7611,7 @@
         const borderPatternType = normalizeBorderPatternType(border.patternType);
         const borderPatternSize = Math.round(normalizeBorderPatternSize(border.patternSize));
         const borderPatternDensity = Math.round(normalizeBorderPatternDensity(border.patternDensity));
+        const borderCustomPatternScale = normalizeCustomPatternScale(border.customPatternScale);
         const borderPatternColor = /^#[0-9a-f]{6}$/i.test(String(border.patternColor || ""))
           ? border.patternColor
           : "#d9c7b5";
@@ -7634,6 +7670,15 @@
         if (ui.borderPatternSizeValue) ui.borderPatternSizeValue.textContent = `${borderPatternSize}px`;
         if (ui.borderPatternDensity) ui.borderPatternDensity.value = String(borderPatternDensity);
         if (ui.borderPatternDensityValue) ui.borderPatternDensityValue.textContent = String(borderPatternDensity);
+        if (ui.borderCustomPatternScale) ui.borderCustomPatternScale.value = String(borderCustomPatternScale);
+        if (ui.borderCustomPatternScaleValue) {
+          ui.borderCustomPatternScaleValue.textContent = `${borderCustomPatternScale.toFixed(1)}×`;
+        }
+        if (ui.borderCustomPatternUploadBtn) {
+          ui.borderCustomPatternUploadBtn.textContent = border.customPatternImage
+            ? "更换图片"
+            : "+ 上传图片";
+        }
         if (ui.borderPatternColor) ui.borderPatternColor.value = borderPatternColor;
         if (ui.borderPatternColorValue) ui.borderPatternColorValue.textContent = borderPatternColor;
         if (ui.innerFrameToggle) ui.innerFrameToggle.checked = innerFrame.enabled;
@@ -7670,7 +7715,8 @@
         const musicPlayerBorder = borderType === "music-player";
         const patternedBorder = borderType !== "ipod-classic" && !musicPlayerBorder;
         const patternEnabled = patternedBorder && borderPatternType !== "none";
-        const patternTextureEnabled = patternEnabled && borderPatternType !== "solid";
+        const customPatternEnabled = patternEnabled && borderPatternType === "custom";
+        const patternTextureEnabled = patternEnabled && borderPatternType !== "solid" && !customPatternEnabled;
         if (ui.borderColorRow) ui.borderColorRow.hidden = fixedBorderLayout || musicPlayerBorder;
         if (ui.borderThicknessRow) ui.borderThicknessRow.hidden = fixedBorderLayout || musicPlayerBorder;
         if (ui.borderBottomRow) ui.borderBottomRow.hidden = borderType !== "polaroid";
@@ -7681,6 +7727,10 @@
         if (ui.borderPatternColorRow) ui.borderPatternColorRow.hidden = !patternTextureEnabled;
         if (ui.borderPatternSizeRow) ui.borderPatternSizeRow.hidden = !patternTextureEnabled;
         if (ui.borderPatternDensityRow) ui.borderPatternDensityRow.hidden = !patternTextureEnabled;
+        if (ui.borderCustomPatternRow) ui.borderCustomPatternRow.hidden = !customPatternEnabled;
+        if (ui.borderCustomPatternScaleRow) {
+          ui.borderCustomPatternScaleRow.hidden = !customPatternEnabled;
+        }
         const imageFrameAvailable = borderType !== "ipod-classic" && !musicPlayerBorder;
         if (ui.imageInnerSettingsCard) ui.imageInnerSettingsCard.hidden = !imageFrameAvailable || !styleEditable;
         if (ui.borderShapeRow) ui.borderShapeRow.hidden = !imageFrameAvailable;
@@ -7990,6 +8040,23 @@
         }
         records.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
 
+        let restoredCustomPattern = false;
+        const customPatternRecord = records.find(
+          (record) => record && record.id === CUSTOM_BORDER_PATTERN_ASSET_ID && record.blob
+        );
+        if (customPatternRecord) {
+          try {
+            const decoded = await decodeAssetBlob(customPatternRecord.blob);
+            appState.layout.border.customPatternImage = decoded.image;
+            appState.layout.border.customPatternUrl = decoded.objectUrl;
+            appState.layout.border.customPatternScale = readCustomBorderPatternScale();
+            appState.layout.border.patternType = "custom";
+            restoredCustomPattern = true;
+          } catch (error) {
+            console.warn("恢复自定义边框底纹失败", error);
+          }
+        }
+
         let added = 0;
         for (const record of records) {
           const list = getAssetListByType(record.type);
@@ -8021,12 +8088,15 @@
           }
         }
 
-        if (added > 0) {
-          saveAssetNameMetadata();
-          renderStampLibrary();
-          renderStickerLibrary();
-          updateStampInteractionState();
-          renderAssetLibrary();
+        if (added > 0 || restoredCustomPattern) {
+          if (added > 0) {
+            saveAssetNameMetadata();
+            renderStampLibrary();
+            renderStickerLibrary();
+            updateStampInteractionState();
+            renderAssetLibrary();
+          }
+          if (restoredCustomPattern) updateLayoutControls();
           requestRender();
         }
         return added;
@@ -13541,6 +13611,8 @@
           patternType: normalizeBorderPatternType(border.patternType),
           patternSize: normalizeBorderPatternSize(border.patternSize),
           patternDensity: normalizeBorderPatternDensity(border.patternDensity),
+          customPatternImage: border.customPatternImage || null,
+          customPatternScale: normalizeCustomPatternScale(border.customPatternScale),
           patternColor: /^#[0-9a-f]{6}$/i.test(String(border.patternColor || ""))
             ? border.patternColor
             : "#d9c7b5",
@@ -15187,6 +15259,105 @@
         drawScatterElementBorderPattern(ctx, left, top, width, height, color, density, size, inner, "snow");
       }
 
+      function readCustomBorderPatternScale() {
+        try {
+          const raw = localStorage.getItem(CUSTOM_BORDER_PATTERN_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : null;
+          return normalizeCustomPatternScale(parsed && parsed.scale);
+        } catch (error) {
+          return 1;
+        }
+      }
+
+      function saveCustomBorderPatternScale(scale) {
+        try {
+          localStorage.setItem(
+            CUSTOM_BORDER_PATTERN_STORAGE_KEY,
+            JSON.stringify({ scale: normalizeCustomPatternScale(scale) })
+          );
+        } catch (error) {
+          // 本地存储不可用时不阻断底纹编辑。
+        }
+      }
+
+      async function loadCustomBorderPatternFile(file) {
+        if (!file || !isImageFile(file)) {
+          showToast("请选择 JPG / PNG / WEBP 底纹图片", "error");
+          if (ui.borderCustomPatternUploader) ui.borderCustomPatternUploader.value = "";
+          return false;
+        }
+        if (typeof file.size === "number" && file.size > MAX_STAMP_IMAGE_SIZE) {
+          showToast("底纹图片不能超过 20MB", "error");
+          if (ui.borderCustomPatternUploader) ui.borderCustomPatternUploader.value = "";
+          return false;
+        }
+
+        let decoded;
+        try {
+          decoded = await decodeAssetBlob(file);
+        } catch (error) {
+          showToast("底纹图片加载失败，请更换文件", "error");
+          if (ui.borderCustomPatternUploader) ui.borderCustomPatternUploader.value = "";
+          return false;
+        }
+
+        const target = getStyleBorder();
+        target.patternType = "custom";
+        target.customPatternImage = decoded.image;
+        target.customPatternUrl = decoded.objectUrl;
+        target.customPatternScale = normalizeCustomPatternScale(target.customPatternScale);
+        saveCustomBorderPatternScale(target.customPatternScale);
+
+        // 自定义底纹图片独立持久化；比例单独放 localStorage，读取失败时回退到 1×。
+        void saveImage({
+          id: CUSTOM_BORDER_PATTERN_ASSET_ID,
+          type: "custom-pattern",
+          name: file.name || "自定义边框底纹",
+          blob: file,
+          mime: file.type || "",
+          createdAt: Date.now()
+        }).catch(() => {
+          showToast("底纹已应用，但本地保存失败", "error");
+        });
+
+        updateLayoutControls();
+        requestRender();
+        showToast("自定义底纹已应用", "success");
+        if (ui.borderCustomPatternUploader) ui.borderCustomPatternUploader.value = "";
+        return true;
+      }
+
+      function drawCustomBorderPattern(ctx, left, top, width, height, metrics) {
+        const image = metrics && metrics.customPatternImage;
+        if (!image || !image.width || !image.height) return false;
+
+        const scale = normalizeCustomPatternScale(metrics.customPatternScale);
+        const baseSize = normalizeBorderPatternSize(metrics.patternSize);
+        const tileSize = Math.round(clampNumber(baseSize * scale, 8, 512));
+        const tile = document.createElement("canvas");
+        tile.width = tileSize;
+        tile.height = tileSize;
+        const tileCtx = tile.getContext("2d");
+        if (!tileCtx) return false;
+        tileCtx.drawImage(image, 0, 0, tileSize, tileSize);
+
+        let pattern;
+        try {
+          pattern = ctx.createPattern(tile, "repeat");
+        } catch (error) {
+          return false;
+        }
+        if (!pattern) return false;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = pattern;
+        ctx.fillRect(left, top, width, height);
+        ctx.restore();
+        return true;
+      }
+
       function drawBorderPatternTexture(ctx, left, top, width, height, metrics, radius, inner) {
         const type = normalizeBorderPatternType(metrics.patternType);
         if (type === "none" || width <= 0 || height <= 0) return;
@@ -15224,6 +15395,8 @@
 
         if (type === "solid") {
           // 纯色底纹：白底已经铺好，不再叠加图案。
+        } else if (type === "custom") {
+          drawCustomBorderPattern(ctx, left, top, width, height, metrics);
         } else if (type === "grid") {
           drawGridBorderPattern(ctx, left, top, width, height, step, color, density);
         } else if (type === "dot") {
@@ -15293,8 +15466,11 @@
           expand
         );
         addBorderInnerPath(ctx, inner.x, inner.y, inner.width, inner.height, metrics, innerRadius);
+        const customPatternUnderlay = metrics.patternType === "custom" && metrics.customPatternImage;
         ctx.fillStyle = settings.fillColor;
+        if (customPatternUnderlay) ctx.globalAlpha = 0.84;
         ctx.fill("evenodd");
+        ctx.globalAlpha = 1;
 
         ctx.strokeStyle = settings.borderColor;
         ctx.lineWidth = Math.max(1, Math.min(2, Math.min(outerWidth, outerHeight) * 0.0025));
@@ -19821,7 +19997,38 @@
                 getStyleBorder().patternColor === "#d9c7b5") {
               getStyleBorder().patternColor = "#dbe9f7";
             }
+            if (getStyleBorder().patternType === "custom" &&
+                !getStyleBorder().customPatternImage) {
+              showToast("请先上传一张底纹图片", "error");
+            }
             updateLayoutControls();
+            requestRender();
+          });
+        }
+        if (ui.borderCustomPatternUploadBtn && ui.borderCustomPatternUploader) {
+          ui.borderCustomPatternUploadBtn.addEventListener("click", () => {
+            ui.borderCustomPatternUploader.click();
+          });
+          ui.borderCustomPatternUploader.addEventListener("change", (event) => {
+            const file = event && event.target && event.target.files
+              ? event.target.files[0]
+              : null;
+            if (file) {
+              void loadCustomBorderPatternFile(file).catch(() => {
+                showToast("底纹图片加载失败，请更换文件", "error");
+              });
+            }
+            ui.borderCustomPatternUploader.value = "";
+          });
+        }
+        if (ui.borderCustomPatternScale) {
+          ui.borderCustomPatternScale.addEventListener("input", () => {
+            const value = normalizeCustomPatternScale(ui.borderCustomPatternScale.value);
+            getStyleBorder().customPatternScale = value;
+            if (ui.borderCustomPatternScaleValue) {
+              ui.borderCustomPatternScaleValue.textContent = `${value.toFixed(1)}×`;
+            }
+            saveCustomBorderPatternScale(value);
             requestRender();
           });
         }
