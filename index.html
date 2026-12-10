@@ -5168,6 +5168,143 @@
     .export-button svg {
       color: #f0d6dd;
     }
+
+    /* Layout panel: three clearly separated sections */
+    .layout-section {
+      margin: 12px 0;
+      border: 1px solid #ececec;
+      border-radius: 16px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .layout-section > summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 13px;
+      list-style: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, #faf7f8, #ffffff 70%);
+    }
+
+    .layout-section > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .layout-section > summary::after {
+      content: "+";
+      margin-left: auto;
+      color: #a6979d;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .layout-section[open] > summary::after {
+      content: "−";
+    }
+
+    .layout-section[open] > summary {
+      border-bottom: 1px solid #f2f2f2;
+    }
+
+    .layout-section-index {
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background: #7a666d;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 850;
+    }
+
+    .layout-section-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .layout-section-copy strong {
+      color: #3d3d3d;
+      font-size: 13px;
+      font-weight: 850;
+    }
+
+    .layout-section-copy small {
+      color: #9a8b91;
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    .layout-section-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 10px 12px;
+    }
+
+    .layout-section-body > .settings-card {
+      border-color: #f0eef0;
+    }
+
+    .canvas-pattern-settings,
+    .canvas-custom-pattern-settings {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border: 1px solid #f0eef0;
+      border-radius: 12px;
+      background: #fcfbfc;
+    }
+
+    .custom-pattern-picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 2px 0 8px;
+    }
+
+    .custom-pattern-picker-head > div:first-child {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .custom-pattern-picker-head strong {
+      color: #2f2a2d;
+      font-size: 9px;
+      font-weight: 800;
+    }
+
+    .custom-pattern-picker-head span {
+      color: #9b8d91;
+      font-size: 8px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .custom-pattern-picker-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: none;
+    }
+
+    @media (max-width: 420px) {
+      .layout-section-body {
+        padding: 8px 7px 10px;
+      }
+
+      .layout-section-copy strong {
+        font-size: 12px;
+      }
+    }
 </style>
 </head>
 
@@ -5414,6 +5551,15 @@
                 <span class="stage-badge">实时</span>
               </div>
 
+              <details class="layout-section" id="layoutSectionA" open>
+                <summary>
+                  <span class="layout-section-index">A</span>
+                  <span class="layout-section-copy">
+                    <strong>全局排版布局</strong>
+                    <small>排列方式、宫格填充、间距、外边距与单图微调</small>
+                  </span>
+                </summary>
+                <div class="layout-section-body">
               <div class="layout-grid" role="group" aria-label="排版方式">
                 <button class="layout-option is-active" type="button" data-layout-type="vertical" aria-pressed="true">
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -5598,9 +5744,20 @@
                   <output id="radiusValue">0px</output>
                 </label>
               </div>
+                </div>
+              </details>
 
+              <details class="layout-section" id="layoutSectionB" open>
+                <summary>
+                  <span class="layout-section-index">B</span>
+                  <span class="layout-section-copy">
+                    <strong>图片边框与内框</strong>
+                    <small>拍立得、边框厚度、边框底纹、内框色带与羽化</small>
+                  </span>
+                </summary>
+                <div class="layout-section-body">
               <div class="settings-card" id="borderStyleCard">
-                <p class="settings-section-title">边框样式</p>
+                <p class="settings-section-title">图片边框</p>
                 <p class="free-style-hint" id="freeStyleHint" hidden>请先在画布中点选一张图片，再调整它的边框与阴影。</p>
                 <div class="free-style-toolbar" id="freeStyleToolbar" hidden>
                   <span id="freeStyleTargetLabel">当前图片</span>
@@ -5635,8 +5792,8 @@
                     <code id="borderColorValue">#ffffff</code></div>
                   </div>
                   <div class="texture-select-row" id="borderPatternRow">
-                    <span>边框底纹</span>
-                    <select id="borderPattern" aria-label="边框底纹">
+                    <span>边框底纹 (Frame Pattern)</span>
+                    <select id="borderPattern" aria-label="边框底纹 (Frame Pattern)">
                       <option value="none">无底纹</option>
                       <option value="solid">纯色</option>
                       <option value="grid">方格纹</option>
@@ -5677,12 +5834,12 @@
                   <div class="stamp-library border-texture-library" id="borderTextureLibraryBlock" hidden>
                     <div class="stamp-library-head">
                       <div>
-                        <strong>我的底纹库</strong>
+                        <strong>边框底纹库</strong>
                         <span id="borderTextureLibraryCount">0 个素材</span>
                       </div>
                     </div>
                     <div id="borderTextureLibraryGrid" class="stamp-library-grid" role="listbox" aria-label="我的边框底纹库"></div>
-                    <p class="stamp-library-note">点击缩略图直接套用；悬停或聚焦缩略图可重命名、删除。</p>
+                    <p class="stamp-library-note">仅用于照片外框；点击缩略图直接套用，悬停或聚焦缩略图可重命名、删除。</p>
                   </div>
                   <div class="color-setting-row" id="borderPatternColorRow" hidden>
                     <span>底纹颜色</span>
@@ -5820,6 +5977,18 @@
                 </div>
               </div>
 
+                </div>
+              </details>
+
+              <details class="layout-section" id="layoutSectionC" open>
+                <summary>
+                  <span class="layout-section-index">C</span>
+                  <span class="layout-section-copy">
+                    <strong>画布背景与底纹</strong>
+                    <small>纯色、模糊、背景图、画布底纹与叠加质感（只作用于最底层画布）</small>
+                  </span>
+                </summary>
+                <div class="layout-section-body">
               <details class="background-settings" open>
                 <summary>画布背景设置</summary>
 
@@ -5922,16 +6091,16 @@
                 <p class="info-note">毛玻璃反光仅作用于“原图模糊”背景；磨砂颗粒会叠加在所有背景类型上，不改变主图清晰度。</p>
               </details>
 
-              <details class="background-settings bg-advanced-settings">
-                <summary>背景底纹设置</summary>
+              <details class="background-settings bg-advanced-settings canvas-pattern-settings">
+                <summary>画布底纹 (Canvas Pattern)</summary>
                 <div class="check-row">
-                  <label for="bgPatternToggle">启用背景底纹</label>
-                  <input id="bgPatternToggle" type="checkbox" aria-label="启用背景底纹" />
+                  <label for="bgPatternToggle">启用画布底纹</label>
+                  <input id="bgPatternToggle" type="checkbox" aria-label="启用画布底纹" />
                 </div>
                 <div id="bgPatternSettings" hidden>
                   <div class="texture-select-row">
-                    <span>底纹类型</span>
-                    <select id="bgPatternType" aria-label="背景底纹类型">
+                    <span>画布底纹类型</span>
+                    <select id="bgPatternType" aria-label="画布底纹类型">
                       <option value="none">无底纹</option>
                       <option value="grid">方格纹</option>
                       <option value="dot">波点</option>
@@ -5945,25 +6114,67 @@
                     </select>
                   </div>
                   <div class="color-setting-row">
-                    <span>底纹颜色</span>
-                    <div class="color-setting-value"><input id="bgPatternColor" type="color" value="#000000" aria-label="背景底纹颜色" />
+                    <span>画布底纹颜色</span>
+                    <div class="color-setting-value"><input id="bgPatternColor" type="color" value="#000000" aria-label="画布底纹颜色" />
                     <code id="bgPatternColorValue">#000000</code></div>
                   </div>
                   <label class="setting-row">
-                    <span>图案大小</span>
-                    <input id="bgPatternSize" type="range" min="10" max="100" step="1" value="20" aria-label="背景底纹大小" />
+                    <span>画布底纹大小</span>
+                    <input id="bgPatternSize" type="range" min="10" max="100" step="1" value="20" aria-label="画布底纹大小" />
                     <output id="bgPatternSizeValue">20px</output>
                   </label>
                   <label class="setting-row">
-                    <span>图案密度</span>
-                    <input id="bgPatternDensity" type="range" min="10" max="100" step="1" value="50" aria-label="背景底纹密度" />
+                    <span>画布底纹密度</span>
+                    <input id="bgPatternDensity" type="range" min="10" max="100" step="1" value="50" aria-label="画布底纹密度" />
                     <output id="bgPatternDensityValue">50</output>
                   </label>
-                  <p class="settings-note">底纹铺满整张画布，始终位于主图与照片边框下方。</p>
+                  <p class="settings-note">仅铺满最底层画布，不会进入照片边框区域，也不影响“边框底纹”。</p>
                 </div>
               </details>
 
-              <p class="info-note">排版参数立即写入 appState.layout；画布背景写入 appState.background；背景底纹属于背景层；图片内框逐张应用在每张照片上。</p>
+              <details class="background-settings bg-advanced-settings canvas-custom-pattern-settings" id="backgroundCustomPatternDetails">
+                <summary>自定义画布底纹</summary>
+                <div class="check-row">
+                  <label for="bgCustomPatternToggle">启用自定义画布底纹</label>
+                  <input id="bgCustomPatternToggle" type="checkbox" aria-label="启用自定义画布底纹" />
+                </div>
+                <div id="bgCustomPatternSettings" hidden>
+                  <div class="custom-pattern-picker-head">
+                    <div>
+                      <strong>画布底纹素材</strong>
+                      <span id="bgCustomPatternName">未选择</span>
+                    </div>
+                    <div class="custom-pattern-picker-actions">
+                      <button class="stamp-library-upload" id="bgCustomPatternPickBtn" type="button">选择底纹素材</button>
+                      <button class="stamp-library-manage" id="bgCustomPatternClearBtn" type="button">清除</button>
+                    </div>
+                  </div>
+                  <div class="stamp-library-grid" id="bgCustomPatternLibraryGrid" role="listbox" aria-label="画布底纹素材库" hidden></div>
+                  <div class="texture-select-row">
+                    <span>铺法</span>
+                    <select id="bgCustomPatternMode" aria-label="画布底纹铺法">
+                      <option value="tile">平铺</option>
+                      <option value="scatter">散落</option>
+                      <option value="cover">铺满</option>
+                    </select>
+                  </div>
+                  <label class="setting-row" id="bgCustomPatternScaleRow">
+                    <span>图案缩放</span>
+                    <input id="bgCustomPatternScale" type="range" min="0.1" max="10" step="0.1" value="1" aria-label="画布底纹缩放" />
+                    <output id="bgCustomPatternScaleValue">1.0×</output>
+                  </label>
+                  <label class="setting-row" id="bgCustomPatternDensityRow" hidden>
+                    <span>散落密度</span>
+                    <input id="bgCustomPatternDensity" type="range" min="10" max="100" step="1" value="50" aria-label="画布底纹散落密度" />
+                    <output id="bgCustomPatternDensityValue">50</output>
+                  </label>
+                  <p class="settings-note">读取“边框底纹库”的素材，只铺在最底层画布（0,0 到画布右下角），不受图片外边距和边框厚度影响。</p>
+                </div>
+              </details>
+
+              <p class="info-note">A 区只控制版式；B 区的边框底纹只作用于照片外框，内框逐张应用；C 区的画布底纹只作用于最底层画布，二者数据完全独立。</p>
+                </div>
+              </details>
             </section>
 
             <!-- 水印 -->
@@ -6295,8 +6506,8 @@
             <section class="tab-panel" id="panel-background" data-panel="background" role="tabpanel" aria-labelledby="tab-background" hidden>
               <div class="panel-heading">
                 <div>
-                  <h2>底纹</h2>
-                  <p>叠加在成图之上的防盗纹理层</p>
+                  <h2>肌理</h2>
+                  <p>叠加在成图之上的防盗纹理层（与画布底纹、边框底纹独立）</p>
                 </div>
                 <span class="stage-badge">实时</span>
               </div>
@@ -6441,7 +6652,7 @@
                 <div class="stamp-library texture-library">
                   <div class="stamp-library-head">
                     <div>
-                      <strong>底纹图库</strong>
+                      <strong>叠加肌理库</strong>
                       <span id="textureLibraryCount">0 个素材</span>
                     </div>
                     <div class="stamp-library-actions">
@@ -6449,8 +6660,8 @@
                       <button id="uploadTextureLibraryBtn" class="stamp-library-upload" type="button">+ 上传底纹</button>
                     </div>
                   </div>
-                  <div id="textureLibraryGrid" class="stamp-library-grid" role="listbox" aria-label="自定义底纹图库"></div>
-                  <p class="stamp-library-note">底纹图库与顶部素材库共用同一份数据；点击缩略图即可立即应用。</p>
+                  <div id="textureLibraryGrid" class="stamp-library-grid" role="listbox" aria-label="自定义叠加肌理图库"></div>
+                  <p class="stamp-library-note">与顶部“叠加肌理”素材库共用同一份数据；点击缩略图即可应用为防盗纹理。</p>
                 </div>
 
                 <p class="info-note">自定义底纹按图案原始比例平铺；“铺满整图”会等比放大图案，使其覆盖整个画布。</p>
@@ -6561,7 +6772,7 @@
                 <path d="M4 16.6 8.3 12a1.7 1.7 0 0 1 2.4 0l3.9 4.1M4 5.2h16M4 20h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
                 <path d="M15.2 16.6 17 14.7a1.6 1.6 0 0 1 2.3 0l.8 1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
               </svg>
-              <span>底纹</span>
+              <span>肌理</span>
             </button>
             <button class="tab-button" id="tab-export" type="button" role="tab" data-tab="export" aria-selected="false" aria-controls="panel-export" tabindex="-1">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -6676,10 +6887,10 @@
           贴纸图库<span class="asset-tab-count" data-tab-count="sticker">0</span>
         </button>
         <button class="asset-tab" type="button" role="tab" data-asset-tab="texture" aria-selected="false" aria-controls="assetGrid">
-          画布底纹<span class="asset-tab-count" data-tab-count="texture">6</span>
+          叠加肌理<span class="asset-tab-count" data-tab-count="texture">6</span>
         </button>
         <button class="asset-tab" type="button" role="tab" data-asset-tab="borderTexture" aria-selected="false" aria-controls="assetGrid">
-          底纹图库<span class="asset-tab-count" data-tab-count="borderTexture">0</span>
+          边框底纹库<span class="asset-tab-count" data-tab-count="borderTexture">0</span>
         </button>
         <button class="asset-tab" type="button" role="tab" data-asset-tab="background" aria-selected="false" aria-controls="assetGrid">
           自定义背景<span class="asset-tab-count" data-tab-count="background">6</span>
@@ -6986,6 +7197,57 @@
         };
       }
 
+      const BACKGROUND_CUSTOM_PATTERN_STORAGE_KEY = "photo-studio.background-custom-pattern.v1";
+      const BACKGROUND_CUSTOM_PATTERN_MODES = ["tile", "scatter", "cover"];
+      const BACKGROUND_CUSTOM_PATTERN_SCALE_MIN = 0.1;
+      const BACKGROUND_CUSTOM_PATTERN_SCALE_MAX = 10;
+      const BACKGROUND_CUSTOM_PATTERN_DENSITY_MIN = 10;
+      const BACKGROUND_CUSTOM_PATTERN_DENSITY_MAX = 100;
+
+      function normalizeBackgroundCustomPatternSettings(value) {
+        const settings = value && typeof value === "object" ? value : {};
+        return {
+          patternType: settings.patternType === "custom" ? "custom" : "none",
+          patternTextureId: typeof settings.patternTextureId === "string" ? settings.patternTextureId : "",
+          patternUrl: typeof settings.patternUrl === "string" ? settings.patternUrl : "",
+          patternName: typeof settings.patternName === "string" ? settings.patternName : "",
+          patternMode: BACKGROUND_CUSTOM_PATTERN_MODES.includes(settings.patternMode) ? settings.patternMode : "tile",
+          patternScale: clampNumber(Number(settings.patternScale), BACKGROUND_CUSTOM_PATTERN_SCALE_MIN, BACKGROUND_CUSTOM_PATTERN_SCALE_MAX),
+          patternDensity: Math.round(clampNumber(Number(settings.patternDensity), BACKGROUND_CUSTOM_PATTERN_DENSITY_MIN, BACKGROUND_CUSTOM_PATTERN_DENSITY_MAX))
+        };
+      }
+
+      function readBackgroundCustomPatternSettings() {
+        try {
+          const storage = getShortcutStorage();
+          if (!storage) return normalizeBackgroundCustomPatternSettings(null);
+          const raw = storage.getItem(BACKGROUND_CUSTOM_PATTERN_STORAGE_KEY);
+          if (!raw) return normalizeBackgroundCustomPatternSettings(null);
+          return normalizeBackgroundCustomPatternSettings(JSON.parse(raw));
+        } catch (error) {
+          return normalizeBackgroundCustomPatternSettings(null);
+        }
+      }
+
+      function saveBackgroundCustomPatternSettings() {
+        try {
+          const storage = getShortcutStorage();
+          if (!storage) return;
+          const background = appState.background;
+          storage.setItem(BACKGROUND_CUSTOM_PATTERN_STORAGE_KEY, JSON.stringify({
+            patternType: background.patternType,
+            patternTextureId: background.patternTextureId,
+            patternUrl: background.patternUrl,
+            patternName: background.patternName,
+            patternMode: background.patternMode,
+            patternScale: background.patternScale,
+            patternDensity: background.patternDensity
+          }));
+        } catch (error) {
+          // 本地存储不可用时只保留会话内设置。
+        }
+      }
+
       const BLEND_MODES = [
         "source-over",
         "multiply",
@@ -7122,6 +7384,15 @@
             size: 20,
             density: 50
           },
+          // 画布专属的自定义底纹，素材引用 borderTextureLibrary。
+          patternType: "none",
+          patternImage: null,
+          patternTextureId: "",
+          patternUrl: "",
+          patternName: "",
+          patternMode: "tile",
+          patternScale: 1,
+          patternDensity: 50
         },
         // 每个水印层独立保存文字、排布、透明度与混合模式。
         watermarks: [],
@@ -7129,8 +7400,9 @@
         stampLibrary: [],
         // 贴纸独立于印章：贴纸图层直接保存 imageObj / url，同时保留图库历史。
         stickerLibrary: [],
-        // 全局素材库：底纹与背景图也各自保留完整历史。
+        // 全局素材库：叠加肌理、边框底纹与背景图各自保留完整历史。
         textureLibrary: [],
+        borderTextureLibrary: [],
         backgroundLibrary: [],
         // 用户通过 FontFace API 导入的本地字体。
         customFonts: [],
@@ -7156,7 +7428,10 @@
 
       // 导出后全盘重置所用的初始快照。只克隆纯数据，不触碰素材库。
       const initialLayoutSnapshot = JSON.parse(JSON.stringify(appState.layout));
-      const initialBackgroundSnapshot = JSON.parse(JSON.stringify(appState.background));
+      const initialBackgroundSnapshot = (() => {
+        const { patternImage, ...rest } = appState.background;
+        return JSON.parse(JSON.stringify(rest));
+      })();
       const initialTextureSnapshot = JSON.parse(JSON.stringify(appState.texture));
 
       // 撤销/重做只克隆可序列化的编辑状态；图片对象与素材库通过缓存按需复用。
@@ -7184,6 +7459,12 @@
         if (appState.background.customImage) {
           cacheHistoryAsset(`bg:${appState.background.customImageSrc}`, appState.background.customImage);
         }
+        if (appState.background.patternImage) {
+          cacheHistoryAsset(
+            `pattern:${appState.background.patternTextureId || appState.background.patternUrl || "canvas"}`,
+            appState.background.patternImage
+          );
+        }
         if (appState.texture.customImage) {
           cacheHistoryAsset(`texture:${appState.texture.customImageUrl}`, appState.texture.customImage);
         }
@@ -7207,7 +7488,7 @@
           workMode: appState.workMode,
           layout: cloneHistoryValue(appState.layout),
           background: (() => {
-            const { customImage, ...data } = appState.background;
+            const { customImage, patternImage, ...data } = appState.background;
             return cloneHistoryValue(data);
           })(),
           texture: (() => {
@@ -7278,6 +7559,15 @@
         restoredBackground.customImage =
           historyAssetCache.get(`bg:${restoredBackground.customImageSrc}`) ||
           (currentBackground.customImageSrc === restoredBackground.customImageSrc ? currentBackground.customImage : null);
+        const patternKey = `pattern:${restoredBackground.patternTextureId || restoredBackground.patternUrl || "canvas"}`;
+        const libraryPattern = appState.borderTextureLibrary.find((entry) => (
+          (restoredBackground.patternTextureId && entry.id === restoredBackground.patternTextureId) ||
+          (!restoredBackground.patternTextureId && restoredBackground.patternUrl && entry.url === restoredBackground.patternUrl)
+        ));
+        restoredBackground.patternImage =
+          restoredBackground.patternType === "custom"
+            ? historyAssetCache.get(patternKey) || libraryPattern?.imageObj || null
+            : null;
         appState.background = restoredBackground;
 
         const restoredTexture = cloneHistoryValue(snapshot.texture);
@@ -7611,6 +7901,18 @@
         bgPatternSizeValue: $("bgPatternSizeValue"),
         bgPatternDensity: $("bgPatternDensity"),
         bgPatternDensityValue: $("bgPatternDensityValue"),
+        bgCustomPatternToggle: $("bgCustomPatternToggle"),
+        bgCustomPatternSettings: $("bgCustomPatternSettings"),
+        bgCustomPatternName: $("bgCustomPatternName"),
+        bgCustomPatternPickBtn: $("bgCustomPatternPickBtn"),
+        bgCustomPatternClearBtn: $("bgCustomPatternClearBtn"),
+        bgCustomPatternLibraryGrid: $("bgCustomPatternLibraryGrid"),
+        bgCustomPatternMode: $("bgCustomPatternMode"),
+        bgCustomPatternScale: $("bgCustomPatternScale"),
+        bgCustomPatternScaleValue: $("bgCustomPatternScaleValue"),
+        bgCustomPatternDensity: $("bgCustomPatternDensity"),
+        bgCustomPatternDensityValue: $("bgCustomPatternDensityValue"),
+        bgCustomPatternDensityRow: $("bgCustomPatternDensityRow"),
         textureBuiltinPane: $("textureBuiltinPane"),
         textureCustomPane: $("textureCustomPane"),
         textureBuiltinEnabled: $("textureBuiltinEnabled"),
@@ -8381,8 +8683,8 @@
       const ASSET_LIBRARY_TABS = [
         { id: "watermark", label: "水印图库", uploadLabel: "上传印章", empty: "印章图库还是空的，先上传一张 PNG 透明印章。" },
         { id: "sticker", label: "贴纸图库", uploadLabel: "上传贴纸", empty: "贴纸图库还是空的，先上传一张 PNG 透明贴纸。" },
-        { id: "texture", label: "画布底纹", uploadLabel: "上传底纹", empty: "还没有自定义底纹，先上传一张底纹图片。" },
-        { id: "borderTexture", label: "底纹图库", uploadLabel: "上传边框底纹", empty: "边框底纹图库还是空的，先上传一张喜欢的底纹图片。" },
+        { id: "texture", label: "叠加肌理", uploadLabel: "上传肌理", empty: "还没有自定义叠加肌理，先上传一张图案。" },
+        { id: "borderTexture", label: "边框底纹库", uploadLabel: "上传边框底纹", empty: "边框底纹库还是空的，先上传一张喜欢的底纹图片。" },
         { id: "background", label: "自定义背景", uploadLabel: "上传背景", empty: "还没有自定义背景，先上传一张背景图片。" },
         { id: "font", label: "字体库", uploadLabel: "上传字体", empty: "字体库为空，可上传 TTF / OTF / WOFF / WOFF2。" }
       ];
@@ -8458,6 +8760,7 @@
           const payload = {
             stamps: appState.stampLibrary.map((entry) => ({ id: entry.id, name: entry.name })),
             textures: appState.textureLibrary.map((entry) => ({ id: entry.id, name: entry.name })),
+            borderTextures: appState.borderTextureLibrary.map((entry) => ({ id: entry.id, name: entry.name })),
             backgrounds: appState.backgroundLibrary.map((entry) => ({ id: entry.id, name: entry.name }))
           };
           storage.setItem(ASSET_NAME_STORAGE_KEY, JSON.stringify(payload));
@@ -8583,6 +8886,7 @@
         if (type === "stamp") return appState.stampLibrary;
         if (type === "sticker") return appState.stickerLibrary;
         if (type === "texture") return appState.textureLibrary;
+        if (type === "borderTexture" || type === "border-texture") return appState.borderTextureLibrary;
         if (type === "bg" || type === "background") return appState.backgroundLibrary;
         return null;
       }
@@ -8632,8 +8936,10 @@
                 : record.type === "sticker"
                   ? "贴纸"
                   : record.type === "texture"
-                    ? "底纹"
-                    : "背景",
+                    ? "肌理"
+                    : record.type === "border-texture"
+                      ? "边框底纹"
+                      : "背景",
               list
             );
             const entry = {
@@ -8646,7 +8952,7 @@
               persisted: true
             };
             list.push(entry);
-            if (record.type === "texture") fillTextureEntryBase64(entry, record.blob);
+            if (record.type === "texture" || record.type === "border-texture") fillTextureEntryBase64(entry, record.blob);
             added += 1;
           } catch (error) {
             console.warn("恢复素材图片失败", error);
@@ -8656,7 +8962,7 @@
         if (!restoredCustomPattern) {
           const savedPatternSettings = readCustomBorderPatternSettings();
           const savedTexture = savedPatternSettings.textureId
-            ? appState.textureLibrary.find((entry) => entry.id === savedPatternSettings.textureId)
+            ? appState.borderTextureLibrary.find((entry) => entry.id === savedPatternSettings.textureId)
             : null;
           if (savedTexture && savedTexture.imageObj) {
             appState.layout.border.customPatternImage = savedTexture.imageObj;
@@ -8746,9 +9052,11 @@
 
         const list = source.category === "stamp"
           ? appState.stampLibrary
-          : (source.category === "texture" || source.category === "borderTexture")
-            ? appState.textureLibrary
-            : appState.backgroundLibrary;
+          : source.category === "borderTexture"
+            ? appState.borderTextureLibrary
+            : source.category === "texture"
+              ? appState.textureLibrary
+              : appState.backgroundLibrary;
         const index = list.findIndex((entry) => entry.id === source.record.id);
         if (index < 0) return false;
         const [removed] = list.splice(index, 1);
@@ -8762,17 +9070,22 @@
           syncWatermarkEditor();
           renderStampLibrary();
           updateStampInteractionState();
-        } else if (source.category === "texture" || source.category === "borderTexture") {
+        } else if (source.category === "texture") {
           if (appState.texture.customImageUrl === removed.url) {
             appState.texture.customImage = null;
             appState.texture.customImageUrl = "";
             appState.texture.customImageName = "";
             appState.texture.enabled = false;
           }
-          const borderPatternChanged = clearBorderTextureReference(removed);
           syncTextureControls();
+          renderTextureLibrary();
+        } else if (source.category === "borderTexture") {
+          const borderPatternChanged = clearBorderTextureReference(removed);
+          const backgroundPatternChanged = clearBackgroundPatternReference(removed);
           if (borderPatternChanged) {
             updateLayoutControls();
+          }
+          if (borderPatternChanged || backgroundPatternChanged) {
             requestRender();
           }
           renderBorderTextureLibrary();
@@ -8805,8 +9118,12 @@
           return record ? { record, category: "stamp", label: "印章", name: record.name } : null;
         }
         if (item.kind === "texture" || item.kind === "borderTexture" || item.kind === "background") {
-          const list = item.kind === "background" ? appState.backgroundLibrary : appState.textureLibrary;
-          const label = item.kind === "background" ? "背景" : item.kind === "borderTexture" ? "边框底纹" : "底纹";
+          const list = item.kind === "background"
+            ? appState.backgroundLibrary
+            : item.kind === "borderTexture"
+              ? appState.borderTextureLibrary
+              : appState.textureLibrary;
+          const label = item.kind === "background" ? "背景" : item.kind === "borderTexture" ? "边框底纹" : "肌理";
           const record = list.find((entry) => entry.id === item.sourceId);
           return record ? { record, category: item.kind, label, name: record.name } : null;
         }
@@ -8881,6 +9198,11 @@
           record.name = name;
           if (source.category === "texture" || source.category === "borderTexture") {
             if (appState.texture.customImageUrl === record.url) appState.texture.customImageName = name;
+            if (source.category === "borderTexture" && appState.background.patternTextureId === record.id) {
+              appState.background.patternName = name;
+              saveBackgroundCustomPatternSettings();
+              syncBackgroundCustomPatternControls();
+            }
             syncTextureControls();
             renderBorderTextureLibrary();
           } else if (source.category === "background") {
@@ -8950,7 +9272,7 @@
         }
 
         if (tabId === "borderTexture") {
-          return appState.textureLibrary.map((entry) => ({
+          return appState.borderTextureLibrary.map((entry) => ({
             id: `borderTexture:${entry.id}`,
             sourceId: entry.id,
             kind: "borderTexture",
@@ -9597,6 +9919,8 @@
         if (ui.bgPatternDensity) ui.bgPatternDensity.value = String(bgPattern.density);
         if (ui.bgPatternDensityValue) ui.bgPatternDensityValue.textContent = String(bgPattern.density);
 
+        syncBackgroundCustomPatternControls();
+
         const hasCustomImage = Boolean(background.customImage);
         if (ui.bgImageThumb) {
           if (hasCustomImage && background.customImageSrc) {
@@ -9681,6 +10005,170 @@
         image.src = objectUrl;
 
         if (ui.bgImageInput) ui.bgImageInput.value = "";
+      }
+
+      function renderBackgroundPatternLibrary() {
+        if (!ui.bgCustomPatternLibraryGrid) return;
+        const background = appState.background;
+        const items = Array.isArray(appState.borderTextureLibrary) ? appState.borderTextureLibrary : [];
+        const selectedId = background.patternTextureId || "";
+        const selectedUrl = background.patternUrl || "";
+        ui.bgCustomPatternLibraryGrid.innerHTML = "";
+
+        if (!items.length) {
+          const empty = document.createElement("div");
+          empty.className = "stamp-library-empty";
+          empty.textContent = "边框底纹库还是空的，请先在 B 区上传边框底纹";
+          ui.bgCustomPatternLibraryGrid.appendChild(empty);
+          return;
+        }
+
+        items.forEach((item) => {
+          const isSelected = background.patternType === "custom" && (
+            selectedId ? item.id === selectedId : Boolean(selectedUrl && item.url === selectedUrl)
+          );
+          const card = document.createElement("div");
+          card.className = `stamp-library-card border-texture-card${isSelected ? " is-selected" : ""}`;
+          card.dataset.textureId = item.id;
+          card.setAttribute("role", "option");
+          card.setAttribute("aria-selected", isSelected ? "true" : "false");
+          card.setAttribute("aria-label", item.name || "画布底纹素材");
+          card.tabIndex = 0;
+
+          const thumb = document.createElement("span");
+          thumb.className = "stamp-library-thumb";
+          const image = document.createElement("img");
+          image.src = item.url;
+          image.alt = item.name || "画布底纹素材";
+          image.loading = "lazy";
+          thumb.appendChild(image);
+
+          const name = document.createElement("span");
+          name.className = "stamp-library-name";
+          name.textContent = item.name || "未命名";
+          name.title = item.name || "未命名";
+          card.appendChild(thumb);
+          card.appendChild(name);
+          if (isSelected) {
+            const check = document.createElement("span");
+            check.className = "stamp-library-check";
+            check.textContent = "✓";
+            check.setAttribute("aria-hidden", "true");
+            card.appendChild(check);
+          }
+          card.addEventListener("click", () => applyBorderTextureToBackgroundPattern(item));
+          card.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            if (event.target !== card) return;
+            event.preventDefault();
+            applyBorderTextureToBackgroundPattern(item);
+          });
+          ui.bgCustomPatternLibraryGrid.appendChild(card);
+        });
+      }
+
+      function syncBackgroundCustomPatternControls() {
+        const background = appState.background;
+        const isCustom = background.patternType === "custom";
+        if (ui.bgCustomPatternToggle) ui.bgCustomPatternToggle.checked = isCustom;
+        if (ui.bgCustomPatternSettings) ui.bgCustomPatternSettings.hidden = !isCustom;
+        if (ui.bgCustomPatternName) {
+          ui.bgCustomPatternName.textContent = background.patternName
+            || (background.patternImage ? "已选择底纹" : "未选择");
+        }
+        if (ui.bgCustomPatternPickBtn) {
+          ui.bgCustomPatternPickBtn.textContent = background.patternImage ? "更换素材" : "选择底纹素材";
+        }
+        if (ui.bgCustomPatternMode) ui.bgCustomPatternMode.value = background.patternMode;
+        if (ui.bgCustomPatternScale) ui.bgCustomPatternScale.value = String(background.patternScale);
+        if (ui.bgCustomPatternScaleValue) ui.bgCustomPatternScaleValue.textContent = `${Number(background.patternScale).toFixed(1)}×`;
+        if (ui.bgCustomPatternDensity) ui.bgCustomPatternDensity.value = String(background.patternDensity);
+        if (ui.bgCustomPatternDensityValue) ui.bgCustomPatternDensityValue.textContent = String(background.patternDensity);
+        if (ui.bgCustomPatternDensityRow) ui.bgCustomPatternDensityRow.hidden = background.patternMode !== "scatter";
+        if (ui.bgCustomPatternLibraryGrid) renderBackgroundPatternLibrary();
+      }
+
+      function applyBorderTextureToBackgroundPattern(item) {
+        if (!item || !item.imageObj) {
+          showToast("这个底纹素材已不存在", "error");
+          return false;
+        }
+        const background = appState.background;
+        background.patternType = "custom";
+        background.patternImage = item.imageObj;
+        background.patternTextureId = item.id || "";
+        background.patternUrl = item.url || "";
+        background.patternName = item.name || "画布底纹";
+        saveBackgroundCustomPatternSettings();
+        syncBackgroundCustomPatternControls();
+        requestRender();
+        showToast(`已铺上画布底纹「${background.patternName}」`, "success");
+        return true;
+      }
+
+      function clearBackgroundCustomPattern() {
+        const background = appState.background;
+        background.patternType = "none";
+        background.patternImage = null;
+        background.patternTextureId = "";
+        background.patternUrl = "";
+        background.patternName = "";
+        if (ui.bgCustomPatternLibraryGrid) ui.bgCustomPatternLibraryGrid.hidden = true;
+        saveBackgroundCustomPatternSettings();
+        syncBackgroundCustomPatternControls();
+        requestRender();
+      }
+
+      function restoreBackgroundCustomPatternFromStorage() {
+        const settings = readBackgroundCustomPatternSettings();
+        const background = appState.background;
+        background.patternType = settings.patternType;
+        background.patternTextureId = settings.patternTextureId;
+        background.patternUrl = settings.patternUrl;
+        background.patternName = settings.patternName;
+        background.patternMode = settings.patternMode;
+        background.patternScale = settings.patternScale;
+        background.patternDensity = settings.patternDensity;
+
+        if (settings.patternType === "custom") {
+          const selected = appState.borderTextureLibrary.find((entry) => (
+            (settings.patternTextureId && entry.id === settings.patternTextureId) ||
+            (!settings.patternTextureId && settings.patternUrl && entry.url === settings.patternUrl)
+          ));
+          if (selected && selected.imageObj) {
+            background.patternImage = selected.imageObj;
+            background.patternTextureId = selected.id;
+            background.patternUrl = selected.url || "";
+            background.patternName = selected.name || "画布底纹";
+          } else {
+            background.patternType = "none";
+            background.patternImage = null;
+            background.patternTextureId = "";
+            background.patternUrl = "";
+            background.patternName = "";
+            saveBackgroundCustomPatternSettings();
+          }
+        } else {
+          background.patternImage = null;
+        }
+        syncBackgroundControls();
+        requestRender();
+      }
+
+      function clearBackgroundPatternReference(removed) {
+        if (!removed) return false;
+        const background = appState.background;
+        const sameId = Boolean(removed.id && background.patternTextureId === removed.id);
+        const sameUrl = Boolean(removed.url && background.patternUrl === removed.url);
+        if (!sameId && !sameUrl) return false;
+        background.patternType = "none";
+        background.patternImage = null;
+        background.patternTextureId = "";
+        background.patternUrl = "";
+        background.patternName = "";
+        saveBackgroundCustomPatternSettings();
+        syncBackgroundCustomPatternControls();
+        return true;
       }
 
       function syncTextureControls() {
@@ -10539,7 +11027,7 @@
         if (!items.length) {
           const empty = document.createElement("div");
           empty.className = "stamp-library-empty";
-          empty.textContent = "底纹图库还是空的，上传一张图案开始使用";
+          empty.textContent = "叠加肌理库还是空的，上传一张图案开始使用";
           ui.textureLibraryGrid.appendChild(empty);
           return;
         }
@@ -10612,8 +11100,10 @@
       }
 
       function renderBorderTextureLibrary() {
+        // 边框底纹库与画布自定义底纹共用素材，任一侧变化都同步刷新。
+        if (ui.bgCustomPatternLibraryGrid) renderBackgroundPatternLibrary();
         if (!ui.borderTextureLibraryGrid) return;
-        const items = Array.isArray(appState.textureLibrary) ? appState.textureLibrary : [];
+        const items = Array.isArray(appState.borderTextureLibrary) ? appState.borderTextureLibrary : [];
         const border = getStyleBorder();
         const selectedId = border.customPatternTextureId || null;
         const selectedUrl = border.customPatternUrl || "";
@@ -12920,7 +13410,7 @@
             }
 
             const previousUrl = appState.texture.customImageUrl;
-            const name = createDefaultAssetName("底纹", appState.textureLibrary);
+            const name = createDefaultAssetName("肌理", appState.textureLibrary);
             const entry = {
               id: createAssetLibraryId("texture"),
               name,
@@ -12945,7 +13435,7 @@
             }
 
             syncTextureControls();
-            renderBorderTextureLibrary();
+            renderTextureLibrary();
             renderAssetLibraryIfOpen();
             requestRender();
             showToast(`已添加底纹 ${appState.texture.customImageName}`);
@@ -13131,6 +13621,7 @@
         (appState.stampLibrary || []).forEach(addAsset);
         (appState.stickerLibrary || []).forEach(addAsset);
         (appState.textureLibrary || []).forEach(addAsset);
+        (appState.borderTextureLibrary || []).forEach(addAsset);
         (appState.backgroundLibrary || []).forEach(addAsset);
         addUrl(exportPreviewObjectUrl);
 
@@ -16133,16 +16624,16 @@
         }
 
         const entry = {
-          id: createAssetLibraryId("texture"),
-          name: createDefaultAssetName("底纹", appState.textureLibrary),
+          id: createAssetLibraryId("border-texture"),
+          name: createDefaultAssetName("边框底纹", appState.borderTextureLibrary),
           imageObj: decoded.image,
           url: decoded.objectUrl,
           blob: file,
           base64: ""
         };
-        appState.textureLibrary.push(entry);
+        appState.borderTextureLibrary.push(entry);
         fillTextureEntryBase64(entry, file);
-        void persistAssetImage(entry, "texture", file);
+        void persistAssetImage(entry, "border-texture", file);
         saveAssetNameMetadata();
 
         const target = getStyleBorder();
@@ -17434,7 +17925,8 @@
         appState.background.bgPattern = pattern;
         if (!pattern.enabled || pattern.type === "none") return;
 
-        // 复用相框底纹引擎，但强制覆盖整张画布，不裁剪到任何内框。
+        // 数据隔离：只读取 background.bgPattern 的副本；不会读取或改写 layout.border。
+        // 复用底纹绘制引擎，但强制覆盖整张画布，不裁剪到任何内框。
         drawBorderPatternTexture(
           ctx,
           0,
@@ -17451,6 +17943,92 @@
           0,
           null
         );
+      }
+
+      function createBackgroundPatternRandom(seedText) {
+        let seed = 2166136261;
+        const text = String(seedText || "canvas-pattern");
+        for (let index = 0; index < text.length; index += 1) {
+          seed ^= text.charCodeAt(index);
+          seed = Math.imul(seed, 16777619);
+        }
+        return () => {
+          seed += 0x6D2B79F5;
+          let value = seed;
+          value = Math.imul(value ^ (value >>> 15), value | 1);
+          value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+          return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function drawBackgroundCustomPattern(ctx, width, height) {
+        const background = appState.background;
+        const image = background.patternImage;
+        if (background.patternType !== "custom" || !image) return;
+        const mode = BACKGROUND_CUSTOM_PATTERN_MODES.includes(background.patternMode)
+          ? background.patternMode
+          : "tile";
+        const scale = clampNumber(Number(background.patternScale), BACKGROUND_CUSTOM_PATTERN_SCALE_MIN, BACKGROUND_CUSTOM_PATTERN_SCALE_MAX);
+
+        ctx.save();
+        ctx.globalAlpha = 1;
+        if (mode === "cover") {
+          // 铺满：按画布尺寸拉伸，保证图案没有留白。
+          ctx.drawImage(image, 0, 0, width, height);
+          ctx.restore();
+          return;
+        }
+
+        if (mode === "scatter") {
+          const baseSize = Math.max(18, Math.min(width, height) * 0.075 * scale);
+          const cell = Math.max(24, baseSize * 1.5);
+          const columns = Math.max(1, Math.ceil(width / cell));
+          const rows = Math.max(1, Math.ceil(height / cell));
+          const density = clampNumber(Number(background.patternDensity), BACKGROUND_CUSTOM_PATTERN_DENSITY_MIN, BACKGROUND_CUSTOM_PATTERN_DENSITY_MAX);
+          const count = Math.min(360, Math.max(4, Math.round(columns * rows * (density / 100) * 0.9)));
+          const random = createBackgroundPatternRandom(
+            `${background.patternTextureId || background.patternUrl || "canvas"}|${scale.toFixed(2)}|${density}`
+          );
+          for (let index = 0; index < count; index += 1) {
+            const x = random() * width;
+            const y = random() * height;
+            const size = baseSize * (0.55 + random() * 0.75);
+            const angle = (random() - 0.5) * 0.32;
+            ctx.save();
+            ctx.globalAlpha = 0.72 + random() * 0.2;
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.drawImage(image, -size / 2, -size / 2, size, size);
+            ctx.restore();
+          }
+          ctx.restore();
+          return;
+        }
+
+        // 平铺：先做一块缩放后的离屏砖，再铺满整个画布。
+        const imageWidth = Math.max(1, image.naturalWidth || image.width || 1);
+        const imageHeight = Math.max(1, image.naturalHeight || image.height || 1);
+        const target = clampNumber(180 * scale, 16, 2048);
+        const ratio = target / Math.max(imageWidth, imageHeight);
+        const tileWidth = Math.max(4, Math.round(imageWidth * ratio));
+        const tileHeight = Math.max(4, Math.round(imageHeight * ratio));
+        const tile = document.createElement("canvas");
+        tile.width = tileWidth;
+        tile.height = tileHeight;
+        const tileCtx = tile.getContext("2d");
+        if (!tileCtx) {
+          ctx.restore();
+          return;
+        }
+        tileCtx.drawImage(image, 0, 0, tileWidth, tileHeight);
+        if (ctx.createPattern) {
+          const pattern = ctx.createPattern(tile, "repeat");
+          if (pattern) {
+            ctx.fillStyle = pattern;
+            ctx.fillRect(0, 0, width, height);
+          }
+        }
+        ctx.restore();
       }
 
       function clearRenderCaches() {
@@ -17526,6 +18104,7 @@
         // 透明背景也允许独立叠加背景底纹/内框；只是没有底色和质感。
         if (background.type === "none") {
           drawBackgroundPattern(ctx, width, height);
+          drawBackgroundCustomPattern(ctx, width, height);
           return;
         }
 
@@ -17598,6 +18177,7 @@
         }
 
         drawBackgroundPattern(ctx, width, height);
+        drawBackgroundCustomPattern(ctx, width, height);
         drawFrostedReflection(ctx, width, height);
         drawNoise(ctx, width, height);
         ctx.restore();
@@ -21377,6 +21957,75 @@
           });
         }
 
+        if (ui.bgCustomPatternToggle) {
+          ui.bgCustomPatternToggle.addEventListener("change", () => {
+            const background = appState.background;
+            if (ui.bgCustomPatternToggle.checked) {
+              background.patternType = "custom";
+              if (ui.bgCustomPatternLibraryGrid) ui.bgCustomPatternLibraryGrid.hidden = false;
+              renderBackgroundPatternLibrary();
+              if (!background.patternImage) showToast("请从边框底纹库选择一张素材");
+            } else {
+              background.patternType = "none";
+              if (ui.bgCustomPatternLibraryGrid) ui.bgCustomPatternLibraryGrid.hidden = true;
+            }
+            saveBackgroundCustomPatternSettings();
+            syncBackgroundCustomPatternControls();
+            requestRender();
+          });
+        }
+
+        if (ui.bgCustomPatternPickBtn) {
+          ui.bgCustomPatternPickBtn.addEventListener("click", () => {
+            if (!ui.bgCustomPatternLibraryGrid) return;
+            ui.bgCustomPatternLibraryGrid.hidden = false;
+            renderBackgroundPatternLibrary();
+          });
+        }
+
+        if (ui.bgCustomPatternClearBtn) {
+          ui.bgCustomPatternClearBtn.addEventListener("click", () => {
+            clearBackgroundCustomPattern();
+            showToast("已清除画布底纹");
+          });
+        }
+
+        if (ui.bgCustomPatternMode) {
+          ui.bgCustomPatternMode.addEventListener("change", () => {
+            const value = BACKGROUND_CUSTOM_PATTERN_MODES.includes(ui.bgCustomPatternMode.value)
+              ? ui.bgCustomPatternMode.value
+              : "tile";
+            appState.background.patternMode = value;
+            if (ui.bgCustomPatternDensityRow) ui.bgCustomPatternDensityRow.hidden = value !== "scatter";
+            saveBackgroundCustomPatternSettings();
+            requestRender();
+          });
+        }
+
+        if (ui.bgCustomPatternScale) {
+          ui.bgCustomPatternScale.addEventListener("input", () => {
+            const value = clampNumber(
+              Number(ui.bgCustomPatternScale.value),
+              BACKGROUND_CUSTOM_PATTERN_SCALE_MIN,
+              BACKGROUND_CUSTOM_PATTERN_SCALE_MAX
+            );
+            appState.background.patternScale = value;
+            if (ui.bgCustomPatternScaleValue) ui.bgCustomPatternScaleValue.textContent = `${value.toFixed(1)}×`;
+            saveBackgroundCustomPatternSettings();
+            requestRender();
+          });
+        }
+
+        if (ui.bgCustomPatternDensity) {
+          ui.bgCustomPatternDensity.addEventListener("input", () => {
+            const value = Math.round(clampNumber(Number(ui.bgCustomPatternDensity.value), 10, 100));
+            appState.background.patternDensity = value;
+            if (ui.bgCustomPatternDensityValue) ui.bgCustomPatternDensityValue.textContent = String(value);
+            saveBackgroundCustomPatternSettings();
+            requestRender();
+          });
+        }
+
         textureModeButtons.forEach((button) => {
           button.addEventListener("click", () => {
             const mode = button.dataset.textureMode;
@@ -21672,7 +22321,7 @@
         applyCanvasView();
         refreshCanvasFontsWhenReady();
         restoreNetworkFonts();
-        hydrateAssetLibrariesFromDB().catch((error) => console.warn("恢复素材库失败", error));
+        hydrateAssetLibrariesFromDB().catch((error) => console.warn("恢复素材库失败", error)).finally(() => restoreBackgroundCustomPatternFromStorage());
         window.addEventListener("pagehide", (event) => {
           if (!event.persisted) releaseAllBlobUrls();
         });
@@ -21762,6 +22411,11 @@
         loadBackgroundImageFile,
         releaseBackgroundImageUrl,
         loadTextureFile,
+        applyBorderTextureToBackgroundPattern,
+        clearBackgroundCustomPattern,
+        restoreBackgroundCustomPatternFromStorage,
+        readBackgroundCustomPatternSettings,
+        saveBackgroundCustomPatternSettings,
         getAssetLibraryItems,
         renderWatermarkList,
         syncWatermarkEditor,
