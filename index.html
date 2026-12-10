@@ -3579,6 +3579,64 @@
       line-height: 1.5;
     }
 
+    .border-texture-library {
+      margin-top: 10px;
+    }
+
+    .border-texture-card {
+      display: grid;
+      min-width: 0;
+      gap: 4px;
+      padding: 5px;
+      border: 1px solid #e5eaf0;
+      border-radius: 11px;
+      background: #fff;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+    }
+
+    .border-texture-card.is-selected {
+      border-color: #ef4444;
+      background: #fff7f7;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.14);
+    }
+
+    .border-texture-actions {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      display: flex;
+      gap: 1px;
+      padding: 1px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 2px 8px rgba(37, 47, 61, 0.1);
+      opacity: 1;
+      transition: opacity 140ms ease;
+    }
+
+    .border-texture-action {
+      display: grid;
+      place-items: center;
+      width: 21px;
+      height: 21px;
+      border-radius: 5px;
+      color: #8793a2;
+      background: transparent;
+      touch-action: manipulation;
+    }
+
+    .border-texture-action svg {
+      width: 11px;
+      height: 11px;
+      pointer-events: none;
+    }
+
+    .border-texture-action.is-delete {
+      color: #b45b5f;
+    }
+
     .watermark-variable-hint {
       display: flex;
       flex-wrap: wrap;
@@ -5203,6 +5261,16 @@
                     <input id="borderCustomPatternDensity" type="range" min="10" max="100" step="1" value="50" aria-label="自定义底纹散落密度" />
                     <output id="borderCustomPatternDensityValue">50</output>
                   </label>
+                  <div class="stamp-library border-texture-library" id="borderTextureLibraryBlock" hidden>
+                    <div class="stamp-library-head">
+                      <div>
+                        <strong>我的底纹库</strong>
+                        <span id="borderTextureLibraryCount">0 个素材</span>
+                      </div>
+                    </div>
+                    <div id="borderTextureLibraryGrid" class="stamp-library-grid" role="listbox" aria-label="我的边框底纹库"></div>
+                    <p class="stamp-library-note">点击缩略图直接套用；悬停或聚焦缩略图可重命名、删除。</p>
+                  </div>
                   <div class="color-setting-row" id="borderPatternColorRow" hidden>
                     <span>底纹颜色</span>
                     <div class="color-setting-value"><input id="borderPatternColor" type="color" value="#d9c7b5" aria-label="边框底纹颜色" />
@@ -6195,7 +6263,10 @@
           贴纸图库<span class="asset-tab-count" data-tab-count="sticker">0</span>
         </button>
         <button class="asset-tab" type="button" role="tab" data-asset-tab="texture" aria-selected="false" aria-controls="assetGrid">
-          底纹图库<span class="asset-tab-count" data-tab-count="texture">6</span>
+          画布底纹<span class="asset-tab-count" data-tab-count="texture">6</span>
+        </button>
+        <button class="asset-tab" type="button" role="tab" data-asset-tab="borderTexture" aria-selected="false" aria-controls="assetGrid">
+          底纹图库<span class="asset-tab-count" data-tab-count="borderTexture">0</span>
         </button>
         <button class="asset-tab" type="button" role="tab" data-asset-tab="background" aria-selected="false" aria-controls="assetGrid">
           自定义背景<span class="asset-tab-count" data-tab-count="background">6</span>
@@ -6587,6 +6658,8 @@
             patternDensity: 50,
             patternColor: "#d9c7b5",
             customPatternImage: null,
+            customPatternUrl: "",
+            customPatternTextureId: null,
             customPatternScale: 1,
             customPatternMode: "tile",
             customPatternDensity: 50,
@@ -7039,6 +7112,9 @@
         borderCustomPatternDensityRow: $("borderCustomPatternDensityRow"),
         borderCustomPatternDensity: $("borderCustomPatternDensity"),
         borderCustomPatternDensityValue: $("borderCustomPatternDensityValue"),
+        borderTextureLibraryBlock: $("borderTextureLibraryBlock"),
+        borderTextureLibraryGrid: $("borderTextureLibraryGrid"),
+        borderTextureLibraryCount: $("borderTextureLibraryCount"),
         borderThicknessRow: $("borderThicknessRow"),
         borderThickness: $("borderThickness"),
         borderThicknessValue: $("borderThicknessValue"),
@@ -7784,6 +7860,8 @@
           ui.borderCustomPatternDensityRow.hidden =
             !customPatternEnabled || borderCustomPatternMode === "cover";
         }
+        if (ui.borderTextureLibraryBlock) ui.borderTextureLibraryBlock.hidden = !customPatternEnabled;
+        if (customPatternEnabled) renderBorderTextureLibrary();
         const imageFrameAvailable = borderType !== "ipod-classic" && !musicPlayerBorder;
         if (ui.imageInnerSettingsCard) ui.imageInnerSettingsCard.hidden = !imageFrameAvailable || !styleEditable;
         if (ui.borderShapeRow) ui.borderShapeRow.hidden = !imageFrameAvailable;
@@ -7890,7 +7968,8 @@
       const ASSET_LIBRARY_TABS = [
         { id: "watermark", label: "水印图库", uploadLabel: "上传印章", empty: "印章图库还是空的，先上传一张 PNG 透明印章。" },
         { id: "sticker", label: "贴纸图库", uploadLabel: "上传贴纸", empty: "贴纸图库还是空的，先上传一张 PNG 透明贴纸。" },
-        { id: "texture", label: "底纹图库", uploadLabel: "上传底纹", empty: "还没有自定义底纹，先上传一张底纹图片。" },
+        { id: "texture", label: "画布底纹", uploadLabel: "上传底纹", empty: "还没有自定义底纹，先上传一张底纹图片。" },
+        { id: "borderTexture", label: "底纹图库", uploadLabel: "上传边框底纹", empty: "边框底纹图库还是空的，先上传一张喜欢的底纹图片。" },
         { id: "background", label: "自定义背景", uploadLabel: "上传背景", empty: "还没有自定义背景，先上传一张背景图片。" },
         { id: "font", label: "字体库", uploadLabel: "上传字体", empty: "字体库为空，可上传 TTF / OTF / WOFF / WOFF2。" }
       ];
@@ -8074,6 +8153,19 @@
         });
       }
 
+      // 图库对象保留 base64 字段，便于导出素材与兼容旧数据；IndexedDB 仍优先存 Blob。
+      function fillTextureEntryBase64(entry, blob) {
+        if (!entry || entry.base64 || !blob || typeof FileReader === "undefined") return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          entry.base64 = typeof reader.result === "string" ? reader.result : "";
+        };
+        reader.onerror = () => {
+          entry.base64 = "";
+        };
+        reader.readAsDataURL(blob);
+      }
+
       function getAssetListByType(type) {
         if (type === "stamp") return appState.stampLibrary;
         if (type === "sticker") return appState.stickerLibrary;
@@ -8106,6 +8198,7 @@
             appState.layout.border.customPatternScale = customPatternSettings.scale;
             appState.layout.border.customPatternMode = customPatternSettings.mode;
             appState.layout.border.customPatternDensity = customPatternSettings.density;
+            appState.layout.border.customPatternTextureId = customPatternSettings.textureId || null;
             appState.layout.border.patternType = "custom";
             restoredCustomPattern = true;
           } catch (error) {
@@ -8130,17 +8223,37 @@
                     : "背景",
               list
             );
-            list.push({
+            const entry = {
               id: record.id,
               name: normalizeAssetDisplayName(record.name) || fallbackName,
               imageObj: decoded.image,
               url: decoded.objectUrl,
               blob: record.blob,
+              base64: record.base64 || "",
               persisted: true
-            });
+            };
+            list.push(entry);
+            if (record.type === "texture") fillTextureEntryBase64(entry, record.blob);
             added += 1;
           } catch (error) {
             console.warn("恢复素材图片失败", error);
+          }
+        }
+
+        if (!restoredCustomPattern) {
+          const savedPatternSettings = readCustomBorderPatternSettings();
+          const savedTexture = savedPatternSettings.textureId
+            ? appState.textureLibrary.find((entry) => entry.id === savedPatternSettings.textureId)
+            : null;
+          if (savedTexture && savedTexture.imageObj) {
+            appState.layout.border.customPatternImage = savedTexture.imageObj;
+            appState.layout.border.customPatternUrl = savedTexture.url;
+            appState.layout.border.customPatternTextureId = savedTexture.id;
+            appState.layout.border.customPatternScale = savedPatternSettings.scale;
+            appState.layout.border.customPatternMode = savedPatternSettings.mode;
+            appState.layout.border.customPatternDensity = savedPatternSettings.density;
+            appState.layout.border.patternType = "custom";
+            restoredCustomPattern = true;
           }
         }
 
@@ -8186,7 +8299,29 @@
       }
 
       function isAssetDeletable(item) {
-        return Boolean(item && (item.kind === "stamp" || item.kind === "texture" || item.kind === "background"));
+        return Boolean(item && (item.kind === "stamp" || item.kind === "texture" || item.kind === "borderTexture" || item.kind === "background"));
+      }
+
+      function clearBorderTextureReference(removed) {
+        if (!removed) return false;
+        const borders = [appState.layout.border]
+          .concat(appState.photos.map((photo) => photo && photo.border).filter(Boolean));
+        let globalChanged = false;
+        let changed = false;
+        borders.forEach((border) => {
+          if (!border || typeof border !== "object") return;
+          const sameId = Boolean(removed.id && border.customPatternTextureId === removed.id);
+          const sameUrl = Boolean(removed.url && border.customPatternUrl === removed.url);
+          if (!sameId && !sameUrl) return;
+          border.customPatternImage = null;
+          border.customPatternUrl = "";
+          border.customPatternTextureId = null;
+          border.patternType = "none";
+          changed = true;
+          if (border === appState.layout.border) globalChanged = true;
+        });
+        if (globalChanged) saveCustomBorderPatternSettingsFromBorder(appState.layout.border);
+        return changed;
       }
 
       function deleteAssetFromLibrary(item) {
@@ -8198,7 +8333,9 @@
 
         const list = source.category === "stamp"
           ? appState.stampLibrary
-          : source.category === "texture" ? appState.textureLibrary : appState.backgroundLibrary;
+          : (source.category === "texture" || source.category === "borderTexture")
+            ? appState.textureLibrary
+            : appState.backgroundLibrary;
         const index = list.findIndex((entry) => entry.id === source.record.id);
         if (index < 0) return false;
         const [removed] = list.splice(index, 1);
@@ -8212,14 +8349,20 @@
           syncWatermarkEditor();
           renderStampLibrary();
           updateStampInteractionState();
-        } else if (source.category === "texture") {
+        } else if (source.category === "texture" || source.category === "borderTexture") {
           if (appState.texture.customImageUrl === removed.url) {
             appState.texture.customImage = null;
             appState.texture.customImageUrl = "";
             appState.texture.customImageName = "";
             appState.texture.enabled = false;
           }
+          const borderPatternChanged = clearBorderTextureReference(removed);
           syncTextureControls();
+          if (borderPatternChanged) {
+            updateLayoutControls();
+            requestRender();
+          }
+          renderBorderTextureLibrary();
         } else if (source.category === "background") {
           if (appState.background.customImageSrc === removed.url) {
             appState.background.customImage = null;
@@ -8248,10 +8391,11 @@
           const record = getStampLibraryItem(item.sourceId);
           return record ? { record, category: "stamp", label: "印章", name: record.name } : null;
         }
-        if (item.kind === "texture" || item.kind === "background") {
-          const list = item.kind === "texture" ? appState.textureLibrary : appState.backgroundLibrary;
+        if (item.kind === "texture" || item.kind === "borderTexture" || item.kind === "background") {
+          const list = item.kind === "background" ? appState.backgroundLibrary : appState.textureLibrary;
+          const label = item.kind === "background" ? "背景" : item.kind === "borderTexture" ? "边框底纹" : "底纹";
           const record = list.find((entry) => entry.id === item.sourceId);
-          return record ? { record, category: item.kind, label: item.kind === "texture" ? "底纹" : "背景", name: record.name } : null;
+          return record ? { record, category: item.kind, label, name: record.name } : null;
         }
         if (item.kind === "font" && String(item.id).startsWith("font:custom:")) {
           const record = appState.customFonts.find((entry) => entry.family === item.fontFamily);
@@ -8322,9 +8466,10 @@
           }
         } else {
           record.name = name;
-          if (source.category === "texture") {
+          if (source.category === "texture" || source.category === "borderTexture") {
             if (appState.texture.customImageUrl === record.url) appState.texture.customImageName = name;
             syncTextureControls();
+            renderBorderTextureLibrary();
           } else if (source.category === "background") {
             if (appState.background.customImageSrc === record.url) appState.background.customImageName = name;
             syncBackgroundControls();
@@ -8391,6 +8536,18 @@
           }));
         }
 
+        if (tabId === "borderTexture") {
+          return appState.textureLibrary.map((entry) => ({
+            id: `borderTexture:${entry.id}`,
+            sourceId: entry.id,
+            kind: "borderTexture",
+            name: entry.name || "未命名底纹",
+            meta: "边框底纹素材",
+            imageObj: entry.imageObj,
+            imageUrl: entry.url
+          }));
+        }
+
         if (tabId === "texture") {
           return appState.textureLibrary.map((entry) => ({
             id: `texture:${entry.id}`,
@@ -8452,6 +8609,17 @@
 
         if (item.kind === "texture") {
           return Boolean(appState.texture.customImageUrl && appState.texture.customImageUrl === item.imageUrl);
+        }
+
+        if (item.kind === "borderTexture") {
+          const borderTextures = [appState.layout.border]
+            .concat(appState.photos.map((photo) => photo && photo.border).filter(Boolean));
+          return borderTextures.some((border) =>
+            Boolean(border && (
+              (item.sourceId && border.customPatternTextureId === item.sourceId) ||
+              (item.imageUrl && border.customPatternUrl === item.imageUrl)
+            ))
+          );
         }
 
         if (item.kind === "background") {
@@ -8698,6 +8866,26 @@
         return true;
       }
 
+      function applyBorderTextureAssetFromLibrary(item) {
+        if (!item || !item.imageObj) {
+          showToast("这张底纹图片已不可用", "error");
+          return false;
+        }
+        const border = getStyleBorder();
+        border.patternType = "custom";
+        border.customPatternImage = item.imageObj;
+        border.customPatternUrl = item.imageUrl || "";
+        border.customPatternTextureId = item.sourceId || null;
+        if (!border.type || border.type === "none") border.type = "polaroid";
+        saveCustomBorderPatternSettingsFromBorder(border);
+        switchTab("layout");
+        updateLayoutControls();
+        renderBorderTextureLibrary();
+        requestRender();
+        showToast(`已套用边框底纹「${item.name}」`, "success");
+        return true;
+      }
+
       function applyTextureAssetFromLibrary(item) {
         if (!item.imageObj) {
           showToast("这张底纹图片已不可用", "error");
@@ -8758,6 +8946,7 @@
         let applied = false;
         if (assetLibraryState.tab === "watermark") applied = applyStampAssetFromLibrary(item);
         else if (assetLibraryState.tab === "sticker") applied = applyStickerAssetFromLibrary(item);
+        else if (assetLibraryState.tab === "borderTexture") applied = applyBorderTextureAssetFromLibrary(item);
         else if (assetLibraryState.tab === "texture") applied = applyTextureAssetFromLibrary(item);
         else if (assetLibraryState.tab === "background") applied = applyBackgroundAssetFromLibrary(item);
         else if (assetLibraryState.tab === "font") applied = applyFontAssetFromLibrary(item);
@@ -8815,6 +9004,11 @@
         if (tabId === "sticker") {
           const layer = ensureStickerAssetTargetLayer();
           openStickerUploader(layer.id);
+          return;
+        }
+        if (tabId === "borderTexture" && ui.borderCustomPatternUploader) {
+          ui.borderCustomPatternUploader.value = "";
+          ui.borderCustomPatternUploader.click();
           return;
         }
         if (tabId === "texture" && ui.textureFileInput) {
@@ -9983,6 +10177,125 @@
             });
           });
           ui.textureLibraryGrid.appendChild(card);
+        });
+      }
+
+      function applyTextureAssetToBorderPattern(item) {
+        if (!item || !item.imageObj) {
+          showToast("这个底纹素材已损坏，请重新上传", "error");
+          return false;
+        }
+        const border = getStyleBorder();
+        border.patternType = "custom";
+        border.customPatternImage = item.imageObj;
+        border.customPatternUrl = item.url || "";
+        border.customPatternTextureId = item.id;
+        saveCustomBorderPatternSettingsFromBorder(border);
+        updateLayoutControls();
+        renderBorderTextureLibrary();
+        requestRender();
+        showToast(`已套用底纹「${item.name || "未命名"}」`, "success");
+        return true;
+      }
+
+      function renderBorderTextureLibrary() {
+        if (!ui.borderTextureLibraryGrid) return;
+        const items = Array.isArray(appState.textureLibrary) ? appState.textureLibrary : [];
+        const border = getStyleBorder();
+        const selectedId = border.customPatternTextureId || null;
+        const selectedUrl = border.customPatternUrl || "";
+        ui.borderTextureLibraryGrid.innerHTML = "";
+
+        if (ui.borderTextureLibraryCount) {
+          ui.borderTextureLibraryCount.textContent = `${items.length} 个素材`;
+        }
+
+        if (!items.length) {
+          const empty = document.createElement("div");
+          empty.className = "stamp-library-empty";
+          empty.textContent = "还没有底纹素材，上传一张图片后会自动保存在这里";
+          ui.borderTextureLibraryGrid.appendChild(empty);
+          return;
+        }
+
+        items.forEach((item) => {
+          const isSelected = selectedId ? item.id === selectedId : Boolean(selectedUrl && item.url === selectedUrl);
+          const card = document.createElement("div");
+          card.className = `stamp-library-card border-texture-card${isSelected ? " is-selected" : ""}`;
+          card.dataset.textureId = item.id;
+          card.setAttribute("role", "option");
+          card.setAttribute("aria-selected", isSelected ? "true" : "false");
+          card.setAttribute("aria-label", item.name || "底纹素材");
+          card.tabIndex = 0;
+
+          const thumb = document.createElement("span");
+          thumb.className = "stamp-library-thumb";
+          const image = document.createElement("img");
+          image.src = item.url;
+          image.alt = item.name || "底纹素材";
+          image.loading = "lazy";
+          thumb.appendChild(image);
+
+          const name = document.createElement("span");
+          name.className = "stamp-library-name";
+          name.textContent = item.name || "未命名";
+          name.title = item.name || "未命名";
+
+          const actions = document.createElement("span");
+          actions.className = "border-texture-actions";
+
+          const renameButton = document.createElement("button");
+          renameButton.type = "button";
+          renameButton.className = "border-texture-action";
+          renameButton.title = "重命名";
+          renameButton.setAttribute("aria-label", `重命名 ${item.name || "底纹"}`);
+          renameButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.7 5.3 4 4M4 20l4.2-.9L19.8 7.5a2.1 2.1 0 0 0 0-3l-.3-.3a2.1 2.1 0 0 0-3 0L4.9 15.8 4 20Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          renameButton.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            openRenameAssetDialog({ kind: "texture", sourceId: item.id }, renameButton);
+          });
+          renameButton.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            event.stopPropagation();
+            openRenameAssetDialog({ kind: "texture", sourceId: item.id }, renameButton);
+          });
+
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "border-texture-action is-delete";
+          deleteButton.title = "删除";
+          deleteButton.setAttribute("aria-label", `删除 ${item.name || "底纹"}`);
+          deleteButton.innerHTML = ACTION_ICONS.trash;
+          deleteButton.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            deleteAssetFromLibrary({ kind: "texture", sourceId: item.id });
+          });
+
+          actions.appendChild(renameButton);
+          actions.appendChild(deleteButton);
+          card.appendChild(thumb);
+          card.appendChild(name);
+          card.appendChild(actions);
+
+          if (isSelected) {
+            const check = document.createElement("span");
+            check.className = "stamp-library-check";
+            check.textContent = "✓";
+            check.setAttribute("aria-hidden", "true");
+            card.appendChild(check);
+          }
+
+          card.addEventListener("click", () => applyTextureAssetToBorderPattern(item));
+          card.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            if (event.target !== card) return;
+            event.preventDefault();
+            applyTextureAssetToBorderPattern(item);
+          });
+          ui.borderTextureLibraryGrid.appendChild(card);
         });
       }
 
@@ -12200,9 +12513,11 @@
               name,
               imageObj: image,
               url: objectUrl,
-              blob: file
+              blob: file,
+              base64: ""
             };
             appState.textureLibrary.push(entry);
+            fillTextureEntryBase64(entry, file);
             void persistAssetImage(entry, "texture", file);
             saveAssetNameMetadata();
             appState.texture.customImage = image;
@@ -12217,6 +12532,7 @@
             }
 
             syncTextureControls();
+            renderBorderTextureLibrary();
             renderAssetLibraryIfOpen();
             requestRender();
             showToast(`已添加底纹 ${appState.texture.customImageName}`);
@@ -15318,14 +15634,15 @@
       }
 
       function readCustomBorderPatternSettings() {
-        const fallback = { scale: 1, mode: "tile", density: 50 };
+        const fallback = { scale: 1, mode: "tile", density: 50, textureId: "" };
         try {
           const raw = localStorage.getItem(CUSTOM_BORDER_PATTERN_STORAGE_KEY);
           const parsed = raw ? JSON.parse(raw) : null;
           return {
             scale: normalizeCustomPatternScale(parsed && parsed.scale),
             mode: normalizeCustomPatternMode(parsed && parsed.mode),
-            density: normalizeCustomPatternDensity(parsed && parsed.density)
+            density: normalizeCustomPatternDensity(parsed && parsed.density),
+            textureId: parsed && typeof parsed.textureId === "string" ? parsed.textureId : ""
           };
         } catch (error) {
           return fallback;
@@ -15340,7 +15657,8 @@
             JSON.stringify({
               scale: normalizeCustomPatternScale(value.scale),
               mode: normalizeCustomPatternMode(value.mode),
-              density: normalizeCustomPatternDensity(value.density)
+              density: normalizeCustomPatternDensity(value.density),
+              textureId: typeof value.textureId === "string" ? value.textureId : ""
             })
           );
         } catch (error) {
@@ -15353,7 +15671,8 @@
         saveCustomBorderPatternSettings({
           scale: border.customPatternScale,
           mode: border.customPatternMode,
-          density: border.customPatternDensity
+          density: border.customPatternDensity,
+          textureId: border.customPatternTextureId || ""
         });
       }
 
@@ -15400,10 +15719,24 @@
           return false;
         }
 
+        const entry = {
+          id: createAssetLibraryId("texture"),
+          name: createDefaultAssetName("底纹", appState.textureLibrary),
+          imageObj: decoded.image,
+          url: decoded.objectUrl,
+          blob: file,
+          base64: ""
+        };
+        appState.textureLibrary.push(entry);
+        fillTextureEntryBase64(entry, file);
+        void persistAssetImage(entry, "texture", file);
+        saveAssetNameMetadata();
+
         const target = getStyleBorder();
         target.patternType = "custom";
         target.customPatternImage = decoded.image;
         target.customPatternUrl = decoded.objectUrl;
+        target.customPatternTextureId = entry.id;
         target.customPatternScale = normalizeCustomPatternScale(target.customPatternScale);
         target.customPatternMode = normalizeCustomPatternMode(target.customPatternMode);
         target.customPatternDensity = normalizeCustomPatternDensity(target.customPatternDensity);
@@ -15422,8 +15755,10 @@
         });
 
         updateLayoutControls();
+        renderBorderTextureLibrary();
+        renderAssetLibraryIfOpen();
         requestRender();
-        showToast("自定义底纹已应用", "success");
+        showToast(`已添加并应用底纹 ${entry.name}`, "success");
         if (ui.borderCustomPatternUploader) ui.borderCustomPatternUploader.value = "";
         return true;
       }
@@ -21050,6 +21385,12 @@
         applyStickerAssetFromLibrary,
         ensureStickerAssetTargetLayer,
         renderTextureLibrary,
+        renderBorderTextureLibrary,
+        loadCustomBorderPatternFile,
+        applyTextureAssetToBorderPattern,
+        applyBorderTextureAssetFromLibrary,
+        deleteAssetFromLibrary,
+        openRenameAssetDialog,
         applyStampToSelectedLayer,
         drawStampWatermarkLayer,
         drawStampSelectionBox,
