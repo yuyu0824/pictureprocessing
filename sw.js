@@ -6,7 +6,7 @@
  *
  * 更新应用后请把 CACHE_VERSION 加 1，避免旧缓存长期占用。
  */
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v3";
 const SHELL_CACHE = `photo-studio-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `photo-studio-runtime-${CACHE_VERSION}`;
 
@@ -14,10 +14,13 @@ const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icons/icon.svg",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/apple-touch-icon.png"
+  "./favicon-32.png",
+  "./favicon-48.png",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-192-maskable.png",
+  "./icon-512-maskable.png",
+  "./apple-touch-icon.png"
 ];
 
 const CDN_ASSETS = [
