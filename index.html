@@ -8367,6 +8367,7 @@
         clamped: false
       };
       let lastCanvasClampKey = "";
+      let canvasSafetyToastShown = false;
       let lastCanvasPhotoCount = 0;
       let canvasGesture = null;
       let desktopPanState = null;
@@ -20923,16 +20924,19 @@
       }
 
       function notifyCanvasSafety(size) {
-        if (!size.clamped) {
-          lastCanvasClampKey = "";
-          return;
-        }
+        if (!size.clamped) return;
 
-        const key = `${size.width}x${size.height}`;
-        if (key === lastCanvasClampKey) return;
-
-        lastCanvasClampKey = key;
+        // 画布在大图/切换排版时可能反复触发安全缩放。
+        // 这个提示只在本次打开页面时出现一次，避免每次重绘都打断操作。
+        if (canvasSafetyToastShown) return;
+        canvasSafetyToastShown = true;
+        lastCanvasClampKey = `${size.width}x${size.height}`;
         showToast("图片尺寸极大，已自动优化以保证不卡顿");
+      }
+
+      function resetCanvasSafetyToast() {
+        canvasSafetyToastShown = false;
+        lastCanvasClampKey = "";
       }
 
       function paintCollage(ctx, width, height) {
@@ -20978,7 +20982,6 @@
             scaleY: 1,
             clamped: false
           };
-          lastCanvasClampKey = "";
 
           const emptyContext = ui.canvas.getContext("2d");
           if (emptyContext) {
@@ -23169,6 +23172,7 @@
         getCanvasCssScale,
         getCanvasOrigin,
         getCanvasOutput: () => ({ ...canvasOutput }),
+        resetCanvasSafetyToast,
         getPhotoFrameMetrics,
         getPhotoRenderMetrics,
         updateLayoutControls,
