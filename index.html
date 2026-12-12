@@ -6950,6 +6950,9 @@
       const MAX_RENDER_WIDTH = 12000;
       const MAX_RENDER_HEIGHT = 12000;
       const MAX_RENDER_PIXELS = 40000000;
+      // 预览画布上限：控制屏幕上的实际位图内存，导出仍使用完整输出尺寸。
+      const MAX_PREVIEW_PIXELS = 6000000;
+      const MAX_PREVIEW_DIMENSION = 6000;
       // 设计基准宽度只用于保持边距、字号、水印间距的视觉比例。
       const CANVAS_DESIGN_WIDTH_MAX = 1440;
       const INITIAL_CANVAS_Y = 40;
@@ -7452,6 +7455,35 @@
         if (key && asset) historyAssetCache.set(key, asset);
       }
 
+      function cloneHistoryBorderPattern(border) {
+        if (!border || typeof border !== "object") return border;
+        const { customPatternImage, ...rest } = border;
+        return cloneHistoryValue(rest);
+      }
+
+      function resolveHistoryBorderPattern(border) {
+        if (!border || typeof border !== "object") return border;
+        const restored = cloneHistoryValue(border);
+        const key = restored.customPatternTextureId || restored.customPatternUrl || "canvas";
+        let image = historyAssetCache.get(`border-pattern:${key}`) || null;
+        if (!image) {
+          const libraryItem = (appState.borderTextureLibrary || []).find((entry) => (
+            (restored.customPatternTextureId && entry.id === restored.customPatternTextureId) ||
+            (!restored.customPatternTextureId && restored.customPatternUrl && entry.url === restored.customPatternUrl)
+          ));
+          image = libraryItem ? libraryItem.imageObj : null;
+          if (image && !restored.customPatternUrl) restored.customPatternUrl = libraryItem.url || "";
+        }
+        restored.customPatternImage = image;
+        return restored;
+      }
+
+      function rememberBorderPatternAsset(border) {
+        if (!border || !border.customPatternImage) return;
+        const key = border.customPatternTextureId || border.customPatternUrl || "canvas";
+        cacheHistoryAsset(`border-pattern:${key}`, border.customPatternImage);
+      }
+
       function rememberHistoryAssets() {
         appState.photos.forEach((photo) => {
           if (!photo) return;
@@ -7470,6 +7502,10 @@
         if (appState.texture.customImage) {
           cacheHistoryAsset(`texture:${appState.texture.customImageUrl}`, appState.texture.customImage);
         }
+        rememberBorderPatternAsset(appState.layout.border);
+        appState.photos.forEach((photo) => {
+          if (photo && photo.border) rememberBorderPatternAsset(photo.border);
+        });
         appState.watermarks.forEach((layer) => {
           if (layer && layer.type === "sticker" && layer.imageObj) {
             cacheHistoryAsset(`sticker:${layer.stickerId || layer.url}`, layer.imageObj);
@@ -7483,12 +7519,19 @@
 
         return {
           photos: appState.photos.map((photo) => {
-            const { image, ...data } = photo;
-            return cloneHistoryValue(data);
+            const { image, border, ...data } = photo;
+            const snapshot = cloneHistoryValue(data);
+            if (border) snapshot.border = cloneHistoryBorderPattern(border);
+            return snapshot;
           }),
           activePhotoId: appState.activePhotoId,
           workMode: appState.workMode,
-          layout: cloneHistoryValue(appState.layout),
+          layout: (() => {
+            const { border, ...data } = appState.layout;
+            const snapshot = cloneHistoryValue(data);
+            snapshot.border = cloneHistoryBorderPattern(border);
+            return snapshot;
+          })(),
           background: (() => {
             const { customImage, patternImage, ...data } = appState.background;
             return cloneHistoryValue(data);
@@ -7507,6 +7550,7 @@
 
       function resolveHistoryPhoto(raw) {
         const photo = cloneHistoryValue(raw);
+        photo.border = resolveHistoryBorderPattern(raw.border);
         const current = appState.photos.find((item) => item.id === photo.id);
         const cached =
           historyAssetCache.get(`photo:${photo.id}`) ||
@@ -7579,6 +7623,7 @@
         appState.texture = restoredTexture;
 
         appState.layout = cloneHistoryValue(snapshot.layout);
+        appState.layout.border = resolveHistoryBorderPattern(snapshot.layout.border);
         appState.watermarks = snapshot.watermarks.map(resolveHistoryStickerLayer);
         selectedWatermarkId = appState.watermarks.some((layer) => layer.id === snapshot.selectedWatermarkId)
           ? snapshot.selectedWatermarkId
@@ -14397,6 +14442,28 @@
         };
       }
 
+      function getPreviewRenderSize(size) {
+        const fullWidth = Math.max(1, Number(size && size.width) || 1);
+        const fullHeight = Math.max(1, Number(size && size.height) || 1);
+        const ratio = Math.min(
+          1,
+          Math.sqrt(MAX_PREVIEW_PIXELS / (fullWidth * fullHeight)),
+          MAX_PREVIEW_DIMENSION / fullWidth,
+          MAX_PREVIEW_DIMENSION / fullHeight
+        );
+        const width = Math.max(1, Math.floor(fullWidth * ratio));
+        const height = Math.max(1, Math.floor(fullHeight * ratio));
+        const designWidth = Math.max(1, Number(size && size.designWidth) || fullWidth);
+        const designHeight = Math.max(1, Number(size && size.designHeight) || fullHeight);
+        return {
+          width,
+          height,
+          scaleX: width / designWidth,
+          scaleY: height / designHeight,
+          ratio: width / fullWidth
+        };
+      }
+
       function getLayoutBottomPadding() {
         return Math.round(clampNumber(Number(appState.layout.bottomPadding) || 0, 0, 500));
       }
@@ -19235,10 +19302,15 @@
         };
       }
 
+      function getCanvasDesignSize() {
+        const width = Math.max(1, Number(canvasOutput.designWidth) || (ui.canvas ? ui.canvas.width : 0) || 1);
+        const height = Math.max(1, Number(canvasOutput.designHeight) || (ui.canvas ? ui.canvas.height : 0) || 1);
+        return { width, height };
+      }
+
       function getStampDragBounds(layer) {
         if (!ui.canvas) return null;
-        const width = ui.canvas.width || 0;
-        const height = ui.canvas.height || 0;
+        const { width, height } = getCanvasDesignSize();
         const geometry = getStampGeometry(layer, width, height);
         if (!geometry) return null;
 
@@ -19265,8 +19337,7 @@
 
       function isPointOnStamp(layer, point) {
         if (!ui.canvas || !point) return false;
-        const width = ui.canvas.width || 0;
-        const height = ui.canvas.height || 0;
+        const { width, height } = getCanvasDesignSize();
         const geometry = getStampGeometry(layer, width, height);
         if (!geometry) return false;
 
@@ -19286,8 +19357,7 @@
 
       function isPointOnFreeText(layer, point) {
         if (!ui.canvas || !point || !layer || layer.type !== "text" || layer.mode !== "free") return false;
-        const width = ui.canvas.width || 0;
-        const height = ui.canvas.height || 0;
+        const { width, height } = getCanvasDesignSize();
         const geometry = getFreeTextGeometry(layer, width, height);
         if (!geometry) return false;
 
@@ -19335,8 +19405,7 @@
 
       function getTextDragBounds(layer) {
         if (!ui.canvas || !layer) return null;
-        const width = ui.canvas.width || 0;
-        const height = ui.canvas.height || 0;
+        const { width, height } = getCanvasDesignSize();
         const geometry = getFreeTextGeometry(layer, width, height);
         if (!geometry) return null;
 
@@ -19413,8 +19482,7 @@
 
       function getLayerGuideGeometry(layer) {
         if (!ui.canvas || !layer) return null;
-        const width = ui.canvas.width || 0;
-        const height = ui.canvas.height || 0;
+        const { width, height } = getCanvasDesignSize();
         if (!width || !height) return null;
         return layer.type === "text"
           ? getFreeTextGeometry(layer, width, height)
@@ -19431,12 +19499,13 @@
           : { width: ui.canvas.width || 1, height: ui.canvas.height || 1 };
         const cssWidth = Math.max(1, Number(rect.width) || 1);
         const cssHeight = Math.max(1, Number(rect.height) || 1);
+        const design = getCanvasDesignSize();
         const thresholdX = GUIDELINE_SNAP_PX / cssWidth;
         const thresholdY = GUIDELINE_SNAP_PX / cssHeight;
         const halfX = Math.abs(geometry.drawWidth * Math.cos(geometry.angle) +
-          geometry.drawHeight * Math.sin(geometry.angle)) / 2 / Math.max(1, ui.canvas.width);
+          geometry.drawHeight * Math.sin(geometry.angle)) / 2 / design.width;
         const halfY = Math.abs(geometry.drawWidth * Math.sin(geometry.angle) +
-          geometry.drawHeight * Math.cos(geometry.angle)) / 2 / Math.max(1, ui.canvas.height);
+          geometry.drawHeight * Math.cos(geometry.angle)) / 2 / design.height;
         const guidelines = [];
 
         const chooseAxis = (value, axis, center, lowEdge, highEdge, lowLimit, highLimit) => {
@@ -19473,9 +19542,9 @@
       function drawActiveGuidelines(ctx, width, height, rect) {
         if (!activeGuidelines.length || exportBusy) return;
         const cssWidth = Math.max(1, Number(rect && rect.width) || width);
-        const pixelScale = width / cssWidth;
-        const contextScale = Math.max(1, getContextShadowScale(ctx).x);
-        const unit = pixelScale / contextScale;
+        // 设计坐标单位 / CSS 像素；这样无论预览画布是 1x 还是缩小版，
+        // 辅助线都保持约 1 个 CSS 像素宽。
+        const unit = width / cssWidth;
         ctx.save();
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "source-over";
@@ -20429,8 +20498,9 @@
         }
 
         const size = computeOutputSize();
-        const width = size.width;
-        const height = size.height;
+        const preview = getPreviewRenderSize(size);
+        const width = preview.width;
+        const height = preview.height;
         canvasOutput = size;
         notifyCanvasSafety(size);
 
@@ -20444,13 +20514,13 @@
         ctx.clearRect(0, 0, width, height);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
-        // 先在设计基准坐标系里绘制，再整体放大到原图级物理像素。
-        ctx.setTransform(size.scaleX, 0, 0, size.scaleY, 0, 0);
+        // 预览画布按上限缩小，但绘制仍使用设计坐标；导出会按完整尺寸重绘。
+        ctx.setTransform(preview.scaleX, 0, 0, preview.scaleY, 0, 0);
 
         paintCollage(ctx, size.designWidth, size.designHeight);
 
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        updateRenderedMeta(width, height, false);
+        updateRenderedMeta(size.width, size.height, false);
         fitCanvas();
 
         if (firstPhotoLoad) {
@@ -20693,21 +20763,25 @@
       }
 
       function createExportCanvas(scale, format = "png") {
-        const source = ui.canvas;
-        if (!source || !source.width || !source.height) return null;
+        if (!ui.canvas) return null;
+        const composition = canvasOutput;
+        if (!composition || !composition.width || !composition.height) return null;
+        if (!composition.designWidth || !composition.designHeight) return null;
 
+        const sourceWidth = Math.max(1, Number(composition.width) || 1);
+        const sourceHeight = Math.max(1, Number(composition.height) || 1);
         const requested = clampNumber(Number(scale) || 1, 1, 3);
         const ratio = Math.min(
           requested,
-          MAX_EXPORT_DIMENSION / source.width,
-          MAX_EXPORT_DIMENSION / source.height,
-          Math.sqrt(MAX_EXPORT_PIXELS / (source.width * source.height))
+          MAX_EXPORT_DIMENSION / sourceWidth,
+          MAX_EXPORT_DIMENSION / sourceHeight,
+          Math.sqrt(MAX_EXPORT_PIXELS / (sourceWidth * sourceHeight))
         );
 
         if (!Number.isFinite(ratio) || ratio < 1) return null;
 
-        const width = Math.max(1, Math.round(source.width * ratio));
-        const height = Math.max(1, Math.round(source.height * ratio));
+        const width = Math.max(1, Math.round(sourceWidth * ratio));
+        const height = Math.max(1, Math.round(sourceHeight * ratio));
 
         const output = document.createElement("canvas");
         output.width = width;
@@ -20723,9 +20797,6 @@
 
         // 关键：导出不是把预览画布放大，而是在目标分辨率重新绘制整张作品。
         // 这样色带、描边、羽化蒙版和文字都会按导出倍率重新栅格化，不会发糊。
-        const composition = canvasOutput;
-        if (!composition || !composition.designWidth || !composition.designHeight) return null;
-
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = "high";
         context.setTransform(
