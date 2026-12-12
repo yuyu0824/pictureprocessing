@@ -5509,7 +5509,7 @@
                 </span>
                 <span class="upload-copy">
                   <strong id="uploadTitle">上传图片</strong>
-                  <small id="uploadSub">单张 ≤ 24MP · 最多 30 张</small>
+                  <small id="uploadSub">单张 ≤ 24MP / 40MB · 最多 30 张</small>
                 </span>
                 <span class="upload-plus" aria-hidden="true">+</span>
               </button>
@@ -6961,6 +6961,9 @@
       const MAX_PHOTO_COUNT = 30;
       const MAX_SINGLE_PHOTO_PIXELS = 24000000;
       const MAX_TOTAL_PHOTO_PIXELS = 80000000;
+      // 源文件驻留预算：单张和当前队列总量都要有硬上限，避免高像素小文件绕过像素限制。
+      const MAX_SINGLE_SOURCE_BYTES = 40 * 1024 * 1024;
+      const MAX_TOTAL_SOURCE_BYTES = 250 * 1024 * 1024;
       // 设计基准宽度只用于保持边距、字号、水印间距的视觉比例。
       const CANVAS_DESIGN_WIDTH_MAX = 1440;
       const INITIAL_CANVAS_Y = 40;
@@ -7564,6 +7567,39 @@
         return urls;
       }
 
+      function collectLivePhotoIds() {
+        const ids = new Set((appState.photos || []).map((photo) => photo && photo.id).filter(Boolean));
+        historyStack.forEach((serialized) => {
+          let snapshot;
+          try {
+            snapshot = JSON.parse(serialized);
+          } catch (error) {
+            return;
+          }
+          (snapshot.photos || []).forEach((photo) => {
+            if (photo && photo.id) ids.add(photo.id);
+          });
+        });
+        return ids;
+      }
+
+      function prunePhotoSources() {
+        const liveIds = collectLivePhotoIds();
+        Array.from(photoSourceFiles.keys()).forEach((id) => {
+          if (liveIds.has(id)) return;
+          const url = photoSourceUrls.get(id);
+          if (url && String(url).startsWith("blob:")) {
+            try {
+              URL.revokeObjectURL(url);
+            } catch (error) {
+              // 已经释放的 URL 不应影响历史清理。
+            }
+          }
+          photoSourceFiles.delete(id);
+          photoSourceUrls.delete(id);
+        });
+      }
+
       function pruneHistoryAssets() {
         if (historyAssetPruneTimer) {
           window.clearTimeout(historyAssetPruneTimer);
@@ -7599,6 +7635,8 @@
             }
           }
         });
+
+        prunePhotoSources();
       }
 
       function scheduleHistoryAssetPrune() {
@@ -8249,6 +8287,7 @@
       let photoSequence = 0;
       // 原图字段不进入 appState/历史 JSON，避免预览图和原图重复常驻。
       const photoSourceFiles = new Map();
+      const photoSourceUrls = new Map();
       let isBusy = false;
       let uploadProgressDone = 0;
       let uploadProgressTotal = 0;
@@ -8471,7 +8510,7 @@
 
         if (ui.uploadSub) {
           if (!isBusy) {
-            ui.uploadSub.textContent = "单张 ≤ 24MP · 最多 30 张";
+            ui.uploadSub.textContent = "单张 ≤ 24MP / 40MB · 最多 30 张";
           } else if (uploadProgressTotal > 0) {
             const done = Math.min(uploadProgressDone, uploadProgressTotal);
             ui.uploadSub.textContent = `并发读取中，已完成 ${done}/${uploadProgressTotal} 张`;
@@ -13577,6 +13616,15 @@
         return appState.photos.reduce((total, photo) => total + getPhotoPixelCount(photo), 0);
       }
 
+      function getPhotoSourceBytes(photo) {
+        const file = photo && photoSourceFiles.get(photo.id);
+        return file ? Math.max(0, Number(file.size) || 0) : 0;
+      }
+
+      function getTotalPhotoSourceBytes() {
+        return appState.photos.reduce((total, photo) => total + getPhotoSourceBytes(photo), 0);
+      }
+
       function createPhotoPreview(image, file, sourceUrl) {
         const width = Number(image.naturalWidth) || 0;
         const height = Number(image.naturalHeight) || 0;
@@ -13656,6 +13704,17 @@
       function loadPhoto(file) {
         return new Promise((resolve, reject) => {
           const objectUrl = URL.createObjectURL(file);
+          const sourceBytes = Math.max(0, Number(file && file.size) || 0);
+
+          if (sourceBytes > MAX_SINGLE_SOURCE_BYTES) {
+            URL.revokeObjectURL(objectUrl);
+            const error = new Error(`单张图片文件超过 ${MAX_SINGLE_SOURCE_BYTES / 1024 / 1024}MB`);
+            error.code = "SOURCE_TOO_LARGE";
+            error.bytes = sourceBytes;
+            reject(error);
+            return;
+          }
+
           const image = new Image();
           const id = ++photoSequence;
           const fallbackName = `图片 ${id}`;
@@ -13709,12 +13768,14 @@
             };
 
             photoSourceFiles.set(id, file);
+            photoSourceUrls.set(id, objectUrl);
             createPhotoPreview(image, file, objectUrl)
               .then((preview) => {
                 if (preview.isPreview) {
                   photo.image = preview.image;
                   photo.url = preview.url;
                 }
+                photoSourceUrls.set(id, photo.url);
                 resolve(photo);
               })
               .catch(() => resolve(photo));
@@ -13867,6 +13928,7 @@
         const candidates = supported.slice(0, availableSlots);
         let countSkipped = supported.length - candidates.length;
         let totalPixels = getTotalPhotoPixels();
+        let totalSourceBytes = getTotalPhotoSourceBytes();
 
         if (totalPixels >= MAX_TOTAL_PHOTO_PIXELS) {
           showToast(`当前图片总像素已达到 ${MAX_TOTAL_PHOTO_PIXELS / 1000000}MP 上限，请先删除部分图片`, "error");
@@ -13881,6 +13943,7 @@
           const loaded = [];
           let failed = 0;
           let oversized = 0;
+          let oversizedSource = 0;
           let budgetSkipped = 0;
 
           // 分块读取：每块最多 UPLOAD_CONCURRENCY 张，解码后立刻按总量预算接纳或释放，
@@ -13910,6 +13973,8 @@
               if (result.status === "rejected") {
                 if (result.reason && result.reason.code === "PHOTO_TOO_LARGE") {
                   oversized += 1;
+                } else if (result.reason && result.reason.code === "SOURCE_TOO_LARGE") {
+                  oversizedSource += 1;
                 } else {
                   failed += 1;
                 }
@@ -13925,8 +13990,17 @@
                 return;
               }
 
+              const sourceBytes = getPhotoSourceBytes(photo);
+
+              if (totalSourceBytes + sourceBytes > MAX_TOTAL_SOURCE_BYTES) {
+                revokePhoto(photo);
+                budgetSkipped += 1;
+                return;
+              }
+
               loaded.push(photo);
               totalPixels += pixels;
+              totalSourceBytes += sourceBytes;
             });
           }
 
@@ -13949,18 +14023,21 @@
 
           if (!loaded.length) {
             if (skipped) {
-              showToast(`已达到图片数量或像素上限，已跳过 ${skipped} 张`, "error");
+              showToast(`已达到图片数量、像素或体积上限，已跳过 ${skipped} 张`, "error");
             } else if (oversized) {
               showToast(`有 ${oversized} 张图片超过 ${MAX_SINGLE_PHOTO_PIXELS / 1000000}MP，已跳过`, "error");
+            } else if (oversizedSource) {
+              showToast(`有 ${oversizedSource} 张图片超过 ${MAX_SINGLE_SOURCE_BYTES / 1024 / 1024}MB，已跳过`, "error");
             } else {
               showToast("图片读取失败，请换一张试试", "error");
             }
           } else {
             const details = [`已加入 ${loaded.length} 张图片`];
-            if (skipped) details.push(`跳过 ${skipped} 张（数量或像素超限）`);
+            if (skipped) details.push(`跳过 ${skipped} 张（数量、像素或体积超限）`);
             if (oversized) details.push(`${oversized} 张超过 ${MAX_SINGLE_PHOTO_PIXELS / 1000000}MP`);
+            if (oversizedSource) details.push(`${oversizedSource} 张超过 ${MAX_SINGLE_SOURCE_BYTES / 1024 / 1024}MB`);
             if (failed) details.push(`${failed} 张读取失败`);
-            showToast(details.join("，"), skipped || oversized || failed ? "error" : "info");
+            showToast(details.join("，"), skipped || oversized || oversizedSource || failed ? "error" : "info");
           }
 
           return loaded.length;
@@ -13974,11 +14051,18 @@
         }
       }
 
-      function revokePhoto(photo) {
-        if (photo) {
-          photoSourceFiles.delete(photo.id);
+      function revokePhoto(photo, options = {}) {
+        if (!photo) return;
+
+        // 撤销栈里仍可能引用这张图；保留原图和预览 URL，等历史淘汰后再释放。
+        if (options && options.preserveSource === true) {
+          if (photo.url) photoSourceUrls.set(photo.id, photo.url);
+          return;
         }
-        if (photo && photo.url) {
+
+        photoSourceFiles.delete(photo.id);
+        photoSourceUrls.delete(photo.id);
+        if (photo.url) {
           URL.revokeObjectURL(photo.url);
           photo.url = "";
         }
@@ -13989,7 +14073,7 @@
         if (index < 0) return;
 
         const [removed] = appState.photos.splice(index, 1);
-        revokePhoto(removed);
+        revokePhoto(removed, { preserveSource: true });
         clearRenderCaches();
 
         if (appState.activePhotoId === id) {
@@ -14032,7 +14116,7 @@
 
         if (!skipConfirm && !window.confirm("确定清空所有图片吗？")) return;
 
-        appState.photos.forEach(revokePhoto);
+        appState.photos.forEach((photo) => revokePhoto(photo, { preserveSource: true }));
         appState.photos = [];
         appState.activePhotoId = null;
         clearRenderCaches();
@@ -14057,6 +14141,7 @@
         };
 
         appState.photos.forEach((photo) => addUrl(photo.url));
+        photoSourceUrls.forEach((url) => addUrl(url));
         addUrl(appState.background.customImageSrc);
         addUrl(appState.background.customImageUrl);
         addUrl(appState.texture.customImageUrl);
@@ -14076,6 +14161,7 @@
         });
         exportPreviewObjectUrl = "";
         photoSourceFiles.clear();
+        photoSourceUrls.clear();
         clearRenderCaches();
       }
 
@@ -14090,7 +14176,7 @@
           ? appState.texture.customImageUrl
           : "";
 
-        appState.photos.forEach(revokePhoto);
+        appState.photos.forEach((photo) => revokePhoto(photo, { preserveSource: true }));
         appState.photos = [];
         appState.activePhotoId = null;
         appState.workMode = "multi";
@@ -17874,7 +17960,20 @@
         }
       }
 
+      let photoDrawCollector = null;
+
       function drawPhoto(ctx, photo, x, y, width, height, radius, cover) {
+        // 导出预扫描：只记录每张图在设计坐标系中的实际落点，不真正绘制。
+        if (photoDrawCollector) {
+          if (photo) {
+            photoDrawCollector.push({
+              id: photo.id,
+              width: Number(width) || 0,
+              height: Number(height) || 0
+            });
+          }
+          return;
+        }
         if (!photo || !photo.image || width <= 0 || height <= 0) return;
 
         const rotation = ((photo.rotation || 0) % 360 + 360) % 360;
@@ -21194,7 +21293,7 @@
         }
       }
 
-      function createExportCanvas(scale, format = "png") {
+      function getExportRenderPlan(scale) {
         if (!ui.canvas) return null;
         const composition = canvasOutput;
         if (!composition || !composition.width || !composition.height) return null;
@@ -21214,8 +21313,73 @@
 
         if (!Number.isFinite(ratio) || ratio <= 0) return null;
 
-        const limitedByPixels = ratio < requested - 0.001
-          && pixelRatio < requested - 0.001;
+        return {
+          composition,
+          sourceWidth,
+          sourceHeight,
+          requested,
+          pixelBudget,
+          ratio,
+          limitedByPixels: ratio < requested - 0.001 && pixelRatio < requested - 0.001
+        };
+      }
+
+      // 用 1x1 探针跑一遍纯布局，收集每张图真正会被 drawImage 的目标尺寸。
+      // 不创建全尺寸画布，也不会读取原图，因此不会增加图片解码峰值。
+      function collectPhotoDrawJobs() {
+        if (!canvasOutput || !canvasOutput.designWidth || !canvasOutput.designHeight) {
+          return [];
+        }
+        const probe = document.createElement("canvas");
+        probe.width = 1;
+        probe.height = 1;
+        const context = probe.getContext("2d");
+        if (!context) return [];
+
+        const previousCollector = photoDrawCollector;
+        const previousRects = watermarkPhotoRects;
+        const jobs = [];
+        photoDrawCollector = jobs;
+        watermarkPhotoRects = [];
+        try {
+          drawPhotos(context, canvasOutput.designWidth, canvasOutput.designHeight);
+        } catch (error) {
+          console.warn("导出布局预扫描失败，将回退到原始尺寸导出。", error);
+          return [];
+        } finally {
+          photoDrawCollector = previousCollector;
+          watermarkPhotoRects = previousRects;
+        }
+        return jobs;
+      }
+
+      function getPhotoExportTargetSizes(jobs, ratio) {
+        const sizes = new Map();
+        if (!canvasOutput || !Array.isArray(jobs) || !Number.isFinite(ratio) || ratio <= 0) {
+          return sizes;
+        }
+        const scaleX = Math.max(0.0001, Number(canvasOutput.scaleX) || 1);
+        const scaleY = Math.max(0.0001, Number(canvasOutput.scaleY) || 1);
+        jobs.forEach((job) => {
+          if (!job || !job.id) return;
+          const current = sizes.get(job.id) || { width: 0, height: 0 };
+          current.width = Math.max(current.width, Number(job.width) || 0);
+          current.height = Math.max(current.height, Number(job.height) || 0);
+          sizes.set(job.id, current);
+        });
+        sizes.forEach((size, id) => {
+          sizes.set(id, {
+            width: Math.max(1, Math.min(MAX_EXPORT_DIMENSION, Math.ceil(size.width * scaleX * ratio))),
+            height: Math.max(1, Math.min(MAX_EXPORT_DIMENSION, Math.ceil(size.height * scaleY * ratio)))
+          });
+        });
+        return sizes;
+      }
+
+      function createExportCanvas(scale, format = "png") {
+        const plan = getExportRenderPlan(scale);
+        if (!plan) return null;
+        const { composition, sourceWidth, sourceHeight, requested, pixelBudget, ratio, limitedByPixels } = plan;
         const width = Math.max(1, Math.round(sourceWidth * ratio));
         const height = Math.max(1, Math.round(sourceHeight * ratio));
 
@@ -21254,7 +21418,7 @@
         };
       }
 
-      function decodePhotoSource(photo) {
+      function decodePhotoSource(photo, maxWidth = 0, maxHeight = 0) {
         const file = photo && photoSourceFiles.get(photo.id);
         if (!file || getPhotoPixelCount(photo) <= MAX_PHOTO_PREVIEW_PIXELS) {
           return Promise.resolve(null);
@@ -21264,7 +21428,36 @@
         return new Promise((resolve) => {
           const image = new Image();
           image.decoding = "async";
-          image.onload = () => resolve({ image, url });
+          image.onload = () => {
+            try {
+              const naturalWidth = Math.max(1, Number(image.naturalWidth) || 1);
+              const naturalHeight = Math.max(1, Number(image.naturalHeight) || 1);
+              const scale = Math.min(
+                1,
+                maxWidth > 0 ? maxWidth / naturalWidth : 1,
+                maxHeight > 0 ? maxHeight / naturalHeight : 1
+              );
+              if (scale >= 0.999) {
+                resolve({ image, url, scaled: false });
+                return;
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(naturalWidth * scale));
+              canvas.height = Math.max(1, Math.round(naturalHeight * scale));
+              const context = canvas.getContext("2d");
+              if (!context) {
+                resolve({ image, url, scaled: false });
+                return;
+              }
+              context.imageSmoothingEnabled = true;
+              context.imageSmoothingQuality = "high";
+              context.drawImage(image, 0, 0, canvas.width, canvas.height);
+              URL.revokeObjectURL(url);
+              resolve({ image: canvas, url: "", scaled: true });
+            } catch (error) {
+              resolve({ image, url, scaled: false });
+            }
+          };
           image.onerror = () => {
             URL.revokeObjectURL(url);
             resolve(null);
@@ -21273,20 +21466,28 @@
         });
       }
 
-      async function withOriginalPhotoSources(photoIds, callback) {
+      async function withOriginalPhotoSources(photoIds, callback, sizeLimits = null) {
         const selected = Array.isArray(photoIds) ? new Set(photoIds) : null;
         const swapped = [];
 
         try {
           for (const photo of appState.photos) {
             if (selected && !selected.has(photo.id)) continue;
-            const source = await decodePhotoSource(photo);
+            const limit = sizeLimits && typeof sizeLimits.get === "function"
+              ? sizeLimits.get(photo.id)
+              : null;
+            const source = await decodePhotoSource(
+              photo,
+              limit ? limit.width : 0,
+              limit ? limit.height : 0
+            );
             if (!source) continue;
             swapped.push({
               photo,
               previousImage: photo.image,
               sourceImage: source.image,
-              sourceUrl: source.url
+              sourceUrl: source.url,
+              sourceScaled: Boolean(source.scaled)
             });
             photo.image = source.image;
           }
@@ -21295,17 +21496,29 @@
           swapped.forEach((item) => {
             item.photo.image = item.previousImage;
             try {
-              item.sourceImage.src = "";
+              if (item.sourceScaled) {
+                item.sourceImage.width = 0;
+                item.sourceImage.height = 0;
+              } else {
+                item.sourceImage.src = "";
+              }
             } catch (error) {
               // 释放引用即可；某些环境不允许清空 Image.src。
             }
-            URL.revokeObjectURL(item.sourceUrl);
+            if (item.sourceUrl) URL.revokeObjectURL(item.sourceUrl);
           });
         }
       }
 
       async function createExportCanvasWithFullSources(scale, format = "png", photoIds = null) {
-        return withOriginalPhotoSources(photoIds, () => createExportCanvas(scale, format));
+        const plan = getExportRenderPlan(scale);
+        const jobs = plan ? collectPhotoDrawJobs() : [];
+        const sizeLimits = getPhotoExportTargetSizes(jobs, plan ? plan.ratio : 0);
+        return withOriginalPhotoSources(
+          photoIds,
+          () => createExportCanvas(scale, format),
+          sizeLimits
+        );
       }
 
       function canvasToBlob(canvas, format) {
@@ -23008,7 +23221,12 @@
         loadPhoto,
         getPhotoPixelCount,
         getTotalPhotoPixels,
+        getPhotoSourceBytes,
+        getTotalPhotoSourceBytes,
         getPhotoSourceCount: () => photoSourceFiles.size,
+        removePhoto,
+        MAX_SINGLE_SOURCE_BYTES,
+        MAX_TOTAL_SOURCE_BYTES,
         MAX_PHOTO_PREVIEW_PIXELS,
         MAX_PHOTO_COUNT,
         MAX_SINGLE_PHOTO_PIXELS,
@@ -23082,6 +23300,10 @@
         exportSingleComposite,
         exportMultipleComposites,
         createExportCanvas,
+        getExportRenderPlan,
+        collectPhotoDrawJobs,
+        getPhotoExportTargetSizes,
+        decodePhotoSource,
         createExportCanvasWithFullSources,
         getExportPixelBudget,
         releaseExportCanvas,
