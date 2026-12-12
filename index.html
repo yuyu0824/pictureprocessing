@@ -6953,6 +6953,8 @@
       // 预览画布上限：控制屏幕上的实际位图内存，导出仍使用完整输出尺寸。
       const MAX_PREVIEW_PIXELS = 6000000;
       const MAX_PREVIEW_DIMENSION = 6000;
+      // 同一批图片最多同时解码多少张，避免几十张高清图同时占用内存。
+      const UPLOAD_CONCURRENCY = 3;
       // 设计基准宽度只用于保持边距、字号、水印间距的视觉比例。
       const CANVAS_DESIGN_WIDTH_MAX = 1440;
       const INITIAL_CANVAS_Y = 40;
@@ -8083,6 +8085,8 @@
 
       let photoSequence = 0;
       let isBusy = false;
+      let uploadProgressDone = 0;
+      let uploadProgressTotal = 0;
       let sampleLoading = false;
       let toastTimer = 0;
       let renderQueued = false;
@@ -8288,6 +8292,30 @@
         if (ui.photoList) ui.photoList.setAttribute("aria-busy", String(isBusy));
       }
 
+      function syncBusyText() {
+        if (ui.uploadTitle) {
+          if (!isBusy) {
+            ui.uploadTitle.textContent = "上传图片";
+          } else if (uploadProgressTotal > 0) {
+            const done = Math.min(uploadProgressDone, uploadProgressTotal);
+            ui.uploadTitle.textContent = `正在读取图片 ${done}/${uploadProgressTotal}…`;
+          } else {
+            ui.uploadTitle.textContent = "正在读取图片…";
+          }
+        }
+
+        if (ui.uploadSub) {
+          if (!isBusy) {
+            ui.uploadSub.textContent = "点击选择，或把图片拖到这里";
+          } else if (uploadProgressTotal > 0) {
+            const done = Math.min(uploadProgressDone, uploadProgressTotal);
+            ui.uploadSub.textContent = `并发读取中，已完成 ${done}/${uploadProgressTotal} 张`;
+          } else {
+            ui.uploadSub.textContent = "正在解码图片，请稍候";
+          }
+        }
+      }
+
       function setBusy(busy) {
         isBusy = busy;
 
@@ -8296,13 +8324,7 @@
           ui.dropZone.setAttribute("aria-busy", String(busy));
         }
 
-        if (ui.uploadTitle) ui.uploadTitle.textContent = busy ? "正在读取图片…" : "上传图片";
-        if (ui.uploadSub) {
-          ui.uploadSub.textContent = busy
-            ? "正在解码图片，请稍候"
-            : "点击选择，或把图片拖到这里";
-        }
-
+        syncBusyText();
         syncCounts();
       }
 
@@ -13518,6 +13540,33 @@
         showToast("已移除自定义底纹");
       }
 
+      async function runConcurrentBatch(items, limit, worker) {
+        const list = Array.from(items || []);
+        const results = new Array(list.length);
+        const workerLimit = Math.max(1, Math.min(Number(limit) || 1, list.length || 1));
+        let cursor = 0;
+
+        async function consume() {
+          while (true) {
+            const index = cursor;
+            cursor += 1;
+            if (index >= list.length) return;
+
+            try {
+              results[index] = {
+                status: "fulfilled",
+                value: await worker(list[index], index)
+              };
+            } catch (error) {
+              results[index] = { status: "rejected", reason: error };
+            }
+          }
+        }
+
+        await Promise.all(Array.from({ length: workerLimit }, () => consume()));
+        return results;
+      }
+
       async function addFiles(fileList) {
         const files = Array.from(fileList || []);
 
@@ -13535,10 +13584,23 @@
           return 0;
         }
 
+        uploadProgressDone = 0;
+        uploadProgressTotal = supported.length;
         setBusy(true);
 
         try {
-          const results = await Promise.allSettled(supported.map((file) => loadPhoto(file)));
+          const results = await runConcurrentBatch(
+            supported,
+            UPLOAD_CONCURRENCY,
+            async (file) => {
+              try {
+                return await loadPhoto(file);
+              } finally {
+                uploadProgressDone += 1;
+                syncBusyText();
+              }
+            }
+          );
           const loaded = [];
           let failed = 0;
 
@@ -13578,6 +13640,8 @@
           showToast("图片读取失败，请重试", "error");
           return 0;
         } finally {
+          uploadProgressDone = 0;
+          uploadProgressTotal = 0;
           setBusy(false);
         }
       }
@@ -20762,6 +20826,42 @@
         };
       }
 
+      function getExportPixelBudget() {
+        const agent = typeof navigator !== "undefined" ? navigator : null;
+        const ua = agent && typeof agent.userAgent === "string" ? agent.userAgent : "";
+        let coarsePointer = false;
+        try {
+          coarsePointer = typeof window !== "undefined"
+            && typeof window.matchMedia === "function"
+            && window.matchMedia("(pointer: coarse)").matches;
+        } catch (error) {
+          coarsePointer = false;
+        }
+
+        const mobile = coarsePointer || /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+        const memory = agent && Number(agent.deviceMemory) > 0
+          ? Number(agent.deviceMemory)
+          : 0;
+
+        if (mobile) {
+          if (memory && memory <= 2) return 12000000;
+          if (memory && memory <= 4) return 20000000;
+          return 24000000;
+        }
+        if (memory && memory <= 4) return 28000000;
+        return MAX_EXPORT_PIXELS;
+      }
+
+      function releaseExportCanvas(canvas) {
+        if (!canvas) return;
+        try {
+          canvas.width = 0;
+          canvas.height = 0;
+        } catch (error) {
+          // 某些浏览器不允许把画布改成 0 尺寸；交给垃圾回收即可。
+        }
+      }
+
       function createExportCanvas(scale, format = "png") {
         if (!ui.canvas) return null;
         const composition = canvasOutput;
@@ -20771,15 +20871,19 @@
         const sourceWidth = Math.max(1, Number(composition.width) || 1);
         const sourceHeight = Math.max(1, Number(composition.height) || 1);
         const requested = clampNumber(Number(scale) || 1, 1, 3);
+        const pixelBudget = getExportPixelBudget();
+        const pixelRatio = Math.sqrt(pixelBudget / (sourceWidth * sourceHeight));
         const ratio = Math.min(
           requested,
           MAX_EXPORT_DIMENSION / sourceWidth,
           MAX_EXPORT_DIMENSION / sourceHeight,
-          Math.sqrt(MAX_EXPORT_PIXELS / (sourceWidth * sourceHeight))
+          pixelRatio
         );
 
-        if (!Number.isFinite(ratio) || ratio < 1) return null;
+        if (!Number.isFinite(ratio) || ratio <= 0) return null;
 
+        const limitedByPixels = ratio < requested - 0.001
+          && pixelRatio < requested - 0.001;
         const width = Math.max(1, Math.round(sourceWidth * ratio));
         const height = Math.max(1, Math.round(sourceHeight * ratio));
 
@@ -20809,7 +20913,13 @@
         );
         paintCollage(context, composition.designWidth, composition.designHeight);
         context.setTransform(1, 0, 0, 1, 0, 0);
-        return { canvas: output, ratio, requested };
+        return {
+          canvas: output,
+          ratio,
+          requested,
+          pixelBudget,
+          limitedByPixels
+        };
       }
 
       function canvasToBlob(canvas, format) {
@@ -21038,7 +21148,12 @@
         const output = createExportCanvas(settings.scale, settings.format);
         if (!output) throw new Error("画布尺寸过大，无法生成导出图片");
 
-        const blob = await canvasToBlob(output.canvas, settings.format);
+        let blob;
+        try {
+          blob = await canvasToBlob(output.canvas, settings.format);
+        } finally {
+          releaseExportCanvas(output.canvas);
+        }
         let fallback = false;
 
         if (settings.zip) {
@@ -21052,6 +21167,8 @@
           count: 1,
           scale: output.ratio,
           requestedScale: output.requested,
+          pixelBudget: output.pixelBudget,
+          pixelLimited: output.limitedByPixels,
           fallback,
           zipped: settings.zip
         };
@@ -21075,6 +21192,8 @@
         };
         let results = [];
         let effectiveScale = settings.scale;
+        let pixelLimited = false;
+        let pixelBudget = getExportPixelBudget();
         let renderChain = Promise.resolve();
 
         setExportProgress(true, 0, photos.length, "正在批量处理…", "正在准备每一张图片");
@@ -21100,7 +21219,17 @@
               const output = createExportCanvas(settings.scale, settings.format);
               if (!output) throw new Error("存在尺寸过大的图片，无法生成多图导出");
               effectiveScale = Math.min(effectiveScale, output.ratio);
-              return { output, photo, index };
+              pixelBudget = Math.min(pixelBudget, output.pixelBudget);
+              pixelLimited = pixelLimited || output.limitedByPixels;
+
+              // 每一张完成编码后立刻释放全尺寸画布，避免批量导出时同时驻留多张 40MP 画布。
+              let blob;
+              try {
+                blob = await canvasToBlob(output.canvas, settings.format);
+              } finally {
+                releaseExportCanvas(output.canvas);
+              }
+              return { blob, photo, index };
             });
 
             // 无论某一张失败与否，都让后续任务继续跑完，最后统一恢复状态。
@@ -21131,11 +21260,10 @@
           `正在生成 ${photos.length} 张图片的压缩包`
         );
 
-        const items = await Promise.all(results.map(async ({ output, photo, index }) => {
-          const blob = await canvasToBlob(output.canvas, settings.format);
+        const items = results.map(({ blob, photo, index }) => {
           const suffix = `${String(index + 1).padStart(2, "0")}-${photo.name || "image"}`;
           return { blob, name: makeExportFileName(settings, suffix) };
-        }));
+        });
 
         const zipBlob = await packageBlobsAsZip(items);
         const fallback = deliverArchiveBlob(zipBlob, makeExportArchiveName(settings));
@@ -21144,6 +21272,8 @@
           count: items.length,
           scale: effectiveScale,
           requestedScale: settings.scale,
+          pixelBudget,
+          pixelLimited,
           fallback,
           zipped: true
         };
@@ -21192,7 +21322,13 @@
             showToast("图片已开始下载");
           }
 
-          if (result.requestedScale > result.scale + 0.001) {
+          if (result.pixelLimited) {
+            const budget = Math.round((Number(result.pixelBudget) || 0) / 1000000);
+            showToast(
+              `为保护内存，已按 ${result.scale.toFixed(1)}x 输出（上限 ${budget}MP）`,
+              "error"
+            );
+          } else if (result.requestedScale > result.scale + 0.001) {
             showToast(`画布过大，已按 ${result.scale.toFixed(1)}x 输出`, "error");
           }
         } catch (error) {
@@ -22480,6 +22616,7 @@
         getSheetHeights,
         switchTab,
         addFiles,
+        runConcurrentBatch,
         setBusy,
         loadBackgroundImageFile,
         releaseBackgroundImageUrl,
@@ -22548,6 +22685,8 @@
         exportSingleComposite,
         exportMultipleComposites,
         createExportCanvas,
+        getExportPixelBudget,
+        releaseExportCanvas,
         canvasToBlob,
         makeExportFileName,
         makeExportArchiveName,
