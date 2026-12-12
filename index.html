@@ -7457,6 +7457,162 @@
         if (key && asset) historyAssetCache.set(key, asset);
       }
 
+      const HISTORY_ASSET_PRUNE_DELAY = 400;
+      let historyAssetPruneTimer = 0;
+
+      function collectHistoryAssetRefs() {
+        const keys = new Set();
+        const urls = new Set();
+        const addUrl = (url) => {
+          if (typeof url === "string" && url.startsWith("blob:")) urls.add(url);
+        };
+        const addBorder = (border) => {
+          if (!border || typeof border !== "object") return;
+          keys.add(`border-pattern:${border.customPatternTextureId || border.customPatternUrl || "canvas"}`);
+          addUrl(border.customPatternUrl);
+        };
+
+        historyStack.forEach((serialized) => {
+          let snapshot;
+          try {
+            snapshot = JSON.parse(serialized);
+          } catch (error) {
+            return;
+          }
+
+          (snapshot.photos || []).forEach((photo) => {
+            if (!photo) return;
+            keys.add(`photo:${photo.id}`);
+            if (photo.url) {
+              keys.add(`photo-url:${photo.url}`);
+              addUrl(photo.url);
+            }
+            addBorder(photo.border);
+          });
+
+          addBorder(snapshot.layout && snapshot.layout.border);
+
+          const background = snapshot.background;
+          if (background) {
+            if (background.customImageSrc) {
+              keys.add(`bg:${background.customImageSrc}`);
+              addUrl(background.customImageSrc);
+            }
+            if (background.patternTextureId || background.patternUrl) {
+              keys.add(`pattern:${background.patternTextureId || background.patternUrl}`);
+              addUrl(background.patternUrl);
+            }
+          }
+
+          const texture = snapshot.texture;
+          if (texture && texture.customImageUrl) {
+            keys.add(`texture:${texture.customImageUrl}`);
+            addUrl(texture.customImageUrl);
+          }
+
+          (snapshot.watermarks || []).forEach((layer) => {
+            if (!layer || layer.type !== "sticker") return;
+            keys.add(`sticker:${layer.stickerId || layer.url || "missing"}`);
+            if (layer.url) {
+              keys.add(`sticker-url:${layer.url}`);
+              addUrl(layer.url);
+            }
+          });
+        });
+
+        return { keys, urls };
+      }
+
+      function collectCurrentAssetUrls() {
+        const urls = new Set();
+        const addUrl = (url) => {
+          if (typeof url === "string" && url.startsWith("blob:")) urls.add(url);
+        };
+        const addBorder = (border) => {
+          if (border && typeof border === "object") addUrl(border.customPatternUrl);
+        };
+
+        (appState.photos || []).forEach((photo) => {
+          if (!photo) return;
+          addUrl(photo.url);
+          addBorder(photo.border);
+        });
+        addBorder(appState.layout && appState.layout.border);
+
+        const background = appState.background || {};
+        addUrl(background.customImageSrc);
+        addUrl(background.patternUrl);
+
+        const texture = appState.texture || {};
+        addUrl(texture.customImageUrl);
+
+        (appState.watermarks || []).forEach((layer) => {
+          if (layer) addUrl(layer.url);
+        });
+        [appState.stickerLibrary, appState.borderTextureLibrary, appState.textureLibrary].forEach((library) => {
+          (library || []).forEach((entry) => {
+            if (entry) addUrl(entry.url);
+          });
+        });
+
+        return urls;
+      }
+
+      function pruneHistoryAssets() {
+        if (historyAssetPruneTimer) {
+          window.clearTimeout(historyAssetPruneTimer);
+          historyAssetPruneTimer = 0;
+        }
+
+        const refs = collectHistoryAssetRefs();
+        const currentUrls = collectCurrentAssetUrls();
+        const liveAssets = new Set();
+        refs.keys.forEach((key) => {
+          const asset = historyAssetCache.get(key);
+          if (asset) liveAssets.add(asset);
+        });
+        const revoked = new Set();
+
+        Array.from(historyAssetCache.entries()).forEach(([key, asset]) => {
+          if (refs.keys.has(key)) return;
+          historyAssetCache.delete(key);
+
+          const source = asset && typeof asset.src === "string" ? asset.src : "";
+          if (
+            source.startsWith("blob:") &&
+            !liveAssets.has(asset) &&
+            !refs.urls.has(source) &&
+            !currentUrls.has(source) &&
+            !revoked.has(source)
+          ) {
+            try {
+              URL.revokeObjectURL(source);
+              revoked.add(source);
+            } catch (error) {
+              // A fake image or an already-revoked URL must not break undo/redo.
+            }
+          }
+        });
+      }
+
+      function scheduleHistoryAssetPrune() {
+        if (typeof window === "undefined") return;
+        if (historyAssetPruneTimer) window.clearTimeout(historyAssetPruneTimer);
+        historyAssetPruneTimer = window.setTimeout(() => {
+          historyAssetPruneTimer = 0;
+          pruneHistoryAssets();
+        }, HISTORY_ASSET_PRUNE_DELAY);
+      }
+
+      function getHistoryAssetStats() {
+        const refs = collectHistoryAssetRefs();
+        return {
+          cacheSize: historyAssetCache.size,
+          liveKeyCount: refs.keys.size,
+          currentUrlCount: collectCurrentAssetUrls().size
+        };
+      }
+
       function cloneHistoryBorderPattern(border) {
         if (!border || typeof border !== "object") return border;
         const { customPatternImage, ...rest } = border;
@@ -7680,6 +7836,7 @@
         }
         historyIndex = historyStack.length - 1;
         updateHistoryButtons();
+        scheduleHistoryAssetPrune();
       }
 
       function scheduleHistoryCommit(delay = 180) {
@@ -22554,6 +22711,9 @@
         commitHistory,
         undoHistory,
         redoHistory,
+        pruneHistoryAssets,
+        getHistoryAssetStats,
+        hasHistoryAsset: (key) => historyAssetCache.has(key),
         getHistoryState: () => ({
           length: historyStack.length,
           index: historyIndex,
