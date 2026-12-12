@@ -5509,7 +5509,7 @@
                 </span>
                 <span class="upload-copy">
                   <strong id="uploadTitle">上传图片</strong>
-                  <small id="uploadSub">点击选择，或把图片拖到这里</small>
+                  <small id="uploadSub">单张 ≤ 24MP · 最多 30 张</small>
                 </span>
                 <span class="upload-plus" aria-hidden="true">+</span>
               </button>
@@ -6955,6 +6955,10 @@
       const MAX_PREVIEW_DIMENSION = 6000;
       // 同一批图片最多同时解码多少张，避免几十张高清图同时占用内存。
       const UPLOAD_CONCURRENCY = 3;
+      // 源图片驻留上限：避免移动端批量导入超大图后内存持续膨胀。
+      const MAX_PHOTO_COUNT = 30;
+      const MAX_SINGLE_PHOTO_PIXELS = 24000000;
+      const MAX_TOTAL_PHOTO_PIXELS = 80000000;
       // 设计基准宽度只用于保持边距、字号、水印间距的视觉比例。
       const CANVAS_DESIGN_WIDTH_MAX = 1440;
       const INITIAL_CANVAS_Y = 40;
@@ -8463,7 +8467,7 @@
 
         if (ui.uploadSub) {
           if (!isBusy) {
-            ui.uploadSub.textContent = "点击选择，或把图片拖到这里";
+            ui.uploadSub.textContent = "单张 ≤ 24MP · 最多 30 张";
           } else if (uploadProgressTotal > 0) {
             const done = Math.min(uploadProgressDone, uploadProgressTotal);
             ui.uploadSub.textContent = `并发读取中，已完成 ${done}/${uploadProgressTotal} 张`;
@@ -13558,6 +13562,17 @@
           /\.(avif|bmp|gif|heic|heif|jpe?g|png|webp)$/i.test(name);
       }
 
+      function getPhotoPixelCount(photo) {
+        if (!photo) return 0;
+        const width = Number(photo.width) || Number(photo.image && photo.image.naturalWidth) || 0;
+        const height = Number(photo.height) || Number(photo.image && photo.image.naturalHeight) || 0;
+        return Math.max(0, Math.round(width * height));
+      }
+
+      function getTotalPhotoPixels() {
+        return appState.photos.reduce((total, photo) => total + getPhotoPixelCount(photo), 0);
+      }
+
       function loadPhoto(file) {
         return new Promise((resolve, reject) => {
           const objectUrl = URL.createObjectURL(file);
@@ -13570,6 +13585,16 @@
             if (!image.naturalWidth || !image.naturalHeight) {
               URL.revokeObjectURL(objectUrl);
               reject(new Error("图片尺寸无效"));
+              return;
+            }
+
+            const pixelCount = image.naturalWidth * image.naturalHeight;
+            if (pixelCount > MAX_SINGLE_PHOTO_PIXELS) {
+              URL.revokeObjectURL(objectUrl);
+              const error = new Error(`单张图片超过 ${MAX_SINGLE_PHOTO_PIXELS / 1000000}MP`);
+              error.code = "PHOTO_TOO_LARGE";
+              error.pixels = pixelCount;
+              reject(error);
               return;
             }
 
@@ -13741,33 +13766,78 @@
           return 0;
         }
 
+        const availableSlots = Math.max(0, MAX_PHOTO_COUNT - appState.photos.length);
+
+        if (!availableSlots) {
+          showToast(`最多保存 ${MAX_PHOTO_COUNT} 张图片，请先删除部分图片`, "error");
+          return 0;
+        }
+
+        const candidates = supported.slice(0, availableSlots);
+        let countSkipped = supported.length - candidates.length;
+        let totalPixels = getTotalPhotoPixels();
+
+        if (totalPixels >= MAX_TOTAL_PHOTO_PIXELS) {
+          showToast(`当前图片总像素已达到 ${MAX_TOTAL_PHOTO_PIXELS / 1000000}MP 上限，请先删除部分图片`, "error");
+          return 0;
+        }
+
         uploadProgressDone = 0;
-        uploadProgressTotal = supported.length;
+        uploadProgressTotal = candidates.length;
         setBusy(true);
 
         try {
-          const results = await runConcurrentBatch(
-            supported,
-            UPLOAD_CONCURRENCY,
-            async (file) => {
+          const loaded = [];
+          let failed = 0;
+          let oversized = 0;
+          let budgetSkipped = 0;
+
+          // 分块读取：每块最多 UPLOAD_CONCURRENCY 张，解码后立刻按总量预算接纳或释放，
+          // 避免整批图片全部解码后才开始筛选导致峰值内存失控。
+          for (let start = 0; start < candidates.length; start += UPLOAD_CONCURRENCY) {
+            if (appState.photos.length + loaded.length >= MAX_PHOTO_COUNT) {
+              countSkipped += candidates.length - start;
+              break;
+            }
+
+            if (totalPixels >= MAX_TOTAL_PHOTO_PIXELS) {
+              budgetSkipped += candidates.length - start;
+              break;
+            }
+
+            const chunk = candidates.slice(start, start + UPLOAD_CONCURRENCY);
+            const results = await runConcurrentBatch(chunk, UPLOAD_CONCURRENCY, async (file) => {
               try {
                 return await loadPhoto(file);
               } finally {
                 uploadProgressDone += 1;
                 syncBusyText();
               }
-            }
-          );
-          const loaded = [];
-          let failed = 0;
+            });
 
-          results.forEach((result) => {
-            if (result.status === "fulfilled") {
-              loaded.push(result.value);
-            } else {
-              failed += 1;
-            }
-          });
+            results.forEach((result) => {
+              if (result.status === "rejected") {
+                if (result.reason && result.reason.code === "PHOTO_TOO_LARGE") {
+                  oversized += 1;
+                } else {
+                  failed += 1;
+                }
+                return;
+              }
+
+              const photo = result.value;
+              const pixels = getPhotoPixelCount(photo);
+
+              if (totalPixels + pixels > MAX_TOTAL_PHOTO_PIXELS) {
+                revokePhoto(photo);
+                budgetSkipped += 1;
+                return;
+              }
+
+              loaded.push(photo);
+              totalPixels += pixels;
+            });
+          }
 
           if (loaded.length) {
             appState.photos.push(...loaded);
@@ -13784,12 +13854,22 @@
             commitHistory();
           }
 
+          const skipped = countSkipped + budgetSkipped;
+
           if (!loaded.length) {
-            showToast("图片读取失败，请换一张试试", "error");
-          } else if (failed) {
-            showToast(`已加入 ${loaded.length} 张，${failed} 张读取失败`, "error");
+            if (skipped) {
+              showToast(`已达到图片数量或像素上限，已跳过 ${skipped} 张`, "error");
+            } else if (oversized) {
+              showToast(`有 ${oversized} 张图片超过 ${MAX_SINGLE_PHOTO_PIXELS / 1000000}MP，已跳过`, "error");
+            } else {
+              showToast("图片读取失败，请换一张试试", "error");
+            }
           } else {
-            showToast(`已加入 ${loaded.length} 张图片`);
+            const details = [`已加入 ${loaded.length} 张图片`];
+            if (skipped) details.push(`跳过 ${skipped} 张（数量或像素超限）`);
+            if (oversized) details.push(`${oversized} 张超过 ${MAX_SINGLE_PHOTO_PIXELS / 1000000}MP`);
+            if (failed) details.push(`${failed} 张读取失败`);
+            showToast(details.join("，"), skipped || oversized || failed ? "error" : "info");
           }
 
           return loaded.length;
@@ -22776,6 +22856,12 @@
         getSheetHeights,
         switchTab,
         addFiles,
+        loadPhoto,
+        getPhotoPixelCount,
+        getTotalPhotoPixels,
+        MAX_PHOTO_COUNT,
+        MAX_SINGLE_PHOTO_PIXELS,
+        MAX_TOTAL_PHOTO_PIXELS,
         runConcurrentBatch,
         setBusy,
         loadBackgroundImageFile,
