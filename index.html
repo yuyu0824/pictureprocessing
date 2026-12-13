@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="huajian">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
   <meta name="description" content="拼图工坊：图片拼接、排版、水印、底纹与高清导出的移动端工具，支持安装到桌面并离线使用。" />
   <meta name="application-name" content="拼图工坊" />
+  <meta name="app-version" content="v1.2-theme" />
+  <meta name="app-build" content="20261213" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -20,6 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.loli.net/css2?family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
       color-scheme: light;
@@ -5287,6 +5290,188 @@
       flex: none;
     }
 
+    .style-preset-section {
+      margin: 0 0 10px;
+      padding: 10px 10px 9px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--paper);
+      box-shadow: var(--hj-shadow, 0 8px 24px rgba(122, 102, 109, 0.08));
+    }
+
+    .style-preset-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .style-preset-head strong {
+      display: block;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: 0.02em;
+    }
+
+    .style-preset-head small {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 8px;
+      font-weight: 600;
+    }
+
+    .style-preset-badge {
+      flex: none;
+      padding: 3px 6px;
+      border-radius: 999px;
+      color: var(--accent-strong);
+      background: var(--accent-soft, rgba(111, 155, 132, 0.12));
+      font-size: 7px;
+      font-weight: 850;
+      letter-spacing: 0.08em;
+    }
+
+    .style-preset-strip {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 1px 4px;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      touch-action: pan-x;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .style-preset-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (min-width: 1024px), (hover: hover) and (pointer: fine) {
+      .style-preset-strip {
+        padding-bottom: 9px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--accent) rgba(120, 100, 108, 0.10);
+      }
+
+      .style-preset-strip::-webkit-scrollbar {
+        display: block;
+        height: 6px;
+      }
+
+      .style-preset-strip::-webkit-scrollbar-track {
+        border-radius: 999px;
+        background: rgba(120, 100, 108, 0.10);
+      }
+
+      .style-preset-strip::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: var(--accent);
+      }
+    }
+
+    .style-preset-card {
+      flex: 0 0 82px;
+      display: grid;
+      gap: 5px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      text-align: center;
+      scroll-snap-align: start;
+    }
+
+    .style-preset-preview {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1.08;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--preset-bg);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .style-preset-preview::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), transparent 45%);
+      pointer-events: none;
+    }
+
+    .style-preset-frame {
+      position: absolute;
+      left: 9px;
+      right: 9px;
+      top: 8px;
+      bottom: 17px;
+      border: 1px solid var(--preset-accent);
+      border-radius: 3px;
+      background: var(--preset-paper);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14);
+    }
+
+    .style-preset-photo {
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      top: 4px;
+      bottom: 12px;
+      border-radius: 2px;
+      background: linear-gradient(145deg, var(--preset-photo), var(--preset-ink));
+    }
+
+    .style-preset-caption {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 5px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--preset-accent);
+      opacity: 0.6;
+    }
+
+    .style-preset-name {
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 9px;
+      font-weight: 750;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .style-preset-card.is-active .style-preset-preview {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      transform: translateY(-1px);
+      box-shadow: 0 5px 14px rgba(47, 68, 57, 0.14);
+    }
+
+    .style-preset-card.is-active .style-preset-name {
+      color: var(--accent-strong);
+    }
+
+    .style-preset-card:active .style-preset-preview {
+      transform: scale(0.97);
+    }
+
+    .style-preset-note {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 8px;
+      line-height: 1.45;
+    }
+
     @media (max-width: 420px) {
       .layout-section-body {
         padding: 8px 7px 10px;
@@ -5296,7 +5481,1513 @@
         font-size: 12px;
       }
     }
-</style>
+
+    /* ============================================================
+       花笺 · 系列化纸张/窗口皮肤
+       只改视觉层：颜色、字体、纸框、按钮和窗口标题。
+       ============================================================ */
+    :root {
+      --hj-bg: #fbf3f5;
+      --hj-paper: #fffafb;
+      --hj-window: #f4e6ea;
+      --hj-pink: #f3c9d5;
+      --hj-pink-2: #e8a9bb;
+      --hj-rose: #c9798f;
+      --hj-rose-deep: #a95d74;
+      --hj-ink: #694a55;
+      --hj-ink-soft: #8d6e63;
+      --hj-muted: #a88a93;
+      --hj-line: #ecd3da;
+      --hj-line-soft: #f6e2e8;
+      --hj-shadow: 0 8px 24px rgba(201, 121, 143, 0.16);
+    }
+
+    body {
+      background-color: var(--hj-bg);
+      color: var(--hj-ink);
+    }
+
+    .app-shell,
+    .preview-zone {
+      background-color: var(--hj-bg);
+    }
+
+    .preview-zone {
+      background-image:
+        radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.58), transparent 56%),
+        linear-gradient(45deg, rgba(221, 221, 221, 0.58) 25%, transparent 25%, transparent 75%, rgba(221, 221, 221, 0.58) 75%),
+        linear-gradient(45deg, rgba(221, 221, 221, 0.58) 25%, transparent 25%, transparent 75%, rgba(221, 221, 221, 0.58) 75%),
+        linear-gradient(180deg, #f7f5f6 0%, #fbfafb 54%, #efedee 100%);
+      background-size: 100% 100%, 22px 22px, 22px 22px, 100% 100%;
+      background-position: 0 0, 0 0, 11px 11px, 0 0;
+    }
+
+    .preview-zone::before {
+      background:
+        linear-gradient(180deg, rgba(105, 74, 85, 0.10) 0%, rgba(105, 74, 85, 0) 20%, rgba(105, 74, 85, 0) 72%, rgba(105, 74, 85, 0.09) 100%),
+        radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.22), transparent 60%);
+    }
+
+    .preview-canvas {
+      box-shadow: 0 18px 46px rgba(105, 74, 85, 0.22);
+    }
+
+    .global-bar .brand {
+      border: 1px solid var(--hj-pink-2);
+      border-radius: 7px;
+      background: rgba(255, 250, 251, 0.94);
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 8px 22px rgba(201, 121, 143, 0.18);
+      -webkit-backdrop-filter: blur(14px) saturate(1.08);
+      backdrop-filter: blur(14px) saturate(1.08);
+    }
+
+    .brand-mark {
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 7px;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.38), transparent 44%),
+        linear-gradient(145deg, var(--hj-pink-2), var(--hj-rose));
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.38),
+        0 5px 12px rgba(169, 93, 116, 0.24);
+    }
+
+    .brand-title {
+      color: var(--hj-ink);
+      font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .preset-button,
+    .asset-library-btn,
+    .quick-export-btn {
+      border-color: var(--hj-pink-2);
+      border-radius: 7px;
+      color: var(--hj-rose-deep);
+      background: rgba(255, 250, 251, 0.92);
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 6px 18px rgba(201, 121, 143, 0.14);
+    }
+
+    .preset-button:hover,
+    .asset-library-btn:hover,
+    .quick-export-btn:hover {
+      background: #fff;
+    }
+
+    .preset-menu {
+      border: 1px solid var(--hj-pink-2);
+      border-radius: 8px;
+      background: rgba(255, 250, 251, 0.97);
+      box-shadow: 0 16px 36px rgba(105, 74, 85, 0.18);
+    }
+
+    .preset-option {
+      border-radius: 5px;
+      color: var(--hj-ink);
+    }
+
+    .preset-option:hover,
+    .preset-option.is-active {
+      color: var(--hj-rose-deep);
+      background: rgba(243, 201, 213, 0.36);
+    }
+
+    .view-tools {
+      border: 1px solid var(--hj-pink-2);
+      border-radius: 7px;
+      color: var(--hj-ink);
+      background: rgba(255, 250, 251, 0.92);
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 6px 18px rgba(201, 121, 143, 0.14);
+      -webkit-backdrop-filter: blur(14px) saturate(1.08);
+      backdrop-filter: blur(14px) saturate(1.08);
+    }
+
+    .zoom-readout {
+      color: var(--hj-ink-soft);
+    }
+
+    .reset-view {
+      color: var(--hj-rose-deep);
+      background: rgba(243, 201, 213, 0.40);
+    }
+
+    .reset-view:active {
+      background: rgba(232, 169, 187, 0.52);
+    }
+
+    .sheet {
+      border: 1px solid var(--hj-pink-2);
+      border-bottom: 0;
+      border-radius: 14px 14px 0 0;
+      background: var(--hj-paper);
+      box-shadow:
+        0 -18px 48px rgba(105, 74, 85, 0.22),
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft);
+    }
+
+    .sheet.is-collapsed {
+      border-radius: 12px 12px 0 0;
+    }
+
+    .sheet-handle {
+      border-bottom: 1px dashed var(--hj-pink-2);
+      background:
+        radial-gradient(circle, rgba(201, 121, 143, 0.10) 1px, transparent 1.3px) 0 0 / 14px 14px,
+        linear-gradient(180deg, #f8e1e8, #f3d2dc);
+    }
+
+    .sheet-handle::before {
+      content: "♡ studio.controls";
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      color: var(--hj-rose-deep);
+      font-family: "Cormorant Garamond", "Noto Serif SC", serif;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .sheet-handle::after {
+      content: "· · ·";
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      color: var(--hj-rose);
+      font-size: 10px;
+      letter-spacing: 1px;
+      line-height: 1;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .sheet-handle .handle-hint {
+      display: none;
+    }
+
+    .handle-bar {
+      width: 34px;
+      height: 3px;
+      background: var(--hj-rose);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .sheet-body {
+      background-color: var(--hj-paper);
+      background-image: radial-gradient(circle, rgba(201, 121, 143, 0.07) 1px, transparent 1.25px);
+      background-size: 17px 17px;
+    }
+
+    .tab-bar {
+      border-top: 1px dashed var(--hj-pink-2);
+      background: linear-gradient(180deg, rgba(255, 250, 251, 0.98), rgba(252, 238, 242, 0.98));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .tab-button {
+      margin: 2px 1px;
+      border: 1px solid transparent;
+      border-radius: 6px 6px 0 0;
+      color: var(--hj-ink-soft);
+      font-weight: 650;
+    }
+
+    .tab-button.is-active {
+      border-color: #d995a9;
+      border-radius: 7px;
+      color: #fff;
+      background: linear-gradient(180deg, #efc0ce, #dd9bb0);
+      text-shadow: 0 1px 1px rgba(120, 55, 73, 0.22);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.62),
+        0 2px 7px rgba(169, 93, 116, 0.12);
+    }
+
+    .tab-button.is-active svg {
+      color: #fff;
+    }
+
+    .tab-button.is-active::before {
+      display: none;
+    }
+
+    .mode-switch {
+      border-color: var(--hj-pink-2);
+      background: linear-gradient(180deg, #f8e1e8, #f3d2dc);
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+    }
+
+    .mode-button {
+      color: var(--hj-ink-soft);
+      font-weight: 700;
+    }
+
+    .mode-button.is-active {
+      border: 1px solid #d995a9;
+      color: #fff;
+      background: linear-gradient(180deg, #efc0ce, #dd9bb0);
+      text-shadow: 0 1px 1px rgba(120, 55, 73, 0.22);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.62),
+        0 2px 7px rgba(169, 93, 116, 0.10);
+    }
+
+    .mode-button.is-active svg {
+      color: #fff;
+    }
+
+    .settings-card {
+      border-color: var(--hj-line);
+      border-radius: 8px;
+      background: var(--hj-paper);
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 2px 5px rgba(105, 74, 85, 0.05);
+    }
+
+    .settings-section-title {
+      color: var(--hj-rose-deep);
+      font-family: "Noto Serif SC", "Songti SC", serif;
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+    }
+
+    .settings-section-title::before {
+      content: "♡";
+      width: auto;
+      height: auto;
+      border-radius: 0;
+      color: var(--hj-rose);
+      background: none;
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    .settings-note,
+    .crop-hint,
+    .free-style-hint {
+      color: var(--hj-ink-soft);
+    }
+
+    .upload-zone {
+      border-color: var(--hj-pink-2);
+      border-radius: 8px;
+      background: rgba(255, 250, 251, 0.92);
+      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.92);
+    }
+
+    .upload-zone:hover {
+      border-color: var(--hj-rose);
+      background: #fff;
+    }
+
+    .upload-icon {
+      color: #fff;
+      background: linear-gradient(145deg, var(--hj-pink-2), var(--hj-rose));
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        0 5px 12px rgba(169, 93, 116, 0.20);
+    }
+
+    .upload-copy strong {
+      color: var(--hj-ink);
+    }
+
+    .upload-copy small {
+      color: var(--hj-muted);
+    }
+
+    .settings-card input:not([type="range"]):not([type="checkbox"]),
+    .settings-card select,
+    .settings-card textarea,
+    .export-settings select,
+    .export-settings input[type="text"] {
+      border-color: var(--hj-line);
+      border-radius: 5px;
+      color: var(--hj-ink);
+      background: #fffdfd;
+    }
+
+    .settings-card input:not([type="range"]):focus,
+    .settings-card select:focus,
+    .settings-card textarea:focus,
+    .export-settings select:focus,
+    .export-settings input[type="text"]:focus {
+      border-color: var(--hj-pink-2);
+      box-shadow: 0 0 0 3px rgba(243, 201, 213, 0.52);
+    }
+
+    input[type="range"] {
+      accent-color: var(--hj-rose);
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      background: linear-gradient(90deg, var(--hj-pink), var(--hj-pink-2));
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      border-color: #fff;
+      background: var(--hj-rose);
+      box-shadow: 0 2px 6px rgba(169, 93, 116, 0.30);
+    }
+
+    input[type="range"]::-moz-range-track {
+      background: linear-gradient(90deg, var(--hj-pink), var(--hj-pink-2));
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      border-color: #fff;
+      background: var(--hj-rose);
+    }
+
+    .setting-row > span,
+    .setting-row output {
+      color: var(--hj-ink-soft);
+    }
+
+    .export-button {
+      border: 1px solid #b9637b;
+      border-radius: 8px;
+      color: #fff;
+      background: linear-gradient(180deg, #c9798f, #a95d74);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.38),
+        0 5px 12px rgba(169, 93, 116, 0.18);
+      text-shadow: 0 1px 0 rgba(140, 65, 84, 0.28);
+    }
+
+    .export-button.is-busy {
+      background: linear-gradient(180deg, #d48ba2, #a95d74);
+    }
+
+    .export-mode-btn {
+      border-color: var(--hj-line);
+      border-radius: 7px;
+      background: #fffdfd;
+    }
+
+    .export-mode-btn.is-active {
+      border-color: var(--hj-pink-2);
+      background: rgba(243, 201, 213, 0.34);
+    }
+
+    .export-mode-btn.is-active strong {
+      color: var(--hj-rose-deep);
+    }
+
+    .asset-library-modal {
+      background: rgba(105, 74, 85, 0.46);
+    }
+
+    .asset-library-panel {
+      border: 1px solid var(--hj-pink-2);
+      border-bottom: 0;
+      border-radius: 14px 14px 0 0;
+      background: var(--hj-paper);
+      box-shadow:
+        0 -18px 52px rgba(105, 74, 85, 0.28),
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft);
+    }
+
+    .asset-sheet-grabber {
+      background: var(--hj-rose);
+    }
+
+    .asset-library-header {
+      border-bottom: 1px dashed var(--hj-pink-2);
+      background:
+        radial-gradient(circle, rgba(201, 121, 143, 0.08) 1px, transparent 1.3px) 0 0 / 15px 15px,
+        linear-gradient(180deg, #f8e1e8, #f4d4de);
+    }
+
+    .asset-library-title h3 {
+      color: var(--hj-ink);
+      font-family: "Noto Serif SC", "Songti SC", serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .asset-library-title h3::before {
+      content: "♡ ";
+      color: var(--hj-rose);
+      font-family: "Cormorant Garamond", serif;
+    }
+
+    .asset-library-title p {
+      color: var(--hj-ink-soft);
+    }
+
+    .asset-library-close {
+      border: 1px solid var(--hj-pink-2);
+      color: var(--hj-rose-deep);
+      background: #fffafb;
+    }
+
+    .asset-tabs {
+      border-bottom: 1px solid var(--hj-line);
+      background: rgba(255, 250, 251, 0.9);
+    }
+
+    .asset-tab {
+      border-radius: 6px 6px 0 0;
+      color: var(--hj-ink-soft);
+    }
+
+    .asset-tab.is-active {
+      color: #7f4659;
+      background: linear-gradient(180deg, #fbdfe7, #f3c9d5);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    .asset-tab.is-active::after {
+      display: none;
+    }
+
+    .asset-tab.is-active .asset-tab-count {
+      color: #fff;
+      background: var(--hj-rose);
+    }
+
+    .asset-library-scroll {
+      background-color: var(--hj-paper);
+      background-image: radial-gradient(circle, rgba(201, 121, 143, 0.06) 1px, transparent 1.25px);
+      background-size: 17px 17px;
+    }
+
+    .asset-grid-card {
+      border-color: var(--hj-line);
+      border-radius: 9px;
+      background: #fffdfd;
+      box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px var(--hj-line-soft);
+    }
+
+    .asset-grid-card.is-current {
+      border-color: var(--hj-rose);
+      box-shadow:
+        0 0 0 2px rgba(201, 121, 143, 0.20),
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft);
+    }
+
+    .asset-grid-card.is-current::after {
+      background: var(--hj-rose);
+    }
+
+    .asset-grid-thumb {
+      background: #f8e9ee;
+    }
+
+    .toast {
+      border: 1px solid var(--hj-pink-2);
+      color: var(--hj-rose-deep);
+      background: rgba(255, 250, 251, 0.97);
+      box-shadow: 0 10px 26px rgba(105, 74, 85, 0.20);
+    }
+
+    .toast[data-tone="error"] {
+      color: #8f3d57;
+      border-color: #d98da2;
+      background: #fff5f8;
+    }
+
+    .empty-card {
+      border: 1px solid var(--hj-pink-2);
+      border-radius: 8px;
+      background: rgba(255, 250, 251, 0.88);
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 14px 34px rgba(105, 74, 85, 0.13);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    .empty-icon {
+      border-radius: 7px;
+      background: linear-gradient(145deg, var(--hj-pink-2), var(--hj-rose));
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        0 8px 18px rgba(169, 93, 116, 0.20);
+    }
+
+    .empty-card h2 {
+      color: var(--hj-ink);
+      font-family: "Noto Serif SC", "Songti SC", serif;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .empty-card p {
+      color: var(--hj-ink-soft);
+    }
+
+    @media (max-width: 380px) {
+      .brand {
+        padding-right: 8px;
+      }
+
+      .brand-title {
+        font-size: 15px;
+        letter-spacing: 0.03em;
+      }
+
+      .sheet-handle::before {
+        left: 10px;
+        font-size: 8px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .sheet {
+        border: 0;
+        border-right: 1px solid var(--hj-line);
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .sheet.is-collapsed {
+        border-radius: 0;
+      }
+
+      .sheet-body {
+        background-color: var(--hj-paper);
+      }
+    }
+
+    /* ============================================================
+       花笺主题切换 · 花笺 / 素笺
+       只切换界面皮肤，不影响画布内容、导出数据或历史记录。
+       ============================================================ */
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 36px;
+      height: 36px;
+      padding: 0 9px;
+      border: 1px solid var(--hj-pink-2);
+      border-radius: 7px;
+      color: var(--hj-rose-deep);
+      background: rgba(255, 250, 251, 0.92);
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 6px 18px rgba(201, 121, 143, 0.14);
+      font-family: "Noto Serif SC", "Songti SC", serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+    }
+
+    .theme-toggle:hover {
+      background: #fff;
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.97);
+    }
+
+    .theme-toggle-swatch {
+      width: 12px;
+      height: 12px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--hj-pink-2), var(--hj-rose));
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.75),
+        0 1px 3px rgba(105, 74, 85, 0.18);
+    }
+
+    .theme-toggle-label {
+      white-space: nowrap;
+    }
+
+    @media (max-width: 340px) {
+      .theme-toggle {
+        width: 36px;
+        padding: 0;
+      }
+
+      .theme-toggle-label {
+        display: none;
+      }
+    }
+
+    /* 素笺：中性纸墨，不改动作画布内容，只替换界面肤色。 */
+    /* 花笺：边框分类改为方形圆角，选中态保留轻量花瓣粉 */
+    html[data-theme="huajian"] .border-category-tab {
+      min-height: 30px;
+      padding: 0 12px;
+      border-color: #efd9e0;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.84);
+      color: #966171;
+    }
+
+    html[data-theme="huajian"] .border-category-tab:hover {
+      border-color: #dfb6c1;
+      background: #fff7f9;
+      color: #854c5f;
+    }
+
+    html[data-theme="huajian"] .border-category-tab.is-active {
+      border-color: #deb3c0;
+      background: linear-gradient(135deg, #fae9ee, #f3d7df);
+      color: #87475c;
+      box-shadow:
+        0 4px 10px rgba(170, 105, 124, 0.13),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.66);
+    }
+
+    html[data-theme="huajian"] .border-category-tab:focus-visible {
+      outline: 2px solid rgba(176, 107, 125, 0.45);
+      outline-offset: 2px;
+    }
+
+    html[data-theme="suzhi"] {
+      --hj-bg: #f1f4f2;
+      --hj-paper: #fdfefa;
+      --hj-window: #e7ebe8;
+      --hj-pink: #e4eae5;
+      --hj-pink-2: #b9c7bd;
+      --hj-rose: #7b8d81;
+      --hj-rose-deep: #46564b;
+      --hj-ink: #2f3732;
+      --hj-ink-soft: #536159;
+      --hj-muted: #6e7b73;
+      --hj-line: #d7e0d9;
+      --hj-line-soft: #eef3ef;
+      --hj-shadow: 0 8px 24px rgba(51, 63, 55, 0.12);
+      --ink: #2f3732;
+      --paper: #fdfefa;
+      --muted: #6e7b73;
+      --line: rgba(51, 63, 55, 0.13);
+      --accent: #7b8d81;
+      --accent-strong: #46564b;
+      --accent-deep: #607268;
+      --accent-soft: rgba(123, 141, 129, 0.12);
+      --sakura-bg: #f1f4f2;
+      --sakura-line: #d7e0d9;
+      --sakura-track: #e4eae5;
+      --sakura-glass: rgba(253, 254, 250, 0.92);
+      --gray-rose: #7b8d81;
+      --gray-rose-deep: #46564b;
+    }
+
+    html[data-theme="suzhi"] .preview-zone {
+      background-color: #f4f5f4;
+      background-image:
+        radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.52), transparent 56%),
+        linear-gradient(45deg, rgba(0, 0, 0, 0.048) 25%, transparent 25%, transparent 75%, rgba(0, 0, 0, 0.048) 75%),
+        linear-gradient(45deg, rgba(0, 0, 0, 0.048) 25%, transparent 25%, transparent 75%, rgba(0, 0, 0, 0.048) 75%),
+        linear-gradient(180deg, #f7f8f7 0%, #fbfcfb 54%, #eef1ee 100%);
+    }
+
+    html[data-theme="suzhi"] .preview-zone::before {
+      background: radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.16), transparent 60%);
+    }
+
+    html[data-theme="suzhi"] .preview-canvas {
+      box-shadow: 0 18px 46px rgba(41, 61, 50, 0.18);
+    }
+
+    html[data-theme="suzhi"] .global-bar .brand {
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 8px 22px rgba(47, 68, 57, 0.14);
+    }
+
+    html[data-theme="suzhi"] .brand-mark {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.38),
+        0 5px 12px rgba(47, 68, 57, 0.2);
+    }
+
+    html[data-theme="suzhi"] .preset-button,
+    html[data-theme="suzhi"] .asset-library-btn,
+    html[data-theme="suzhi"] .quick-export-btn,
+    html[data-theme="suzhi"] .view-tools {
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 6px 18px rgba(47, 68, 57, 0.12);
+    }
+
+    html[data-theme="suzhi"] .preset-option:hover,
+    html[data-theme="suzhi"] .preset-option.is-active {
+      background: rgba(178, 206, 192, 0.34);
+    }
+
+    html[data-theme="suzhi"] .reset-view {
+      background: rgba(178, 206, 192, 0.36);
+    }
+
+    html[data-theme="suzhi"] .sheet {
+      box-shadow:
+        0 -18px 48px rgba(41, 61, 50, 0.22),
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft);
+    }
+
+    html[data-theme="suzhi"] .sheet-handle {
+      background:
+        radial-gradient(circle, rgba(111, 155, 132, 0.10) 1px, transparent 1.3px) 0 0 / 14px 14px,
+        linear-gradient(180deg, #edf5ef, #dfeae2);
+    }
+
+    html[data-theme="suzhi"] .sheet-body {
+      background-image: radial-gradient(circle, rgba(111, 155, 132, 0.07) 1px, transparent 1.25px);
+    }
+
+    html[data-theme="suzhi"] .tab-bar {
+      background: linear-gradient(180deg, rgba(255, 254, 250, 0.98), rgba(238, 232, 220, 0.98));
+    }
+
+    html[data-theme="suzhi"] .tab-button.is-active {
+      border-color: #b2cec0;
+      color: #315744;
+      background: linear-gradient(180deg, #e9f4ed, #d9ebe1);
+      text-shadow: none;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.72),
+        0 2px 7px rgba(47, 68, 57, 0.08);
+    }
+
+    html[data-theme="suzhi"] .tab-button.is-active svg,
+    html[data-theme="suzhi"] .mode-button.is-active svg {
+      color: #315744;
+    }
+
+    html[data-theme="suzhi"] .mode-switch {
+      background: linear-gradient(180deg, #edf5ef, #dfeae2);
+    }
+
+    html[data-theme="suzhi"] .mode-button.is-active {
+      border-color: #b2cec0;
+      color: #315744;
+      background: linear-gradient(180deg, #e9f4ed, #d9ebe1);
+      text-shadow: none;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.72),
+        0 2px 7px rgba(47, 68, 57, 0.07);
+    }
+
+    html[data-theme="suzhi"] .settings-card {
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 2px 5px rgba(47, 68, 57, 0.06);
+    }
+
+    html[data-theme="suzhi"] .export-button {
+      border-color: #3f6b55;
+      background: linear-gradient(180deg, #6a9a82, #4f7d66);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        0 5px 12px rgba(47, 68, 57, 0.18);
+      text-shadow: 0 1px 0 rgba(30, 48, 39, 0.28);
+    }
+
+    html[data-theme="suzhi"] .export-button.is-busy {
+      background: linear-gradient(180deg, #8ab6a0, #4f7d66);
+    }
+
+    html[data-theme="suzhi"] .export-mode-btn.is-active {
+      background: rgba(178, 206, 192, 0.34);
+    }
+
+    html[data-theme="suzhi"] .asset-library-modal {
+      background: rgba(41, 61, 50, 0.46);
+    }
+
+    html[data-theme="suzhi"] .asset-library-panel {
+      box-shadow:
+        0 -18px 52px rgba(41, 61, 50, 0.28),
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft);
+    }
+
+    html[data-theme="suzhi"] .asset-library-header {
+      background:
+        radial-gradient(circle, rgba(111, 155, 132, 0.08) 1px, transparent 1.3px) 0 0 / 15px 15px,
+        linear-gradient(180deg, #edf5ef, #e6efe8);
+    }
+
+    html[data-theme="suzhi"] .asset-library-close {
+      background: var(--hj-paper);
+    }
+
+    html[data-theme="suzhi"] .asset-tabs {
+      background: rgba(255, 254, 250, 0.9);
+    }
+
+    html[data-theme="suzhi"] .asset-tab.is-active {
+      color: #2b3f34;
+      background: linear-gradient(180deg, #e2efe7, #d3e2d8);
+    }
+
+    html[data-theme="suzhi"] .asset-library-scroll {
+      background-image: radial-gradient(circle, rgba(111, 155, 132, 0.06) 1px, transparent 1.25px);
+    }
+
+    html[data-theme="suzhi"] .asset-grid-card {
+      background: var(--hj-paper);
+    }
+
+    html[data-theme="suzhi"] .asset-grid-card.is-current {
+      box-shadow:
+        0 0 0 2px rgba(111, 155, 132, 0.2),
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft);
+    }
+
+    html[data-theme="suzhi"] .asset-grid-thumb {
+      background: #edf4ef;
+    }
+
+    html[data-theme="suzhi"] .toast {
+      box-shadow: 0 10px 26px rgba(41, 61, 50, 0.2);
+    }
+
+    html[data-theme="suzhi"] .empty-card {
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 14px 34px rgba(41, 61, 50, 0.13);
+    }
+
+    html[data-theme="suzhi"] .empty-icon {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        0 8px 18px rgba(47, 68, 57, 0.2);
+    }
+
+    html[data-theme="suzhi"] .theme-toggle {
+      background: var(--hj-paper);
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 6px 18px rgba(47, 68, 57, 0.12);
+    }
+
+    html[data-theme="suzhi"] .theme-toggle-swatch {
+      background: linear-gradient(145deg, #c9e2d5, #6a9a82);
+    }
+
+    /* 素笺：清新青瓷纸色，统一旧版组件里写死的暖棕与粉字 */
+    html[data-theme="suzhi"] .layout-option,
+    html[data-theme="suzhi"] .border-style-option,
+    html[data-theme="suzhi"] .border-shape-option,
+    html[data-theme="suzhi"] .bg-option,
+    html[data-theme="suzhi"] .texture-mode-btn,
+    html[data-theme="suzhi"] .texture-type,
+    html[data-theme="suzhi"] .watermark-add,
+    html[data-theme="suzhi"] .watermark-chip,
+    html[data-theme="suzhi"] .watermark-row,
+    html[data-theme="suzhi"] .watermark-empty,
+    html[data-theme="suzhi"] .watermark-editor,
+    html[data-theme="suzhi"] .stamp-library-card,
+    html[data-theme="suzhi"] .border-texture-card,
+    html[data-theme="suzhi"] .export-stat,
+    html[data-theme="suzhi"] .export-mode-btn,
+    html[data-theme="suzhi"] .watermark-font-row select,
+    html[data-theme="suzhi"] .texture-select-row select,
+    html[data-theme="suzhi"] .export-field select,
+    html[data-theme="suzhi"] .export-field input[type="text"] {
+      border-color: var(--hj-line);
+      color: var(--hj-ink-soft);
+      background-color: var(--hj-paper);
+    }
+
+    html[data-theme="suzhi"] .layout-option.is-active,
+    html[data-theme="suzhi"] .border-style-option.is-active,
+    html[data-theme="suzhi"] .border-shape-option.is-active,
+    html[data-theme="suzhi"] .bg-option.is-active,
+    html[data-theme="suzhi"] .texture-mode-btn.is-active,
+    html[data-theme="suzhi"] .texture-type.is-active,
+    html[data-theme="suzhi"] .watermark-chip.is-active,
+    html[data-theme="suzhi"] .watermark-row.is-selected,
+    html[data-theme="suzhi"] .stamp-library-card.is-selected,
+    html[data-theme="suzhi"] .border-texture-card.is-selected,
+    html[data-theme="suzhi"] .export-mode-btn.is-active {
+      border-color: var(--hj-pink-2);
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+      box-shadow: 0 0 0 2px rgba(111, 155, 132, 0.08);
+    }
+
+    html[data-theme="suzhi"] .border-category-tab,
+    html[data-theme="suzhi"] .stamp-library-tab {
+      border-color: var(--hj-line);
+      color: var(--hj-ink-soft);
+      background: var(--hj-paper);
+    }
+
+    html[data-theme="suzhi"] .border-category-tab.is-active,
+    html[data-theme="suzhi"] .stamp-library-tab.is-active {
+      border-color: #a9c8b9;
+      color: #315744;
+      background: linear-gradient(180deg, #e6f2eb, #d7e9df);
+      box-shadow: 0 3px 9px rgba(47, 68, 57, 0.08);
+    }
+
+    html[data-theme="suzhi"] .border-shape-label,
+    html[data-theme="suzhi"] .texture-select-row > span,
+    html[data-theme="suzhi"] .watermark-list-head,
+    html[data-theme="suzhi"] .watermark-list-head strong,
+    html[data-theme="suzhi"] .watermark-empty,
+    html[data-theme="suzhi"] .watermark-editor-head span,
+    html[data-theme="suzhi"] .stamp-library-head,
+    html[data-theme="suzhi"] .stamp-library-head span,
+    html[data-theme="suzhi"] .watermark-shortcut-empty,
+    html[data-theme="suzhi"] .export-stat span,
+    html[data-theme="suzhi"] .export-field > span,
+    html[data-theme="suzhi"] .export-mode-btn small {
+      color: var(--hj-muted);
+    }
+
+    html[data-theme="suzhi"] .watermark-preview,
+    html[data-theme="suzhi"] .watermark-editor-head strong,
+    html[data-theme="suzhi"] .texture-file-meta strong,
+    html[data-theme="suzhi"] .export-stat strong,
+    html[data-theme="suzhi"] .export-mode-btn strong {
+      color: var(--hj-ink);
+    }
+
+    html[data-theme="suzhi"] .layout-drag-hint {
+      border-color: var(--hj-line);
+      color: var(--hj-ink-soft);
+      background: rgba(178, 206, 192, 0.16);
+    }
+
+    html[data-theme="suzhi"] .watermark-mode-tabs {
+      border-color: var(--hj-line);
+      background: #f5f9f5;
+    }
+
+    html[data-theme="suzhi"] .watermark-mode-btn {
+      color: var(--hj-ink-soft);
+    }
+
+    html[data-theme="suzhi"] .watermark-mode-btn.is-active {
+      color: var(--hj-rose-deep);
+      background: var(--hj-paper);
+      box-shadow: 0 2px 7px rgba(47, 68, 57, 0.1);
+    }
+
+    html[data-theme="suzhi"] .watermark-add.primary {
+      border-color: var(--hj-rose-deep);
+      color: #fff;
+      background: linear-gradient(180deg, #6a9a82, #4f7d66);
+      box-shadow: 0 4px 10px rgba(47, 68, 57, 0.16);
+    }
+
+    html[data-theme="suzhi"] .watermark-type {
+      color: #50685b;
+      background: #eef5f0;
+    }
+
+    html[data-theme="suzhi"] .watermark-delete:active {
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .watermark-editor {
+      border-color: var(--hj-line);
+    }
+
+    html[data-theme="suzhi"] .texture-mode-btn.is-active small {
+      color: var(--hj-muted);
+    }
+
+    html[data-theme="suzhi"] .texture-type.is-active .texture-swatch {
+      --swatch: #6f9b84;
+    }
+
+    html[data-theme="suzhi"] .texture-file {
+      border-color: var(--hj-line);
+      background: var(--hj-paper);
+    }
+
+    html[data-theme="suzhi"] .texture-file-meta small,
+    html[data-theme="suzhi"] .texture-preview {
+      color: var(--hj-muted);
+    }
+
+    html[data-theme="suzhi"] .texture-upload {
+      color: #fff;
+      background: linear-gradient(180deg, #6a9a82, #4f7d66);
+    }
+
+    html[data-theme="suzhi"] .texture-clear {
+      color: #a76b63;
+    }
+
+    html[data-theme="suzhi"] .background-settings {
+      border-top-color: var(--hj-line-soft);
+    }
+
+    html[data-theme="suzhi"] .background-settings > summary {
+      color: var(--hj-ink-soft);
+    }
+
+    html[data-theme="suzhi"] .stamp-library-manage,
+    html[data-theme="suzhi"] .stamp-library-upload {
+      color: var(--hj-ink-soft);
+      background: var(--hj-paper);
+    }
+
+    html[data-theme="suzhi"] .stamp-library-thumb {
+      background: #edf4ef;
+    }
+
+    html[data-theme="suzhi"] .stamp-library-empty,
+    html[data-theme="suzhi"] .stamp-library-note {
+      color: var(--hj-muted);
+    }
+
+    html[data-theme="suzhi"] .border-texture-action {
+      color: var(--hj-muted);
+    }
+
+    html[data-theme="suzhi"] .border-texture-action.is-delete {
+      color: #a76b63;
+    }
+
+    html[data-theme="suzhi"] .export-stat {
+      border-color: var(--hj-line-soft);
+    }
+
+    html[data-theme="suzhi"] .export-note,
+    html[data-theme="suzhi"] .export-preview-tip {
+      color: var(--hj-muted);
+      background: #eef5f0;
+    }
+
+    html[data-theme="suzhi"] .export-field + .export-field {
+      border-top-color: var(--hj-line-soft);
+    }
+
+    html[data-theme="suzhi"] .export-field select,
+    html[data-theme="suzhi"] .export-field input[type="text"] {
+      border-color: var(--hj-line);
+      background: var(--hj-paper);
+    }
+
+    html[data-theme="suzhi"] .export-field select:focus,
+    html[data-theme="suzhi"] .export-field input[type="text"]:focus {
+      border-color: var(--hj-pink-2);
+      box-shadow: 0 0 0 2px rgba(111, 155, 132, 0.1);
+    }
+
+    html[data-theme="suzhi"] .export-mode-btn.is-active strong {
+      color: var(--hj-rose-deep);
+    }
+
+    html[data-theme="suzhi"] .export-mode-btn.is-active small {
+      color: var(--hj-muted);
+    }
+
+    html[data-theme="suzhi"] .stage-badge {
+      border-color: var(--hj-line);
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .layout-drag-hint::before {
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .free-photo-actions button:hover,
+    html[data-theme="suzhi"] .free-photo-actions button:focus-visible,
+    html[data-theme="suzhi"] .crop-aspect-row button:hover,
+    html[data-theme="suzhi"] .crop-aspect-row button:focus-visible,
+    html[data-theme="suzhi"] .free-style-apply {
+      border-color: var(--hj-pink-2);
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .crop-aspect-row button.is-active {
+      border-color: var(--hj-rose-deep);
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .settings-section-title::before {
+      background: var(--hj-rose-deep);
+    }
+
+    html[data-theme="suzhi"] .settings-note,
+    html[data-theme="suzhi"] .stamp-library-name,
+    html[data-theme="suzhi"] .shortcut-empty,
+    html[data-theme="suzhi"] .watermark-shortcut-empty {
+      color: var(--hj-muted);
+    }
+
+    html[data-theme="suzhi"] .info-note {
+      border-left-color: var(--hj-rose);
+      color: var(--hj-muted);
+      background: #eef5f0;
+    }
+
+    html[data-theme="suzhi"] .bg-upload-btn,
+    html[data-theme="suzhi"] .watermark-font-import,
+    html[data-theme="suzhi"] .watermark-shortcut-edit,
+    html[data-theme="suzhi"] .stamp-library-upload,
+    html[data-theme="suzhi"] .shortcut-reset {
+      border-color: var(--hj-line);
+      color: var(--hj-ink-soft);
+      background: var(--hj-paper);
+    }
+
+    html[data-theme="suzhi"] .watermark-font-import:active,
+    html[data-theme="suzhi"] .bg-upload-btn:active,
+    html[data-theme="suzhi"] .watermark-shortcut-edit:hover,
+    html[data-theme="suzhi"] .shortcut-reset:active {
+      border-color: var(--hj-pink-2);
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .stamp-library-upload {
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .stamp-library-manage:active,
+    html[data-theme="suzhi"] .shortcut-delete:hover {
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .shortcut-done {
+      color: #fff;
+      background: linear-gradient(180deg, #6a9a82, #4f7d66);
+      box-shadow: 0 6px 14px rgba(47, 68, 57, 0.2);
+    }
+
+    html[data-theme="suzhi"] .network-font-field input {
+      border-color: var(--hj-line);
+      color: var(--hj-ink);
+      background: var(--hj-paper);
+    }
+
+    html[data-theme="suzhi"] .network-font-field input:focus {
+      border-color: var(--hj-pink-2);
+      box-shadow: 0 0 0 2px rgba(111, 155, 132, 0.1);
+    }
+
+    html[data-theme="suzhi"] .network-font-hint {
+      color: var(--hj-muted);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .network-font-hint code {
+      color: var(--hj-rose-deep);
+    }
+
+    html[data-theme="suzhi"] .asset-tab.is-active::after {
+      background: var(--hj-rose-deep);
+    }
+
+    html[data-theme="suzhi"] .asset-tab.is-active .asset-tab-count {
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .asset-grid-card.is-current {
+      border-color: var(--hj-rose);
+      box-shadow: 0 0 0 2px rgba(111, 155, 132, 0.18), 0 8px 20px rgba(47, 68, 57, 0.1);
+    }
+
+    html[data-theme="suzhi"] .asset-grid-card.is-current::after {
+      background: var(--hj-rose-deep);
+    }
+
+    html[data-theme="suzhi"] .asset-delete-btn {
+      color: #a76b63;
+    }
+
+    html[data-theme="suzhi"] .asset-rename-btn:active,
+    html[data-theme="suzhi"] .asset-delete-btn:active {
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .quick-export-btn {
+      border-color: var(--hj-rose-deep);
+      color: #fff;
+      background: linear-gradient(180deg, #6a9a82, #4f7d66);
+      text-shadow: 0 1px 0 rgba(30, 48, 39, 0.28);
+    }
+
+    html[data-theme="suzhi"] .free-style-hint {
+      border-color: var(--hj-line);
+      color: var(--hj-muted);
+      background: rgba(178, 206, 192, 0.16);
+    }
+
+    html[data-theme="suzhi"] .watermark-chip:active,
+    html[data-theme="suzhi"] .free-style-apply:active {
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .watermark-textarea:focus {
+      border-color: var(--hj-pink-2);
+      box-shadow: 0 0 0 2px rgba(111, 155, 132, 0.1);
+    }
+
+    html[data-theme="suzhi"] .watermark-variable-hint {
+      color: var(--hj-muted);
+      background: rgba(178, 206, 192, 0.16);
+    }
+
+    html[data-theme="suzhi"] .watermark-variable-hint code {
+      color: var(--hj-rose-deep);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .export-preview-archive > span {
+      color: #fff;
+      background: var(--hj-rose-deep);
+    }
+
+    html[data-theme="suzhi"] .export-progress-spinner {
+      border-color: var(--hj-line);
+      border-top-color: var(--hj-rose-deep);
+    }
+
+    html[data-theme="suzhi"] .quick-export-btn svg,
+    html[data-theme="suzhi"] .export-button svg {
+      color: #f7fbf6;
+    }
+
+    html[data-theme="suzhi"] .global-bar button:focus-visible,
+    html[data-theme="suzhi"] .canvas-tools button:focus-visible,
+    html[data-theme="suzhi"] .preset-option:focus-visible {
+      outline-color: var(--hj-rose-deep);
+    }
+    /* 素笺再降一度饱和度：保留纸墨层次，但不再偏鲜绿。 */
+    html[data-theme="suzhi"] .tab-button.is-active,
+    html[data-theme="suzhi"] .mode-button.is-active {
+      border-color: var(--hj-pink-2);
+      color: var(--hj-rose-deep);
+      background: linear-gradient(180deg, var(--hj-pink), var(--hj-window));
+    }
+
+    html[data-theme="suzhi"] .tab-button.is-active svg,
+    html[data-theme="suzhi"] .mode-button.is-active svg {
+      color: var(--hj-rose-deep);
+    }
+
+    html[data-theme="suzhi"] .mode-switch {
+      background: linear-gradient(180deg, var(--hj-line-soft), var(--hj-window));
+    }
+
+    html[data-theme="suzhi"] .border-category-tab.is-active,
+    html[data-theme="suzhi"] .stamp-library-tab.is-active {
+      border-color: var(--hj-pink-2);
+      color: var(--hj-rose-deep);
+      background: linear-gradient(180deg, var(--hj-pink), var(--hj-window));
+    }
+
+    html[data-theme="suzhi"] .export-button,
+    html[data-theme="suzhi"] .quick-export-btn,
+    html[data-theme="suzhi"] .watermark-add.primary,
+    html[data-theme="suzhi"] .texture-upload,
+    html[data-theme="suzhi"] .shortcut-done {
+      border-color: var(--hj-rose-deep);
+      background: linear-gradient(180deg, var(--hj-rose), var(--hj-rose-deep));
+    }
+
+    html[data-theme="suzhi"] .export-button.is-busy {
+      background: linear-gradient(180deg, var(--hj-pink-2), var(--hj-rose));
+    }
+
+    html[data-theme="suzhi"] .theme-toggle-swatch {
+      background: linear-gradient(145deg, var(--hj-pink-2), var(--hj-rose));
+    }
+
+    html[data-theme="suzhi"] .sheet-handle {
+      background:
+        radial-gradient(circle, rgba(123, 141, 129, 0.10) 1px, transparent 1.3px) 0 0 / 14px 14px,
+        linear-gradient(180deg, var(--hj-line-soft), var(--hj-window));
+    }
+
+    html[data-theme="suzhi"] .tab-bar {
+      background: linear-gradient(180deg, var(--hj-paper), var(--hj-line-soft));
+    }
+
+    html[data-theme="suzhi"] .asset-library-header {
+      background:
+        radial-gradient(circle, rgba(123, 141, 129, 0.08) 1px, transparent 1.3px) 0 0 / 15px 15px,
+        linear-gradient(180deg, var(--hj-line-soft), var(--hj-window));
+    }
+
+    html[data-theme="suzhi"] .asset-library-scroll {
+      background-image: radial-gradient(circle, rgba(123, 141, 129, 0.06) 1px, transparent 1.25px);
+    }
+
+    html[data-theme="suzhi"] .asset-tab.is-active {
+      color: var(--hj-rose-deep);
+      background: linear-gradient(180deg, var(--hj-pink), var(--hj-window));
+    }
+
+    html[data-theme="suzhi"] .asset-grid-thumb {
+      background: var(--hj-line-soft);
+    }
+
+    html[data-theme="suzhi"] .watermark-mode-tabs {
+      background: var(--hj-line-soft);
+    }
+
+    html[data-theme="suzhi"] .watermark-type {
+      color: var(--hj-ink-soft);
+    }
+
+    html[data-theme="suzhi"] .handle-bar {
+      background: var(--hj-pink-2);
+    }
+
+    html[data-theme="suzhi"] .texture-clear,
+    html[data-theme="suzhi"] .asset-delete-btn,
+    html[data-theme="suzhi"] .border-texture-action.is-delete {
+      color: #8a6a68;
+    }
+
+    /* 墨白：沿用素笺的纸墨结构，只替换为无彩度的灰阶。 */
+    html[data-theme="suzhi"][data-theme-variant="mono"] {
+      --hj-bg: #f3f3f3;
+      --hj-paper: #ffffff;
+      --hj-window: #e8e8e8;
+      --hj-pink: #ebebeb;
+      --hj-pink-2: #c9c9c9;
+      --hj-rose: #7b7b7b;
+      --hj-rose-deep: #333333;
+      --hj-ink: #222222;
+      --hj-ink-soft: #555555;
+      --hj-muted: #6f6f6f;
+      --hj-line: #dadada;
+      --hj-line-soft: #f1f1f1;
+      --hj-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      --ink: #222222;
+      --paper: #ffffff;
+      --muted: #6f6f6f;
+      --line: rgba(0, 0, 0, 0.13);
+      --accent: #777777;
+      --accent-strong: #333333;
+      --accent-deep: #555555;
+      --accent-soft: rgba(0, 0, 0, 0.07);
+      --sakura-bg: #f3f3f3;
+      --sakura-line: #dadada;
+      --sakura-track: #ebebeb;
+      --sakura-glass: rgba(255, 255, 255, 0.92);
+      --gray-rose: #777777;
+      --gray-rose-deep: #333333;
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .preview-zone {
+      background-color: #f4f4f4;
+      background-image:
+        radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.52), transparent 56%),
+        linear-gradient(45deg, rgba(0, 0, 0, 0.045) 25%, transparent 25%, transparent 75%, rgba(0, 0, 0, 0.045) 75%),
+        linear-gradient(45deg, rgba(0, 0, 0, 0.045) 25%, transparent 25%, transparent 75%, rgba(0, 0, 0, 0.045) 75%),
+        linear-gradient(180deg, #f7f7f7 0%, #fbfbfb 54%, #eeeeee 100%);
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .preview-zone::before {
+      background: radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.16), transparent 60%);
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .info-note {
+      border-left-color: var(--hj-rose);
+      color: var(--hj-muted);
+      background: #f1f1f1;
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .texture-clear,
+    html[data-theme="suzhi"][data-theme-variant="mono"] .asset-delete-btn,
+    html[data-theme="suzhi"][data-theme-variant="mono"] .border-texture-action.is-delete {
+      color: #777777;
+    }
+
+    html[data-theme="suzhi"] .export-mode-btn.is-active {
+      border-color: var(--hj-pink-2);
+      background: var(--hj-pink);
+    }
+
+    html[data-theme="suzhi"] .watermark-variable-hint {
+      background: var(--hj-line-soft);
+    }
+
+    html[data-theme="suzhi"] .stamp-library-thumb {
+      background: var(--hj-line-soft);
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .theme-toggle {
+      box-shadow:
+        inset 0 0 0 2px #fff,
+        inset 0 0 0 3px var(--hj-line-soft),
+        0 6px 18px rgba(0, 0, 0, 0.10);
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .sheet-handle {
+      background:
+        radial-gradient(circle, rgba(0, 0, 0, 0.05) 1px, transparent 1.3px) 0 0 / 14px 14px,
+        linear-gradient(180deg, #f2f2f2, #e0e0e0);
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .asset-library-header {
+      background:
+        radial-gradient(circle, rgba(0, 0, 0, 0.05) 1px, transparent 1.3px) 0 0 / 15px 15px,
+        linear-gradient(180deg, #f2f2f2, #e2e2e2);
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .asset-library-scroll {
+      background-image: radial-gradient(circle, rgba(0, 0, 0, 0.04) 1px, transparent 1.25px);
+    }
+
+  </style>
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem("photo-studio.theme.v1");
+        if (savedTheme === "mono") {
+          document.documentElement.dataset.theme = "suzhi";
+          document.documentElement.dataset.themeVariant = "mono";
+        } else if (savedTheme === "huajian" || savedTheme === "suzhi") {
+          document.documentElement.dataset.theme = savedTheme;
+          delete document.documentElement.dataset.themeVariant;
+        }
+      } catch (error) {}
+    })();
+  </script>
 </head>
 
 <body class="antialiased">
@@ -5313,8 +7004,7 @@
               </svg>
             </span>
             <div class="brand-copy">
-              <p class="brand-kicker">PHOTO STUDIO</p>
-              <h1 class="brand-title">拼图工坊</h1>
+        <h1 class="brand-title">拼图工坊</h1>
             </div>
           </div>
 
@@ -5335,6 +7025,10 @@
         </div>
 
         <div class="global-right">
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换界面主题，当前花笺" title="当前：花笺 · 点击切换">
+            <span class="theme-toggle-swatch" aria-hidden="true"></span>
+            <span class="theme-toggle-label" id="themeToggleLabel">花笺</span>
+          </button>
           <button class="asset-library-btn" id="assetLibraryBtn" type="button" aria-haspopup="dialog" aria-label="打开素材库">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="4" y="4" width="4.2" height="4.2" rx="1.2" stroke="currentColor" stroke-width="1.55" />
@@ -5539,6 +7233,18 @@
                   <p>布局参数已接入 appState.layout</p>
                 </div>
                 <span class="stage-badge">实时</span>
+              </div>
+
+              <div class="style-preset-section" id="stylePresetSection">
+                <div class="style-preset-head">
+                  <div>
+                    <strong>风格预设</strong>
+                    <small>一键套用边框 / 背景 / 肌理，不动照片内容</small>
+                  </div>
+                  <span class="style-preset-badge">NEW</span>
+                </div>
+                <div class="style-preset-strip" id="stylePresetStrip" role="group" aria-label="风格预设"></div>
+                <p class="style-preset-note">选一个风格快速起稿，再在下方 A / B / C 区微调细节；手动改参数会自动取消预设高亮。</p>
               </div>
 
               <details class="layout-section" id="layoutSectionA" open>
@@ -5754,8 +7460,7 @@
                   <button class="free-style-apply" id="applyBorderToAll" type="button">应用到全部</button>
                 </div>
                 <div class="border-category-tabs" role="tablist" aria-label="边框分类">
-                  <button class="border-category-tab is-active" type="button" data-border-category="all" role="tab" aria-selected="true">全部</button>
-                  <button class="border-category-tab" type="button" data-border-category="classic" role="tab" aria-selected="false">经典相框</button>
+                  <button class="border-category-tab is-active" type="button" data-border-category="classic" role="tab" aria-selected="true">经典相框</button>
                   <button class="border-category-tab" type="button" data-border-category="social" role="tab" aria-selected="false">社媒风格</button>
                   <button class="border-category-tab" type="button" data-border-category="minimal" role="tab" aria-selected="false">极简线框</button>
                   <button class="border-category-tab" type="button" data-border-category="skeuomorphic" role="tab" aria-selected="false">拟物复古</button>
@@ -7026,6 +8731,380 @@
         single: "独立单图",
         free: "自由拼接"
       };
+      const STYLE_PRESET_BORDER_BASE = {
+        type: "none",
+        color: "#ffffff",
+        thickness: 15,
+        bottomThickness: 40,
+        topHeight: 120,
+        bottomHeight: 300,
+        sideThickness: 30,
+        patternType: "none",
+        patternSize: 30,
+        patternDensity: 50,
+        patternColor: "#d9c7b5",
+        customPatternScale: 1,
+        customPatternMode: "tile",
+        customPatternDensity: 50,
+        innerShape: "rect",
+        innerFrame: {
+          enabled: false,
+          width: 24,
+          fillColor: "#fce4ec",
+          borderColor: "#ffffff"
+        },
+        innerFeather: {
+          enabled: false,
+          blurAmount: 24
+        },
+        musicMaskColor: "#000000",
+        musicMaskOpacity: 0.3
+      };
+
+      const STYLE_PRESET_BACKGROUND_BASE = {
+        type: "color",
+        color: "#f4f2ee",
+        gradientStart: "#f7f3ee",
+        gradientEnd: "#e9e2d7",
+        gradientAngle: 135,
+        blurAmount: 32,
+        opacity: 1,
+        frostedEnabled: false,
+        frostedIntensity: 0.4,
+        noiseEnabled: false,
+        noiseIntensity: 0.35,
+        bgPattern: {
+          enabled: false,
+          type: "none",
+          color: "#000000",
+          size: 20,
+          density: 50
+        },
+        patternType: "none",
+        patternImage: null,
+        patternTextureId: "",
+        patternUrl: "",
+        patternName: "",
+        patternMode: "tile",
+        patternScale: 1,
+        patternDensity: 50
+      };
+
+      const STYLE_PRESET_TEXTURE_BASE = {
+        enabled: false,
+        mode: "builtin",
+        builtinType: "diagonal",
+        color: "#ffffff",
+        opacity: 0.14,
+        density: 12,
+        thickness: 1.2,
+        blendMode: "source-over",
+        fillMode: "cover"
+      };
+
+      const STYLE_PRESET_SHADOW_BASE = {
+        enabled: false,
+        color: "#000000",
+        opacity: 0.5,
+        blur: 30,
+        offsetX: 0,
+        offsetY: 15
+      };
+
+      function buildStylePresetBorder(patch = {}) {
+        return Object.assign({}, STYLE_PRESET_BORDER_BASE, patch, {
+          innerFrame: Object.assign({}, STYLE_PRESET_BORDER_BASE.innerFrame, patch.innerFrame || {}),
+          innerFeather: Object.assign({}, STYLE_PRESET_BORDER_BASE.innerFeather, patch.innerFeather || {})
+        });
+      }
+
+      function buildStylePresetBackground(patch = {}) {
+        return Object.assign({}, STYLE_PRESET_BACKGROUND_BASE, patch, {
+          bgPattern: Object.assign({}, STYLE_PRESET_BACKGROUND_BASE.bgPattern, patch.bgPattern || {})
+        });
+      }
+
+      function buildStylePresetTexture(patch = {}) {
+        return Object.assign({}, STYLE_PRESET_TEXTURE_BASE, patch);
+      }
+
+      const STYLE_PRESETS = [
+        {
+          id: "cream-diary",
+          name: "奶油日记",
+          swatch: { bg: "#efe2d0", paper: "#fffaf1", accent: "#c8a77d", photo: "#dcc7ad", ink: "#8b6c51" },
+          layout: { padding: 28, gap: 14, radius: 4, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "polaroid",
+            color: "#fffaf0",
+            thickness: 18,
+            bottomThickness: 54,
+            patternType: "dot",
+            patternSize: 18,
+            patternDensity: 30,
+            patternColor: "#d8c3a7"
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, {
+            enabled: true,
+            color: "#7b5d42",
+            opacity: 0.22,
+            blur: 26,
+            offsetY: 12
+          }),
+          background: buildStylePresetBackground({
+            type: "gradient",
+            gradientStart: "#f7eee2",
+            gradientEnd: "#e8d6c0",
+            gradientAngle: 145
+          }),
+          texture: buildStylePresetTexture({
+            enabled: true,
+            builtinType: "noise",
+            color: "#7a5b3e",
+            opacity: 0.07,
+            density: 14,
+            thickness: 1
+          })
+        },
+        {
+          id: "gallery-white",
+          name: "画廊白",
+          swatch: { bg: "#ece9e3", paper: "#f7f4ef", accent: "#b8aa98", photo: "#d8d0c4", ink: "#8b8175" },
+          layout: { padding: 36, gap: 22, radius: 8, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "gallery",
+            color: "#f5f1ea",
+            thickness: 26
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, {
+            enabled: true,
+            color: "#5b5349",
+            opacity: 0.16,
+            blur: 26,
+            offsetY: 10
+          }),
+          background: buildStylePresetBackground({
+            type: "gradient",
+            gradientStart: "#f6f4f0",
+            gradientEnd: "#e7e2da",
+            gradientAngle: 160
+          }),
+          texture: buildStylePresetTexture()
+        },
+        {
+          id: "film-noir",
+          name: "胶片暗房",
+          swatch: { bg: "#17181c", paper: "#0e0f12", accent: "#5c5f68", photo: "#3a3d44", ink: "#111216" },
+          layout: { padding: 20, gap: 14, radius: 0, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "film",
+            color: "#15161b",
+            thickness: 24
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, { enabled: false }),
+          background: buildStylePresetBackground({
+            type: "gradient",
+            gradientStart: "#1a1b20",
+            gradientEnd: "#090a0d",
+            gradientAngle: 160
+          }),
+          texture: buildStylePresetTexture({
+            enabled: true,
+            builtinType: "noise",
+            color: "#ffffff",
+            opacity: 0.08,
+            density: 12,
+            thickness: 1
+          })
+        },
+        {
+          id: "spring-letter",
+          name: "春日花笺",
+          swatch: { bg: "#fbe8ee", paper: "#fff8f6", accent: "#e3a3b6", photo: "#f3d7df", ink: "#c07d91" },
+          layout: { padding: 30, gap: 16, radius: 6, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "polaroid",
+            color: "#fff8f6",
+            thickness: 18,
+            bottomThickness: 52,
+            patternType: "scatterHeart",
+            patternSize: 22,
+            patternDensity: 40,
+            patternColor: "#e9a7b8",
+            innerFrame: {
+              enabled: true,
+              width: 16,
+              fillColor: "#fde7ec",
+              borderColor: "#ffffff"
+            }
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, {
+            enabled: true,
+            color: "#a96b7b",
+            opacity: 0.18,
+            blur: 24,
+            offsetY: 10
+          }),
+          background: buildStylePresetBackground({
+            type: "gradient",
+            gradientStart: "#fdecef",
+            gradientEnd: "#f6dce4",
+            gradientAngle: 140
+          }),
+          texture: buildStylePresetTexture({
+            enabled: true,
+            builtinType: "halftone",
+            opacity: 0.05,
+            density: 10,
+            thickness: 1
+          })
+        },
+        {
+          id: "celadon-note",
+          name: "青瓷手札",
+          swatch: { bg: "#e6f0e9", paper: "#f4f8f3", accent: "#9dbdae", photo: "#c6dbcf", ink: "#5b7c6a" },
+          layout: { padding: 30, gap: 18, radius: 6, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "gallery",
+            color: "#f4f8f3",
+            thickness: 24,
+            patternType: "grid",
+            patternSize: 26,
+            patternDensity: 35,
+            patternColor: "#b7cdc0",
+            innerFrame: {
+              enabled: true,
+              width: 14,
+              fillColor: "#eef5f0",
+              borderColor: "#ffffff"
+            }
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, {
+            enabled: true,
+            color: "#4c6a5a",
+            opacity: 0.15,
+            blur: 24,
+            offsetY: 10
+          }),
+          background: buildStylePresetBackground({
+            type: "gradient",
+            gradientStart: "#eef5ef",
+            gradientEnd: "#dfece3",
+            gradientAngle: 150
+          }),
+          texture: buildStylePresetTexture({
+            enabled: true,
+            builtinType: "noise",
+            color: "#315744",
+            opacity: 0.04,
+            density: 12,
+            thickness: 1
+          })
+        },
+        {
+          id: "social-card",
+          name: "社媒白卡",
+          swatch: { bg: "#ececef", paper: "#ffffff", accent: "#a8a8b4", photo: "#d3d3da", ink: "#6f6f7d" },
+          layout: { padding: 18, gap: 12, radius: 0, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "ins-post",
+            color: "#ffffff",
+            thickness: 15,
+            topHeight: 108,
+            bottomHeight: 92,
+            patternType: "none"
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, {
+            enabled: true,
+            color: "#000000",
+            opacity: 0.16,
+            blur: 24,
+            offsetY: 12
+          }),
+          background: buildStylePresetBackground({
+            type: "gradient",
+            gradientStart: "#f5f5f7",
+            gradientEnd: "#e8e6ea",
+            gradientAngle: 160
+          }),
+          texture: buildStylePresetTexture()
+        },
+        {
+          id: "journal-collage",
+          name: "手账拼贴",
+          swatch: { bg: "#efe4d2", paper: "#fff7e8", accent: "#c7aa8a", photo: "#d8c2a6", ink: "#956f4f" },
+          layout: { padding: 26, gap: 16, radius: 4, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "polaroid",
+            color: "#fff7e8",
+            thickness: 20,
+            bottomThickness: 56,
+            patternType: "plaid",
+            patternSize: 26,
+            patternDensity: 40,
+            patternColor: "#cdb79d",
+            innerShape: "wavy",
+            innerFrame: {
+              enabled: true,
+              width: 18,
+              fillColor: "#fff4e4",
+              borderColor: "#d8c3a7"
+            }
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, {
+            enabled: true,
+            color: "#6b4e37",
+            opacity: 0.2,
+            blur: 28,
+            offsetY: 14
+          }),
+          background: buildStylePresetBackground({
+            type: "gradient",
+            gradientStart: "#f2e8d8",
+            gradientEnd: "#e7d6bf",
+            gradientAngle: 145
+          }),
+          texture: buildStylePresetTexture({
+            enabled: true,
+            builtinType: "noise",
+            color: "#6b4e37",
+            opacity: 0.06,
+            density: 12,
+            thickness: 1
+          })
+        },
+        {
+          id: "midnight-vinyl",
+          name: "午夜唱片",
+          swatch: { bg: "#16171d", paper: "#1d1e24", accent: "#6e7180", photo: "#3b3d47", ink: "#0d0e12" },
+          layout: { padding: 0, gap: 0, radius: 0, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "music-player",
+            color: "#191a1e",
+            musicMaskColor: "#000000",
+            musicMaskOpacity: 0.4,
+            patternType: "none"
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, { enabled: false }),
+          background: buildStylePresetBackground({
+            type: "gradient",
+            gradientStart: "#1a1b22",
+            gradientEnd: "#07070b",
+            gradientAngle: 150
+          }),
+          texture: buildStylePresetTexture({
+            enabled: true,
+            builtinType: "noise",
+            color: "#ffffff",
+            opacity: 0.07,
+            density: 10,
+            thickness: 1
+          })
+        }
+      ];
+
+      let activeStylePresetId = "";
+
       const LAYOUT_PRESETS = {
         default: { label: "默认", type: "vertical", padding: 23, gap: 16, radius: 0 },
         compact: { label: "紧凑", type: "vertical", padding: 6, gap: 6, radius: 0 },
@@ -7037,13 +9116,107 @@
        * 新增一种边框时，请同步修改这几处：
        * 1. BORDER_TYPES：加入新 type，保证状态校验通过。
        * 2. BORDER_DEFAULT_COLORS：加入默认颜色。
-       * 3. BORDER_CATEGORIES：把 type 放进“全部”和对应分类。
+       * 3. BORDER_CATEGORIES：把 type 放进对应分类。
        * 4. 排版面板 .border-style-grid：增加 data-border-type 按钮。
        * 5. getPhotoBorderMetrics / getBorderRadius：按需设置最小厚度与圆角。
        * 6. drawPhotoBorder：绘制底框、纹理和装饰（drawBorderDecorations）。
        * 7. drawBorderOverlayRect：重绘边框环，确保印章/贴纸不会盖住边框。
        * 8. .test/check-architecture.js 与 .test/architecture-harness.js 增加断言。
        */
+      function getStylePresetById(id) {
+        return STYLE_PRESETS.find((preset) => preset.id === id) || null;
+      }
+
+      function buildStylePresetBorderForApply(presetBorder, baseBorder) {
+        const next = buildStylePresetBorder(presetBorder);
+        if (baseBorder) {
+          next.customPatternImage = baseBorder.customPatternImage || null;
+          next.customPatternUrl = baseBorder.customPatternUrl || "";
+          next.customPatternTextureId = baseBorder.customPatternTextureId || "";
+          next.customPatternName = baseBorder.customPatternName || "";
+        }
+        return next;
+      }
+
+      function renderStylePresetCards() {
+        if (!ui.stylePresetStrip) return;
+        ui.stylePresetStrip.innerHTML = STYLE_PRESETS.map((preset) => {
+          const swatch = preset.swatch;
+          return `
+            <button
+              class="style-preset-card"
+              type="button"
+              data-style-preset="${preset.id}"
+              aria-pressed="false"
+              style="--preset-bg:${swatch.bg};--preset-paper:${swatch.paper};--preset-accent:${swatch.accent};--preset-photo:${swatch.photo};--preset-ink:${swatch.ink};"
+            >
+              <span class="style-preset-preview" aria-hidden="true">
+                <span class="style-preset-frame">
+                  <span class="style-preset-photo"></span>
+                  <span class="style-preset-caption"></span>
+                </span>
+              </span>
+              <span class="style-preset-name">${preset.name}</span>
+            </button>
+          `;
+        }).join("");
+        syncStylePresetSelection();
+      }
+
+      function syncStylePresetSelection() {
+        if (!ui.stylePresetStrip || typeof ui.stylePresetStrip.querySelectorAll !== "function") return;
+        ui.stylePresetStrip.querySelectorAll("[data-style-preset]").forEach((button) => {
+          const active = button.dataset.stylePreset === activeStylePresetId;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+      }
+
+      function clearStylePresetSelection() {
+        if (!activeStylePresetId) return;
+        activeStylePresetId = "";
+        syncStylePresetSelection();
+      }
+
+      function applyStylePreset(id) {
+        const preset = getStylePresetById(id);
+        if (!preset) return false;
+        const freeMode = isFreeStyleMode();
+        const stylePhoto = getStylePhoto();
+        const baseBorder = stylePhoto ? stylePhoto.border : appState.layout.border;
+        const nextBorder = buildStylePresetBorderForApply(preset.border, baseBorder);
+        const nextShadow = Object.assign({}, STYLE_PRESET_SHADOW_BASE, preset.shadow);
+
+        appState.layout.border = nextBorder;
+        appState.layout.shadow = nextShadow;
+        if (freeMode && appState.photos.length) {
+          appState.photos.forEach((photo) => {
+            photo.border = buildStylePresetBorderForApply(preset.border, photo.border);
+            photo.shadow = Object.assign({}, STYLE_PRESET_SHADOW_BASE, preset.shadow);
+          });
+        }
+
+        Object.assign(appState.layout, {
+          padding: preset.layout.padding,
+          gap: preset.layout.gap,
+          radius: preset.layout.radius,
+          bottomPadding: preset.layout.bottomPadding
+        });
+        appState.background = Object.assign({}, appState.background, buildStylePresetBackground(preset.background));
+        appState.texture = Object.assign({}, appState.texture, buildStylePresetTexture(preset.texture));
+        activeStylePresetId = preset.id;
+
+        ensureBorderCategoryForCurrentType();
+        updateLayoutControls();
+        syncBackgroundControls();
+        syncTextureControls();
+        syncStylePresetSelection();
+        renderAll();
+        commitHistory();
+        showToast(`已应用风格预设 · ${preset.name}`);
+        return true;
+      }
+
       const IPOD_SIDE_PADDING = 30;
       const IPOD_SIDE_THICKNESS_MIN = 10;
       const IPOD_SIDE_THICKNESS_MAX = 100;
@@ -7066,10 +9239,6 @@
       ];
 
       const BORDER_CATEGORIES = {
-        all: {
-          label: "全部",
-          types: ["none", "polaroid", "film", "stamp", "gallery", "ins-card", "ins-post", "camera-ui", "code-block", "dashed", "crossLines", "ipod-classic", "music-player"]
-        },
         classic: {
           label: "经典相框",
           types: ["none", "polaroid", "film", "stamp", "gallery"]
@@ -7823,6 +9992,7 @@
         photoSequence = Math.max(photoSequence, maxPhotoId);
 
         updateLayoutControls();
+        ensureBorderCategoryForCurrentType();
         syncBackgroundControls();
         syncTextureControls();
         syncExportControls();
@@ -7925,6 +10095,8 @@
         presetLabel: $("presetLabel"),
         presetMenu: $("presetMenu"),
         presetOptions: document.querySelectorAll("[data-preset]"),
+        stylePresetSection: $("stylePresetSection"),
+        stylePresetStrip: $("stylePresetStrip"),
         assetLibraryBtn: $("assetLibraryBtn"),
         assetLibraryModal: $("assetLibraryModal"),
         assetLibraryTitle: $("assetLibraryTitle"),
@@ -8262,7 +10434,7 @@
       const borderShapeButtons = Array.from(document.querySelectorAll("[data-inner-shape]"));
       const cropAspectButtons = Array.from(document.querySelectorAll("[data-crop-aspect]"));
       const borderCategoryTabs = Array.from(document.querySelectorAll("[data-border-category]"));
-      let activeBorderCategory = "all";
+      let activeBorderCategory = "classic";
       const bgTypeButtons = Array.from(document.querySelectorAll("[data-bg-type]"));
       const bgGroups = Array.from(document.querySelectorAll("[data-bg-when]"));
       const textureModeButtons = Array.from(document.querySelectorAll("[data-texture-mode]"));
@@ -8868,7 +11040,22 @@
       }
 
       function getBorderCategory(category) {
-        return BORDER_CATEGORIES[category] || BORDER_CATEGORIES.all;
+        return BORDER_CATEGORIES[category] || BORDER_CATEGORIES.classic;
+      }
+
+      function getBorderCategoryKeyForType(type) {
+        return Object.keys(BORDER_CATEGORIES).find((category) => (
+          BORDER_CATEGORIES[category].types.includes(type)
+        )) || "classic";
+      }
+
+      function ensureBorderCategoryForCurrentType() {
+        const border = getStyleBorder();
+        const type = border && BORDER_TYPES.includes(border.type) ? border.type : "none";
+        if (BORDER_CATEGORIES[activeBorderCategory].types.includes(type)) return;
+        activeBorderCategory = getBorderCategoryKeyForType(type);
+        syncBorderCategoryTabs();
+        filterBorderTypeButtons();
       }
 
       function syncBorderCategoryTabs() {
@@ -8887,7 +11074,7 @@
       }
 
       function setBorderCategory(category) {
-        activeBorderCategory = BORDER_CATEGORIES[category] ? category : "all";
+        activeBorderCategory = BORDER_CATEGORIES[category] ? category : "classic";
         syncBorderCategoryTabs();
         filterBorderTypeButtons();
       }
@@ -14202,9 +16389,10 @@
           URL.revokeObjectURL(previousTextureUrl);
         }
 
-        activeBorderCategory = "all";
+        activeBorderCategory = "classic";
+        clearStylePresetSelection();
         setCompareMode(false);
-        setBorderCategory("all");
+        setBorderCategory("classic");
         updateLayoutControls();
         syncBackgroundControls();
         syncTextureControls();
@@ -22010,6 +24198,38 @@
         if (ui.undoBtn) ui.undoBtn.addEventListener("click", undoHistory);
         if (ui.redoBtn) ui.redoBtn.addEventListener("click", redoHistory);
 
+        const layoutPanel = document.getElementById("panel-layout");
+        if (layoutPanel) {
+          layoutPanel.addEventListener("click", (event) => {
+            const presetCard = event.target.closest("[data-style-preset]");
+            if (presetCard) {
+              applyStylePreset(presetCard.dataset.stylePreset);
+              return;
+            }
+            if (event.target.closest("#stylePresetSection")) return;
+            if (event.target.closest("button, input, select")) clearStylePresetSelection();
+          });
+          layoutPanel.addEventListener("input", (event) => {
+            if (!event.target.closest("#stylePresetSection")) clearStylePresetSelection();
+          });
+          layoutPanel.addEventListener("change", (event) => {
+            if (!event.target.closest("#stylePresetSection")) clearStylePresetSelection();
+          });
+        }
+
+        if (ui.stylePresetStrip) {
+          ui.stylePresetStrip.addEventListener("wheel", (event) => {
+            if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+            const maxScroll = ui.stylePresetStrip.scrollWidth - ui.stylePresetStrip.clientWidth;
+            if (maxScroll <= 1) return;
+            const atStart = ui.stylePresetStrip.scrollLeft <= 1;
+            const atEnd = ui.stylePresetStrip.scrollLeft >= maxScroll - 1;
+            if ((event.deltaY > 0 && atEnd) || (event.deltaY < 0 && atStart)) return;
+            event.preventDefault();
+            ui.stylePresetStrip.scrollLeft += event.deltaY;
+          }, { passive: false });
+        }
+
         document.addEventListener("keydown", (event) => {
           if (!(event.ctrlKey || event.metaKey)) return;
           const target = event.target;
@@ -23118,6 +25338,7 @@
 
         bindEvents();
         updateLayoutControls();
+        ensureBorderCategoryForCurrentType();
         syncBackgroundControls();
         syncTextureControls();
         syncExportControls();
@@ -23127,6 +25348,8 @@
         syncWatermarkEditor();
         renderWatermarkShortcuts();
         renderStampLibrary();
+        renderStylePresetCards();
+        syncStylePresetSelection();
         switchTab("images");
         setSheetOpen(true, false);
         renderAll();
@@ -23177,6 +25400,7 @@
         getPhotoFrameMetrics,
         getPhotoRenderMetrics,
         updateLayoutControls,
+        ensureBorderCategoryForCurrentType,
         getStylePhoto,
         getStyleBorder,
         getStyleShadow,
@@ -23325,6 +25549,10 @@
         closeExportPreview,
         deliverArchiveBlob,
         applyLayoutPreset,
+        applyStylePreset,
+        getStylePresetById,
+        renderStylePresetCards,
+        clearStylePresetSelection,
         getMatchingPresetId,
         syncPresetUi,
         openAssetLibrary,
@@ -23390,6 +25618,61 @@
             console.warn("PWA: Service Worker 注册失败", error);
           });
       });
+    })();
+  </script>
+  <script>
+    (function () {
+      var THEME_KEY = "photo-studio.theme.v1";
+      var THEME_NAMES = { huajian: "花笺", suzhi: "素笺", mono: "墨白" };
+      var THEME_ORDER = ["huajian", "suzhi", "mono"];
+      var root = document.documentElement;
+      var button = document.getElementById("themeToggle");
+      var label = document.getElementById("themeToggleLabel");
+      var meta = document.querySelector('meta[name="theme-color"]');
+
+      function currentTheme() {
+        if (root.dataset.themeVariant === "mono") return "mono";
+        return root.dataset.theme === "suzhi" ? "suzhi" : "huajian";
+      }
+
+      function applyTheme(theme, persist) {
+        var next = THEME_ORDER.indexOf(theme) >= 0 ? theme : "huajian";
+        if (next === "mono") {
+          root.dataset.theme = "suzhi";
+          root.dataset.themeVariant = "mono";
+        } else {
+          root.dataset.theme = next;
+          delete root.dataset.themeVariant;
+        }
+
+        if (label) {
+          label.textContent = THEME_NAMES[next];
+        }
+
+        if (button) {
+          button.dataset.currentTheme = next;
+          button.setAttribute("aria-label", "切换界面主题，当前" + THEME_NAMES[next]);
+          button.title = "当前：" + THEME_NAMES[next] + " · 点击切换";
+        }
+
+        if (meta) {
+          meta.content = next === "suzhi" ? "#f1f4f2" : next === "mono" ? "#f3f3f3" : "#fbf3f5";
+        }
+
+        if (persist) {
+          try {
+            localStorage.setItem(THEME_KEY, next);
+          } catch (error) {}
+        }
+      }
+
+      if (button) {
+        applyTheme(currentTheme(), false);
+        button.addEventListener("click", function () {
+          var currentIndex = THEME_ORDER.indexOf(currentTheme());
+          applyTheme(THEME_ORDER[(currentIndex + 1) % THEME_ORDER.length], true);
+        });
+      }
     })();
   </script>
 </body>
