@@ -371,6 +371,10 @@
       transition: transform 150ms ease, filter 150ms ease, opacity 150ms ease;
     }
 
+    .quick-export-label-short {
+      display: none;
+    }
+
     .quick-export-btn svg {
       width: 14px;
       height: 14px;
@@ -5304,7 +5308,40 @@
       align-items: flex-start;
       justify-content: space-between;
       gap: 8px;
+      margin-bottom: 0;
+      list-style: none;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .style-preset-head::-webkit-details-marker {
+      display: none;
+    }
+
+    .style-preset-section[open] .style-preset-head {
       margin-bottom: 7px;
+    }
+
+    .style-preset-head-right {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .style-preset-toggle {
+      width: 13px;
+      height: 13px;
+      color: var(--muted);
+      transition: transform 180ms ease;
+    }
+
+    .style-preset-section[open] .style-preset-toggle {
+      transform: rotate(180deg);
+    }
+
+    .style-preset-body {
+      min-width: 0;
     }
 
     .style-preset-head strong {
@@ -6973,6 +7010,28 @@
       background-image: radial-gradient(circle, rgba(0, 0, 0, 0.04) 1px, transparent 1.25px);
     }
 
+    @media (max-width: 640px) {
+      .quick-export-btn {
+        height: 36px;
+        padding: 0 9px;
+        gap: 4px;
+        border-radius: 10px;
+        font-size: 9.5px;
+      }
+
+      .quick-export-label-full {
+        display: none;
+      }
+
+      .quick-export-label-short {
+        display: inline;
+      }
+
+      .quick-export-btn .chevron {
+        display: none;
+      }
+    }
+
   </style>
   <script>
     (function () {
@@ -7008,20 +7067,6 @@
             </div>
           </div>
 
-          <div class="preset-wrap">
-            <button class="preset-button" id="presetMenuBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="presetMenu" aria-label="选择排版预设">
-              <span id="presetLabel">默认</span>
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="m6.5 9.5 5.5 5.5 5.5-5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
-            <div class="preset-menu" id="presetMenu" role="listbox" aria-label="排版预设" hidden>
-              <button class="preset-option is-active" type="button" role="option" aria-selected="true" data-preset="default">默认</button>
-              <button class="preset-option" type="button" role="option" aria-selected="false" data-preset="compact">紧凑</button>
-              <button class="preset-option" type="button" role="option" aria-selected="false" data-preset="gallery">留白</button>
-              <button class="preset-option" type="button" role="option" aria-selected="false" data-preset="grid">宫格</button>
-            </div>
-          </div>
         </div>
 
         <div class="global-right">
@@ -7048,7 +7093,8 @@
               <path d="M12 3.8v11.3M12 3.8 8 7.8M12 3.8l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
               <path d="M4.9 14.3v3.2a2.3 2.3 0 0 0 2.3 2.3h9.6a2.3 2.3 0 0 0 2.3-2.3v-3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
             </svg>
-            <span>一键导出</span>
+            <span class="quick-export-label-full">一键导出</span>
+            <span class="quick-export-label-short">导出</span>
             <svg class="chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="m6.5 9.5 5.5 5.5 5.5-5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -7235,17 +7281,24 @@
                 <span class="stage-badge">实时</span>
               </div>
 
-              <div class="style-preset-section" id="stylePresetSection">
-                <div class="style-preset-head">
+              <details class="style-preset-section" id="stylePresetSection">
+                <summary class="style-preset-head">
                   <div>
                     <strong>风格预设</strong>
                     <small>一键套用边框 / 背景 / 肌理，不动照片内容</small>
                   </div>
-                  <span class="style-preset-badge">NEW</span>
+                  <span class="style-preset-head-right">
+                    <span class="style-preset-badge">NEW</span>
+                    <svg class="style-preset-toggle" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="m6.5 9.5 5.5 5.5 5.5-5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                </summary>
+                <div class="style-preset-body">
+                  <div class="style-preset-strip" id="stylePresetStrip" role="group" aria-label="风格预设"></div>
+                  <p class="style-preset-note">选一个风格快速起稿，再在下方 A / B / C 区微调细节；手动改参数会自动取消预设高亮。</p>
                 </div>
-                <div class="style-preset-strip" id="stylePresetStrip" role="group" aria-label="风格预设"></div>
-                <p class="style-preset-note">选一个风格快速起稿，再在下方 A / B / C 区微调细节；手动改参数会自动取消预设高亮。</p>
-              </div>
+              </details>
 
               <details class="layout-section" id="layoutSectionA" open>
                 <summary>
@@ -9163,6 +9216,15 @@
         syncStylePresetSelection();
       }
 
+      function initStylePresetDisclosure() {
+        const section = $("stylePresetSection");
+        if (!section) return;
+        // 手机端默认收起，桌面端直接展开，避免小屏首屏被预设占满。
+        if (typeof window.matchMedia === "function" && window.matchMedia("(min-width: 768px)").matches) {
+          section.open = true;
+        }
+      }
+
       function syncStylePresetSelection() {
         if (!ui.stylePresetStrip || typeof ui.stylePresetStrip.querySelectorAll !== "function") return;
         ui.stylePresetStrip.querySelectorAll("[data-style-preset]").forEach((button) => {
@@ -10091,10 +10153,6 @@
         emptyState: $("emptyState"),
         zoomValue: $("zoomValue"),
         resetView: $("resetView"),
-        presetMenuBtn: $("presetMenuBtn"),
-        presetLabel: $("presetLabel"),
-        presetMenu: $("presetMenu"),
-        presetOptions: document.querySelectorAll("[data-preset]"),
         stylePresetSection: $("stylePresetSection"),
         stylePresetStrip: $("stylePresetStrip"),
         assetLibraryBtn: $("assetLibraryBtn"),
@@ -11036,7 +11094,6 @@
 
         syncBorderCategoryTabs();
         filterBorderTypeButtons();
-        syncPresetUi();
       }
 
       function getBorderCategory(category) {
@@ -11079,39 +11136,6 @@
         filterBorderTypeButtons();
       }
 
-      function getMatchingPresetId() {
-        const layout = appState.layout;
-        const match = Object.keys(LAYOUT_PRESETS).find((id) => {
-          const preset = LAYOUT_PRESETS[id];
-          return preset.type === layout.type
-            && Number(preset.padding) === Number(layout.padding)
-            && Number(preset.gap) === Number(layout.gap)
-            && Number(preset.radius) === Number(layout.radius);
-        });
-        return match || "";
-      }
-
-      function syncPresetUi() {
-        const activeId = getMatchingPresetId();
-        const label = activeId ? LAYOUT_PRESETS[activeId].label : "自定义";
-        if (ui.presetLabel) ui.presetLabel.textContent = label;
-        ui.presetOptions.forEach((option) => {
-          const active = option.dataset.preset === activeId;
-          option.classList.toggle("is-active", active);
-          option.setAttribute("aria-selected", String(active));
-        });
-      }
-
-      function setPresetMenuOpen(open, focusFirst = false) {
-        if (!ui.presetMenu || !ui.presetMenuBtn) return;
-        ui.presetMenu.hidden = !open;
-        ui.presetMenuBtn.setAttribute("aria-expanded", String(open));
-        if (open && focusFirst) {
-          const active = ui.presetMenu.querySelector(".preset-option.is-active") || ui.presetMenu.querySelector(".preset-option");
-          if (active && active.focus) active.focus();
-        }
-      }
-
       function applyLayoutPreset(id) {
         const preset = LAYOUT_PRESETS[id];
         if (!preset) return;
@@ -11125,8 +11149,6 @@
         updateLayoutControls();
         renderPhotoList();
         requestRender();
-        setPresetMenuOpen(false);
-        if (ui.presetMenuBtn && ui.presetMenuBtn.focus) ui.presetMenuBtn.focus();
       }
 
       const ASSET_LIBRARY_TABS = [
@@ -12252,28 +12274,6 @@
       }
 
       function bindHeaderActions() {
-        if (ui.presetMenuBtn) {
-          ui.presetMenuBtn.addEventListener("click", (event) => {
-            event.stopPropagation();
-            setPresetMenuOpen(ui.presetMenu ? ui.presetMenu.hidden : false);
-          });
-        }
-
-        ui.presetOptions.forEach((option) => {
-          option.addEventListener("click", () => applyLayoutPreset(option.dataset.preset));
-          option.addEventListener("keydown", (event) => {
-            if (event.key === "Escape") {
-              setPresetMenuOpen(false);
-            }
-          });
-        });
-
-        document.addEventListener("pointerdown", (event) => {
-          if (!ui.presetMenu || ui.presetMenu.hidden) return;
-          const wrap = ui.presetMenuBtn ? ui.presetMenuBtn.parentElement : null;
-          if (wrap && !wrap.contains(event.target)) setPresetMenuOpen(false);
-        });
-
         if (ui.assetLibraryBtn) {
           ui.assetLibraryBtn.addEventListener("click", openAssetLibrary);
         }
@@ -12319,10 +12319,6 @@
           if (ui.renameAssetModal && !ui.renameAssetModal.hidden) {
             closeRenameAssetDialog();
             return;
-          }
-          if (ui.presetMenu && !ui.presetMenu.hidden) {
-            setPresetMenuOpen(false);
-            if (ui.presetMenuBtn && ui.presetMenuBtn.focus) ui.presetMenuBtn.focus();
           }
           if (ui.assetLibraryModal && !ui.assetLibraryModal.hidden) closeAssetLibrary();
         });
@@ -25349,6 +25345,7 @@
         renderWatermarkShortcuts();
         renderStampLibrary();
         renderStylePresetCards();
+        initStylePresetDisclosure();
         syncStylePresetSelection();
         switchTab("images");
         setSheetOpen(true, false);
@@ -25553,8 +25550,6 @@
         getStylePresetById,
         renderStylePresetCards,
         clearStylePresetSelection,
-        getMatchingPresetId,
-        syncPresetUi,
         openAssetLibrary,
         closeAssetLibrary,
         updateAssetLibraryCounts,
