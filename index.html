@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="description" content="拼图工坊：图片拼接、排版、水印、底纹与高清导出的移动端工具，支持安装到桌面并离线使用。" />
   <meta name="application-name" content="拼图工坊" />
-  <meta name="app-version" content="v1.2-theme" />
+  <meta name="app-version" content="v1.3-readability" />
   <meta name="app-build" content="20261213" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -16,7 +16,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-192.png" />
   <title>拼图工坊 · Photo Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -5360,17 +5360,6 @@
       font-weight: 600;
     }
 
-    .style-preset-badge {
-      flex: none;
-      padding: 3px 6px;
-      border-radius: 999px;
-      color: var(--accent-strong);
-      background: var(--accent-soft, rgba(111, 155, 132, 0.12));
-      font-size: 7px;
-      font-weight: 850;
-      letter-spacing: 0.08em;
-    }
-
     .style-preset-strip {
       display: flex;
       gap: 8px;
@@ -7032,6 +7021,268 @@
       }
     }
 
+    /* ============================================================
+       可读性与触控基线
+       统一辅助文字的字号，并扩大高频控件的触控热区。
+       只影响界面层，不影响画布和数据。
+       ============================================================ */
+    /* 上传图片区：非花笺主题不再沿用粉色卡片 */
+    html[data-theme="suzhi"] .upload-zone {
+      border-color: #b9c7bd;
+      background: linear-gradient(180deg, rgba(253, 254, 250, 0.96), rgba(240, 245, 241, 0.92));
+      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.9);
+    }
+
+    html[data-theme="suzhi"] .upload-zone:hover {
+      border-color: #7b8d81;
+      background: #fbfdfb;
+    }
+
+    html[data-theme="suzhi"] .upload-icon {
+      background: linear-gradient(145deg, #9db5a6, #61786b);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 5px 12px rgba(70, 100, 80, 0.18);
+    }
+
+    html[data-theme="suzhi"] .upload-plus {
+      color: #7b8d81;
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .upload-zone {
+      border-color: #c9c9c9;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(246, 246, 246, 0.94));
+      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.95);
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .upload-zone:hover {
+      border-color: #7b7b7b;
+      background: #fff;
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .upload-icon {
+      background: linear-gradient(145deg, #9b9b9b, #5b5b5b);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 5px 12px rgba(0, 0, 0, 0.16);
+    }
+
+    html[data-theme="suzhi"][data-theme-variant="mono"] .upload-plus {
+      color: #555;
+    }
+
+    :root {
+      --ui-text-min: 10px;
+      --ui-text-sm: 11px;
+      --ui-text-md: 12px;
+      --ui-touch-sm: 38px;
+      --ui-touch-md: 42px;
+    }
+
+    /* 高频交互按钮：正文至少 11px */
+    .tab-button,
+    .mode-button,
+    .mini-action,
+    .border-category-tab,
+    .border-style-option,
+    .border-shape-option,
+    .bg-option,
+    .check-row label,
+    .texture-mode-btn span,
+    .texture-type,
+    .texture-upload,
+    .texture-clear,
+    .watermark-mode-btn,
+    .watermark-add,
+    .watermark-chip,
+    .watermark-font-import,
+    .stamp-library-tab,
+    .stamp-library-manage,
+    .stamp-library-upload,
+    .stamp-library-name,
+    .stamp-library-check,
+    .asset-tab,
+    .asset-upload,
+    .export-mode-btn strong,
+    .export-field > span,
+    .export-button,
+    .shortcut-add-btn,
+    .shortcut-reset,
+    .shortcut-done,
+    .quick-export-btn,
+    .reset-view,
+    .zoom-readout,
+    .photo-name,
+    .layout-option,
+    .setting-row > span,
+    .watermark-field > span {
+      font-size: var(--ui-text-sm);
+      line-height: 1.35;
+    }
+
+    .asset-set-btn,
+    .setting-row output,
+    .texture-file-meta strong,
+    .stamp-library-head strong,
+    .watermark-list-head strong,
+    .export-stat span,
+    .sheet-handle::after {
+      font-size: 10.5px;
+      line-height: 1.35;
+    }
+
+    /* 辅助信息：不低于 10px */
+    .brand-kicker,
+    .handle-hint,
+    .asset-library-note,
+    .photo-index,
+    .photo-dims,
+    .photo-state,
+    .canvas-meta,
+    .settings-note,
+    .info-note,
+    .queue-sub,
+    .count-pill,
+    .preview-action,
+    .asset-grid-copy span,
+    .asset-grid-empty,
+    .texture-file-meta small,
+    .bg-upload-meta span,
+    .stamp-library-head span,
+    .stamp-library-empty,
+    .stamp-library-note,
+    .watermark-type,
+    .watermark-variable-hint,
+    .shortcut-edit-meta,
+    .shortcut-edit-value,
+    .export-mode-btn small,
+    .export-note,
+    .export-preview-tip,
+    .style-preset-head small,
+    .style-preset-note,
+    .layout-drag-hint,
+    .free-photo-name,
+    .photo-rotate-badge,
+    .bg-upload-btn,
+    .asset-grid-copy strong,
+    .asset-tab-count,
+    .texture-select-row > span,
+    .network-font-field span,
+    .network-font-hint,
+    .network-font-status,
+    .rename-asset-hint,
+    .rename-asset-error,
+    .shortcut-dialog-head p,
+    .watermark-editor-head span {
+      font-size: var(--ui-text-min);
+      line-height: 1.4;
+    }
+
+    .brand-kicker,
+    .photo-index,
+    .photo-rotate-badge,
+    .sheet-handle::before {
+      font-size: 9px;
+    }
+
+    .asset-grid-copy strong {
+      font-size: var(--ui-text-sm);
+    }
+
+    /* 输入控件：桌面 12px，手机上的文本输入提升到 16px，避免 iOS 聚焦缩放 */
+    .asset-search input,
+    .texture-select-row select,
+    .watermark-font-row select,
+    .network-font-field input,
+    .shortcut-input,
+    .export-field select,
+    .export-field input[type="text"],
+    .watermark-textarea {
+      font-size: var(--ui-text-md);
+      min-height: 38px;
+    }
+
+    @media (max-width: 1023px) {
+      .asset-search input,
+      .network-font-field input,
+      .shortcut-input,
+      .export-field input[type="text"],
+      .watermark-textarea {
+        font-size: 16px;
+      }
+    }
+
+    /* 触控热区：小按钮至少 38px，主要操作 42–44px */
+    .border-category-tab,
+    .bg-option,
+    .texture-type,
+    .watermark-mode-btn,
+    .watermark-chip,
+    .stamp-library-tab,
+    .asset-tab {
+      min-height: var(--ui-touch-sm);
+    }
+
+    .mode-button,
+    .mini-action,
+    .texture-upload,
+    .stamp-library-upload,
+    .stamp-library-manage,
+    .quick-export-btn {
+      min-height: var(--ui-touch-md);
+    }
+
+    .border-category-tab {
+      padding-inline: 13px;
+    }
+
+    button,
+    select,
+    [role="button"] {
+      touch-action: manipulation;
+    }
+
+    .tab-button {
+      min-height: 52px;
+    }
+
+    .tab-button svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    @media (pointer: coarse) {
+      .border-category-tab,
+      .bg-option,
+      .texture-type,
+      .watermark-mode-btn,
+      .watermark-chip,
+      .stamp-library-tab,
+      .asset-tab {
+        min-height: var(--ui-touch-md);
+      }
+
+      .mode-button,
+      .mini-action,
+      .texture-upload,
+      .stamp-library-upload,
+      .stamp-library-manage,
+      .quick-export-btn {
+        min-height: 44px;
+      }
+
+      .asset-set-btn,
+      .stamp-library-check,
+      .photo-action {
+        min-width: 32px;
+        min-height: 32px;
+      }
+
+      .setting-row input[type="range"] {
+        min-height: 32px;
+      }
+    }
+
   </style>
   <script>
     (function () {
@@ -7288,7 +7539,6 @@
                     <small>一键套用边框 / 背景 / 肌理，不动照片内容</small>
                   </div>
                   <span class="style-preset-head-right">
-                    <span class="style-preset-badge">NEW</span>
                     <svg class="style-preset-toggle" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                       <path d="m6.5 9.5 5.5 5.5 5.5-5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
@@ -8699,6 +8949,11 @@
       // 预览画布上限：控制屏幕上的实际位图内存，导出仍使用完整输出尺寸。
       const MAX_PREVIEW_PIXELS = 6000000;
       const MAX_PREVIEW_DIMENSION = 6000;
+      // During sliders, crop drags and pinch gestures the canvas only needs
+      // enough pixels for the current viewport. The full 6MP preview is
+      // restored after the interaction goes idle.
+      const MAX_INTERACTIVE_PREVIEW_PIXELS = 2500000;
+      const INTERACTIVE_PREVIEW_IDLE_MS = 180;
       // 编辑期只保留中等预览，原图文件单独留在内存 Map 中供导出按需解码。
       const MAX_PHOTO_PREVIEW_PIXELS = 4000000;
       // 同一批图片最多同时解码多少张，避免几十张高清图同时占用内存。
@@ -10548,6 +10803,8 @@
       let renderThrottleTimer = 0;
       let continuousRenderInput = false;
       let continuousRenderInputTimer = 0;
+      let interactivePreviewDeadline = 0;
+      let interactivePreviewEndTimer = 0;
       const RENDER_INPUT_THROTTLE_MS = 50;
       let fitAnimationFrame = 0;
       let noiseTileCanvas = null;
@@ -17110,12 +17367,13 @@
         };
       }
 
-      function getPreviewRenderSize(size) {
+      function getPreviewRenderSize(size, interactive = false) {
         const fullWidth = Math.max(1, Number(size && size.width) || 1);
         const fullHeight = Math.max(1, Number(size && size.height) || 1);
+        const pixelBudget = interactive ? MAX_INTERACTIVE_PREVIEW_PIXELS : MAX_PREVIEW_PIXELS;
         const ratio = Math.min(
           1,
-          Math.sqrt(MAX_PREVIEW_PIXELS / (fullWidth * fullHeight)),
+          Math.sqrt(pixelBudget / (fullWidth * fullHeight)),
           MAX_PREVIEW_DIMENSION / fullWidth,
           MAX_PREVIEW_DIMENSION / fullHeight
         );
@@ -23181,7 +23439,8 @@
         }
 
         const size = computeOutputSize();
-        const preview = getPreviewRenderSize(size);
+        const interactivePreview = isInteractivePreviewActive();
+        const preview = getPreviewRenderSize(size, interactivePreview);
         const width = preview.width;
         const height = preview.height;
         canvasOutput = size;
@@ -23196,7 +23455,7 @@
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, width, height);
         ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
+        ctx.imageSmoothingQuality = interactivePreview ? "medium" : "high";
         // 预览画布按上限缩小，但绘制仍使用设计坐标；导出会按完整尺寸重绘。
         ctx.setTransform(preview.scaleX, 0, 0, preview.scaleY, 0, 0);
 
@@ -23223,7 +23482,7 @@
       function scheduleThrottledRender() {
         if (renderThrottleTimer) return;
 
-        // 连续拖动滑块时，最多每 50ms 触发一次高分辨率重绘。
+        // 连续拖动滑块时，最多每 50ms 触发一次预览重绘。
         renderThrottleTimer = window.setTimeout(() => {
           renderThrottleTimer = 0;
           enqueueRenderFrame();
@@ -23231,7 +23490,9 @@
       }
 
       function requestRender() {
-        if (continuousRenderInput) {
+        if (hasActiveCanvasInteraction()) beginInteractivePreview();
+
+        if (continuousRenderInput || isInteractivePreviewActive()) {
           scheduleThrottledRender();
           return;
         }
@@ -23243,9 +23504,46 @@
         return target.matches('input[type="range"], input[type="color"]');
       }
 
+      function hasActiveCanvasInteraction() {
+        return Boolean(
+          photoDragState ||
+          photoCropDragState ||
+          cropPinchState ||
+          stampDragState ||
+          photoTouchGuard ||
+          stampTouchGuard
+        );
+      }
+
+      function isInteractivePreviewActive() {
+        return Date.now() < interactivePreviewDeadline || hasActiveCanvasInteraction();
+      }
+
+      function endInteractivePreview() {
+        interactivePreviewDeadline = 0;
+        if (interactivePreviewEndTimer) {
+          window.clearTimeout(interactivePreviewEndTimer);
+          interactivePreviewEndTimer = 0;
+        }
+      }
+
+      function beginInteractivePreview(duration = INTERACTIVE_PREVIEW_IDLE_MS) {
+        const now = Date.now();
+        interactivePreviewDeadline = Math.max(interactivePreviewDeadline, now + duration);
+        if (interactivePreviewEndTimer) window.clearTimeout(interactivePreviewEndTimer);
+        // Re-render at full preview quality after the last interaction. The
+        // timeout gives range inputs / pointer drags time to settle.
+        interactivePreviewEndTimer = window.setTimeout(() => {
+          interactivePreviewEndTimer = 0;
+          interactivePreviewDeadline = 0;
+          enqueueRenderFrame();
+        }, duration + 24);
+      }
+
       function onContinuousRenderInput(event) {
         if (!isContinuousRenderInput(event.target)) return;
 
+        beginInteractivePreview();
         continuousRenderInput = true;
         lastContinuousInputAt = Date.now();
         window.clearTimeout(continuousRenderInputTimer);
@@ -23258,6 +23556,7 @@
         if (!isContinuousRenderInput(event.target)) return;
 
         continuousRenderInput = false;
+        endInteractivePreview();
         window.clearTimeout(continuousRenderInputTimer);
         if (renderThrottleTimer) {
           window.clearTimeout(renderThrottleTimer);
@@ -25393,6 +25692,10 @@
         getCanvasCssScale,
         getCanvasOrigin,
         getCanvasOutput: () => ({ ...canvasOutput }),
+        getPreviewRenderSize,
+        beginInteractivePreview,
+        endInteractivePreview,
+        isInteractivePreviewActive,
         resetCanvasSafetyToast,
         getPhotoFrameMetrics,
         getPhotoRenderMetrics,
@@ -25596,6 +25899,7 @@
       const CDN_URLS = [
         "https://cdn.tailwindcss.com",
         "https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700&display=swap",
+        "https://fonts.loli.net/css2?family=Cormorant+Garamond:wght@500;600&display=swap",
         "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"
       ];
 
