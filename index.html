@@ -16,7 +16,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-192.png" />
   <title>拼图工坊 · Photo Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -401,7 +401,7 @@
     /* 第二层：悬浮画布控制栏 */
     .canvas-tools {
       position: absolute;
-      top: calc(var(--safe-top) + 62px);
+      top: calc(var(--safe-top) + 56px);
       right: 14px;
       z-index: 90;
       display: flex;
@@ -4692,8 +4692,27 @@
       .canvas-tools {
         left: 50%;
         right: auto;
-        top: calc(var(--safe-top) + 66px);
-        transform: translateX(-50%);
+        top: calc(var(--safe-top) + 29px);
+        transform: translate(-50%, -50%);
+      }
+
+      /* Keep the desktop pill 32px tall: its centerline stays at 29px,
+         while its top edge sits 3px below the header icons. */
+      .canvas-tools .history-tools {
+        padding: 2px;
+      }
+
+      .canvas-tools .history-btn {
+        width: 28px;
+        height: 28px;
+      }
+
+      .canvas-tools .view-tools {
+        padding: 1px;
+      }
+
+      .canvas-tools .preview-action {
+        height: 28px;
       }
 
       .canvas-stage {
