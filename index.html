@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="description" content="拼图工坊：图片拼接、排版、水印、底纹与高清导出的移动端工具，支持安装到桌面并离线使用。" />
   <meta name="application-name" content="拼图工坊" />
-  <meta name="app-version" content="v1.3-readability" />
+<meta name="app-version" content="v1.3-asset-backup" />
   <meta name="app-build" content="20261213" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -759,6 +759,47 @@
     .asset-upload:active {
       transform: scale(0.96);
       box-shadow: 0 3px 9px var(--primary-shadow);
+    }
+
+    .asset-backup-row {
+      display: flex;
+      flex: none;
+      gap: 8px;
+      padding: 0 16px 8px;
+    }
+
+    .asset-backup-btn {
+      flex: 1;
+      height: 30px;
+      border: 1px solid var(--hj-line);
+      border-radius: 10px;
+      color: var(--hj-ink-soft);
+      background: transparent;
+      font: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+    }
+
+    .asset-backup-btn:hover {
+      border-color: var(--primary-line);
+      color: var(--primary-text);
+    }
+
+    .asset-backup-btn:active {
+      background: var(--hj-window);
+      transform: scale(0.985);
+    }
+
+    .asset-backup-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .asset-import-input {
+      display: none;
     }
 
     .asset-library-scroll {
@@ -8928,10 +8969,16 @@
         <button id="assetUploadBtn" class="asset-upload" type="button">+ 上传素材</button>
       </div>
 
+      <div class="asset-backup-row">
+        <button id="assetExportBtn" class="asset-backup-btn" type="button">导出备份</button>
+        <button id="assetImportBtn" class="asset-backup-btn" type="button">导入备份</button>
+      </div>
+      <input id="assetImportInput" class="asset-import-input" type="file" accept=".json,application/json" aria-hidden="true" tabindex="-1" />
+
       <div class="asset-library-scroll">
         <div id="assetGrid" class="asset-grid" role="tabpanel" aria-live="polite"></div>
         <p id="assetGridEmpty" class="asset-grid-empty" hidden>没有找到匹配的素材</p>
-        <p class="asset-library-note">印章、底纹与背景图保存在本机 IndexedDB 中，刷新页面后仍会保留；字体链接另存于浏览器本地。</p>
+        <p class="asset-library-note">印章、底纹与背景图保存在本机 IndexedDB 中，刷新页面后仍会保留；字体链接另存于浏览器本地。换设备前可用「导出备份」打包全部素材，到新设备后用「导入备份」恢复。</p>
       </div>
     </div>
   </div>
@@ -9041,6 +9088,10 @@
       const ASSET_DB_NAME = "PhotoStudioDB";
       const ASSET_DB_VERSION = 1;
       const ASSET_DB_STORE = "assets";
+      const ASSET_BACKUP_FORMAT = "photo-studio.asset-backup";
+      const ASSET_BACKUP_VERSION = 1;
+      const ASSET_BACKUP_TYPES = ["stamp", "sticker", "texture", "border-texture", "bg", "custom-pattern"];
+      const ASSET_BACKUP_MAX_IMPORT_SIZE = 200 * 1024 * 1024;
       const MAX_WATERMARK_SHORTCUTS = 20;
       const DEFAULT_WATERMARK_SHORTCUTS = [
         { id: "shortcut-date", label: "今日日期", value: "{日期}" },
@@ -10437,6 +10488,9 @@
         assetTabCounts: document.querySelectorAll("[data-tab-count]"),
         assetSearchInput: $("assetSearchInput"),
         assetUploadBtn: $("assetUploadBtn"),
+        assetExportBtn: $("assetExportBtn"),
+        assetImportBtn: $("assetImportBtn"),
+        assetImportInput: $("assetImportInput"),
         assetGrid: $("assetGrid"),
         assetGridEmpty: $("assetGridEmpty"),
         renameAssetModal: $("renameAssetModal"),
@@ -11441,6 +11495,7 @@
         query: ""
       };
       let assetLibrarySequence = 0;
+      let assetBackupBusy = false;
       let renameAssetTarget = null;
       let renameAssetReturnFocus = null;
 
@@ -11766,6 +11821,312 @@
 
       function isAssetDeletable(item) {
         return Boolean(item && (item.kind === "stamp" || item.kind === "texture" || item.kind === "borderTexture" || item.kind === "background"));
+      }
+
+      // ---- 素材库备份 / 恢复 ----
+      // 备份文件是单个 JSON：图片素材转成 dataURL，网络字体链接随文件一起走；
+      // 本地导入的字体文件本身没有持久化，只能备份字体链接。
+      function isBackupableAssetType(type) {
+        return ASSET_BACKUP_TYPES.includes(String(type || ""));
+      }
+
+      function readBlobAsDataUrl(blob) {
+        return new Promise((resolve, reject) => {
+          if (!blob || typeof FileReader === "undefined") {
+            reject(new Error("blob unavailable"));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+          reader.onerror = () => reject(reader.error || new Error("read blob failed"));
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      function readFileText(file) {
+        if (file && typeof file.text === "function") return file.text();
+        return new Promise((resolve, reject) => {
+          if (!file || typeof FileReader === "undefined") {
+            reject(new Error("file unavailable"));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+          reader.onerror = () => reject(reader.error || new Error("read file failed"));
+          reader.readAsText(file);
+        });
+      }
+
+      function bytesToBlob(bytes, mime) {
+        return new Blob([bytes], { type: mime || "application/octet-stream" });
+      }
+
+      async function dataUrlToBlob(dataUrl) {
+        const text = String(dataUrl || "");
+        if (!/^data:[^,]*,/i.test(text)) return null;
+        const match = /^data:([^,]*),(.*)$/s.exec(text);
+        if (!match) return null;
+        const meta = match[1] || "";
+        const mime = ((meta.split(";")[0] || "").trim() || "application/octet-stream").toLowerCase();
+        if (/;base64$/i.test(meta)) {
+          try {
+            const response = await fetch(text);
+            if (response.ok) {
+              const blob = await response.blob();
+              if (blob && blob.size > 0) return blob;
+            }
+          } catch (error) {
+            // 离线或环境不支持 data: 请求时，退回手工解码。
+          }
+          try {
+            const binary = atob(match[2].replace(/\s+/g, ""));
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i) & 0xff;
+            return bytesToBlob(bytes, mime);
+          } catch (error) {
+            return null;
+          }
+        }
+        try {
+          const decoded = decodeURIComponent(match[2]);
+          const bytes = new Uint8Array(decoded.length);
+          for (let i = 0; i < decoded.length; i += 1) bytes[i] = decoded.charCodeAt(i) & 0xff;
+          return bytesToBlob(bytes, mime);
+        } catch (error) {
+          return null;
+        }
+      }
+
+      function formatBackupStamp(date) {
+        const d = date instanceof Date ? date : new Date();
+        const pad = (value) => String(value).padStart(2, "0");
+        return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+      }
+
+      function saveImages(records) {
+        const list = (Array.isArray(records) ? records : []).filter((record) => record && record.id && record.blob);
+        if (!list.length) return Promise.resolve(0);
+        return openDB().then((database) => new Promise((resolve, reject) => {
+          const tx = database.transaction(ASSET_DB_STORE, "readwrite");
+          const store = tx.objectStore(ASSET_DB_STORE);
+          list.forEach((record) => store.put(record));
+          tx.oncomplete = () => resolve(list.length);
+          tx.onerror = () => reject(tx.error || new Error("IndexedDB bulk save failed"));
+          tx.onabort = () => reject(tx.error || new Error("IndexedDB bulk save aborted"));
+        }));
+      }
+
+      async function buildAssetBackupPayload() {
+        const records = await getAllImages();
+        const assets = [];
+        for (const record of records) {
+          if (!record || !record.blob || !isBackupableAssetType(record.type)) continue;
+          let dataUrl = "";
+          try {
+            dataUrl = await readBlobAsDataUrl(record.blob);
+          } catch (error) {
+            continue;
+          }
+          if (!dataUrl) continue;
+          assets.push({
+            id: record.id,
+            type: record.type,
+            name: normalizeAssetDisplayName(record.name) || "",
+            mime: record.mime || record.blob.type || "",
+            createdAt: Number(record.createdAt) || 0,
+            dataUrl
+          });
+        }
+        const fontLinks = (Array.isArray(appState.customFontLinks) ? appState.customFontLinks : [])
+          .map((link) => normalizeCustomFontLink(link))
+          .filter(Boolean);
+        return {
+          format: ASSET_BACKUP_FORMAT,
+          version: ASSET_BACKUP_VERSION,
+          app: "拼图工坊 · Photo Studio",
+          exportedAt: new Date().toISOString(),
+          assets,
+          fontLinks
+        };
+      }
+
+      function setAssetBackupBusy(busy) {
+        assetBackupBusy = Boolean(busy);
+        if (ui.assetExportBtn) {
+          ui.assetExportBtn.disabled = assetBackupBusy;
+          ui.assetExportBtn.textContent = assetBackupBusy ? "处理中…" : "导出备份";
+        }
+        if (ui.assetImportBtn) {
+          ui.assetImportBtn.disabled = assetBackupBusy;
+          ui.assetImportBtn.textContent = assetBackupBusy ? "处理中…" : "导入备份";
+        }
+      }
+
+      async function exportAssetBackup() {
+        if (assetBackupBusy) return false;
+        if (!hasIndexedDB()) {
+          showToast("当前浏览器不支持素材备份导出", "error");
+          return false;
+        }
+        setAssetBackupBusy(true);
+        showToast("正在整理素材，请稍候…");
+        try {
+          const payload = await buildAssetBackupPayload();
+          if (!payload.assets.length && !payload.fontLinks.length) {
+            showToast("素材库还是空的，没有可备份的内容");
+            return false;
+          }
+          const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+          triggerBlobDownload(blob, `素材库备份-${formatBackupStamp(new Date())}.json`);
+          const parts = [`${payload.assets.length} 个素材`];
+          if (payload.fontLinks.length) parts.push(`${payload.fontLinks.length} 个字体链接`);
+          showToast(`已导出备份：${parts.join("、")}`, "success");
+          return true;
+        } catch (error) {
+          console.warn("导出素材备份失败", error);
+          showToast("导出备份失败，请重试", "error");
+          return false;
+        } finally {
+          setAssetBackupBusy(false);
+        }
+      }
+
+      function collectAssetLibraryIds() {
+        const lists = [
+          appState.stampLibrary,
+          appState.stickerLibrary,
+          appState.textureLibrary,
+          appState.borderTextureLibrary,
+          appState.backgroundLibrary
+        ];
+        const ids = new Set();
+        lists.forEach((list) => {
+          (Array.isArray(list) ? list : []).forEach((entry) => {
+            if (entry && entry.id) ids.add(entry.id);
+          });
+        });
+        return ids;
+      }
+
+      function dropAssetLibraryEntries(ids) {
+        if (!ids || !ids.size) return 0;
+        const lists = [
+          appState.stampLibrary,
+          appState.stickerLibrary,
+          appState.textureLibrary,
+          appState.borderTextureLibrary,
+          appState.backgroundLibrary
+        ];
+        let removed = 0;
+        lists.forEach((list) => {
+          for (let i = list.length - 1; i >= 0; i -= 1) {
+            if (!ids.has(list[i].id)) continue;
+            if (list[i].url && String(list[i].url).startsWith("blob:")) URL.revokeObjectURL(list[i].url);
+            list.splice(i, 1);
+            removed += 1;
+          }
+        });
+        return removed;
+      }
+
+      async function importAssetBackupFile(file) {
+        if (!file || assetBackupBusy) return false;
+        if (!/\.json$/i.test(file.name || "")) {
+          showToast("请选择 .json 格式的素材备份文件", "error");
+          return false;
+        }
+        if (typeof file.size === "number" && file.size > ASSET_BACKUP_MAX_IMPORT_SIZE) {
+          showToast("备份文件过大，无法导入", "error");
+          return false;
+        }
+        if (!hasIndexedDB()) {
+          showToast("当前浏览器不支持素材导入", "error");
+          return false;
+        }
+
+        setAssetBackupBusy(true);
+        try {
+          let payload = null;
+          try {
+            payload = JSON.parse(await readFileText(file));
+          } catch (error) {
+            showToast("备份文件已损坏，无法解析", "error");
+            return false;
+          }
+          if (!payload || payload.format !== ASSET_BACKUP_FORMAT || !Array.isArray(payload.assets)) {
+            showToast("这不是拼图工坊的素材备份文件", "error");
+            return false;
+          }
+
+          const existingIds = collectAssetLibraryIds();
+          const records = [];
+          let skipped = 0;
+          for (const item of payload.assets) {
+            if (!item || !item.id || !isBackupableAssetType(item.type)) {
+              skipped += 1;
+              continue;
+            }
+            const blob = await dataUrlToBlob(item.dataUrl);
+            if (!blob || !blob.size) {
+              skipped += 1;
+              continue;
+            }
+            records.push({
+              id: String(item.id),
+              type: item.type,
+              name: normalizeAssetDisplayName(item.name) || "导入素材",
+              blob,
+              mime: item.mime || blob.type || "",
+              createdAt: Number(item.createdAt) || Date.now()
+            });
+          }
+          const fontLinks = (Array.isArray(payload.fontLinks) ? payload.fontLinks : [])
+            .map((link) => normalizeCustomFontLink(link))
+            .filter((link) => link && !appState.customFontLinks.some((saved) => saved.url === link.url));
+
+          if (!records.length && !fontLinks.length) {
+            showToast("备份文件里没有可导入的素材", "error");
+            return false;
+          }
+
+          const overwriteCount = records.filter((record) => existingIds.has(record.id)).length;
+          const summary = [`${records.length} 个素材`];
+          if (overwriteCount) summary.push(`其中 ${overwriteCount} 个会覆盖已有素材`);
+          if (fontLinks.length) summary.push(`${fontLinks.length} 个字体链接`);
+          if (skipped) summary.push(`跳过 ${skipped} 个无法识别的条目`);
+          const confirmed = typeof window.confirm !== "function"
+            ? true
+            : window.confirm(`将导入 ${summary.join("，")}。继续吗？`);
+          if (!confirmed) return false;
+
+          if (records.length) {
+            await saveImages(records);
+            dropAssetLibraryEntries(new Set(records.map((record) => record.id)));
+            await hydrateAssetLibrariesFromDB();
+          }
+
+          if (fontLinks.length) {
+            fontLinks.forEach((link) => appState.customFontLinks.push(link));
+            saveCustomFontLinks();
+            await restoreNetworkFonts();
+          }
+
+          saveAssetNameMetadata();
+          renderAssetLibrary();
+          renderAll();
+          requestRender();
+          const done = [`已导入 ${records.length} 个素材`];
+          if (fontLinks.length) done.push(`${fontLinks.length} 个字体链接`);
+          showToast(done.join("、"), "success");
+          return true;
+        } catch (error) {
+          console.warn("导入素材备份失败", error);
+          showToast("导入失败，请检查备份文件", "error");
+          return false;
+        } finally {
+          setAssetBackupBusy(false);
+          if (ui.assetImportInput) ui.assetImportInput.value = "";
+        }
       }
 
       function clearBorderTextureReference(removed) {
@@ -12582,6 +12943,25 @@
 
         if (ui.assetUploadBtn) {
           ui.assetUploadBtn.addEventListener("click", triggerAssetLibraryUpload);
+        }
+        if (ui.assetExportBtn) {
+          ui.assetExportBtn.addEventListener("click", () => {
+            void exportAssetBackup();
+          });
+        }
+        if (ui.assetImportBtn) {
+          ui.assetImportBtn.addEventListener("click", () => {
+            if (assetBackupBusy || !ui.assetImportInput) return;
+            ui.assetImportInput.value = "";
+            ui.assetImportInput.click();
+          });
+        }
+        if (ui.assetImportInput) {
+          ui.assetImportInput.addEventListener("change", (event) => {
+            const input = event && event.target ? event.target : ui.assetImportInput;
+            const file = input && input.files && input.files[0] ? input.files[0] : null;
+            if (file) void importAssetBackupFile(file);
+          });
         }
         if (ui.viewStampLibraryBtn) {
           ui.viewStampLibraryBtn.addEventListener("click", () => openAssetLibrary("watermark"));
@@ -25955,6 +26335,9 @@
         deleteImage,
         updateImageName,
         hydrateAssetLibrariesFromDB,
+        exportAssetBackup,
+        importAssetBackupFile,
+        buildAssetBackupPayload,
         deleteAssetFromLibrary,
         loadNetworkFont,
         restoreNetworkFonts,
