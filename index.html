@@ -1502,17 +1502,6 @@
       line-height: 1.55;
     }
 
-    .empty-chip {
-      margin-top: 9px;
-      padding: 4px 8px;
-      border: 1px solid rgba(23, 32, 43, 0.08);
-      border-radius: 999px;
-      color: #8d6e63;
-      background: rgba(255, 255, 255, 0.54);
-      font-size: 8.5px;
-      letter-spacing: 0.02em;
-    }
-
     /* ============================================================
        Toast
        ============================================================ */
@@ -5435,8 +5424,7 @@
               </svg>
             </span>
             <h2>画布还是空的</h2>
-            <p>从下方上传图片，按顺序自动拼接</p>
-            <span class="empty-chip">棋盘格 = 透明背景</span>
+            <p>上传图片，按顺序自动拼接</p>
           </div>
         </div>
       </section>
@@ -6509,29 +6497,29 @@
               <div class="panel-heading">
                 <div>
                   <h2>肌理</h2>
-                  <p>叠加在成图之上的防盗纹理层（与画布底纹、边框底纹独立）</p>
+                  <p>叠加在成图之上的防盗肌理层（与画布底纹、边框底纹独立）</p>
                 </div>
                 <span class="stage-badge">实时</span>
               </div>
 
-              <div class="texture-mode-switch" role="group" aria-label="底纹模式">
+              <div class="texture-mode-switch" role="group" aria-label="肌理模式">
                 <button class="texture-mode-btn is-active" type="button" data-texture-mode="builtin" aria-pressed="true">
-                  <span>内置几何底纹</span>
+                  <span>内置几何肌理</span>
                   <small>线条 / 波点 / 噪点</small>
                 </button>
                 <button class="texture-mode-btn" type="button" data-texture-mode="custom" aria-pressed="false">
-                  <span>自定义底图叠加</span>
+                  <span>自定义肌理叠加</span>
                   <small>上传图案后平铺</small>
                 </button>
               </div>
 
               <div id="textureBuiltinPane" data-texture-pane="builtin">
                 <div class="check-row">
-                  <label for="textureBuiltinEnabled">启用内置底纹</label>
-                  <input id="textureBuiltinEnabled" type="checkbox" aria-label="启用内置底纹" />
+                  <label for="textureBuiltinEnabled">启用内置肌理</label>
+                  <input id="textureBuiltinEnabled" type="checkbox" aria-label="启用内置肌理" />
                 </div>
 
-                <div class="texture-type-grid" role="group" aria-label="内置纹路类型">
+                <div class="texture-type-grid" role="group" aria-label="内置肌理类型">
                   <button class="texture-type is-active" type="button" data-texture-type="diagonal" aria-pressed="true">
                     <span class="texture-swatch" data-swatch="diagonal" aria-hidden="true"></span>
                     <span>细密斜线</span>
@@ -6561,53 +6549,53 @@
                 <div class="color-setting-row">
                   <span>线条颜色</span>
                   <div class="color-setting-value">
-                    <input id="textureColor" type="color" value="#ffffff" aria-label="底纹线条颜色" />
+                    <input id="textureColor" type="color" value="#ffffff" aria-label="肌理线条颜色" />
                     <code id="textureColorValue">#ffffff</code>
                   </div>
                 </div>
 
                 <label class="setting-row">
                   <span>不透明度</span>
-                  <input id="textureOpacity" type="range" min="0" max="100" step="1" value="14" aria-label="底纹不透明度" />
+                  <input id="textureOpacity" type="range" min="0" max="100" step="1" value="14" aria-label="肌理不透明度" />
                   <output id="textureOpacityValue">14%</output>
                 </label>
                 <label class="setting-row">
                   <span>网格密度</span>
-                  <input id="textureDensity" type="range" min="2" max="40" step="1" value="12" aria-label="底纹网格密度" />
+                  <input id="textureDensity" type="range" min="2" max="40" step="1" value="12" aria-label="肌理网格密度" />
                   <output id="textureDensityValue">12</output>
                 </label>
                 <label class="setting-row">
                   <span>线条粗细</span>
-                  <input id="textureThickness" type="range" min="0.4" max="4" step="0.1" value="1.2" aria-label="底纹线条粗细" />
+                  <input id="textureThickness" type="range" min="0.4" max="4" step="0.1" value="1.2" aria-label="肌理线条粗细" />
                   <output id="textureThicknessValue">1.2px</output>
                 </label>
 
-                <p class="info-note">内置底纹会生成可平铺的小图案，再以设定颜色和透明度覆盖整张成图。密度越高，纹路越密。</p>
+                <p class="info-note">内置肌理会生成可平铺的小图案，再以设定颜色和透明度覆盖整张成图。密度越高，纹路越密。</p>
               </div>
 
               <div id="textureCustomPane" data-texture-pane="custom" hidden>
                 <div class="check-row">
-                  <label for="textureCustomEnabled">启用自定义底纹</label>
-                  <input id="textureCustomEnabled" type="checkbox" aria-label="启用自定义底纹" />
+                  <label for="textureCustomEnabled">启用自定义肌理</label>
+                  <input id="textureCustomEnabled" type="checkbox" aria-label="启用自定义肌理" />
                 </div>
 
                 <div class="texture-file">
                   <div class="texture-preview" id="texturePreview">
-                    <img id="texturePreviewImg" alt="自定义底纹预览" hidden />
+                    <img id="texturePreviewImg" alt="自定义肌理预览" hidden />
                     <span id="texturePreviewEmpty">图案</span>
                   </div>
                   <div class="texture-file-meta">
-                    <strong id="textureFileName">未上传底纹</strong>
+                    <strong id="textureFileName">未上传肌理</strong>
                     <small>建议使用小尺寸 PNG / JPG</small>
                   </div>
                   <button class="texture-upload" id="textureUploadBtn" type="button">+ 上传</button>
                   <input id="textureFileInput" type="file" accept="image/*" hidden />
                 </div>
-                <button class="texture-clear" id="textureClearBtn" type="button" hidden>移除自定义底纹</button>
+                <button class="texture-clear" id="textureClearBtn" type="button" hidden>移除自定义肌理</button>
 
                 <label class="texture-select-row">
                   <span>混合模式</span>
-                  <select id="textureBlend" aria-label="自定义底纹混合模式">
+                  <select id="textureBlend" aria-label="自定义肌理混合模式">
                     <optgroup label="正常">
                       <option value="source-over" selected>正常</option>
                     </optgroup>
@@ -6640,14 +6628,14 @@
                 </label>
                 <label class="texture-select-row">
                   <span>填充方式</span>
-                  <select id="textureFill" aria-label="自定义底纹填充方式">
+                  <select id="textureFill" aria-label="自定义肌理填充方式">
                     <option value="cover" selected>铺满整图</option>
                     <option value="repeat">平铺重复</option>
                   </select>
                 </label>
                 <label class="setting-row">
                   <span>不透明度</span>
-                  <input id="textureCustomOpacity" type="range" min="0" max="100" step="1" value="14" aria-label="自定义底纹不透明度" />
+                  <input id="textureCustomOpacity" type="range" min="0" max="100" step="1" value="14" aria-label="自定义肌理不透明度" />
                   <output id="textureCustomOpacityValue">14%</output>
                 </label>
 
@@ -6659,14 +6647,14 @@
                     </div>
                     <div class="stamp-library-actions">
                       <button id="viewTextureLibraryBtn" class="stamp-library-manage" type="button">查看全部</button>
-                      <button id="uploadTextureLibraryBtn" class="stamp-library-upload" type="button">+ 上传底纹</button>
+                      <button id="uploadTextureLibraryBtn" class="stamp-library-upload" type="button">+ 上传肌理</button>
                     </div>
                   </div>
                   <div id="textureLibraryGrid" class="stamp-library-grid" role="listbox" aria-label="自定义叠加肌理图库"></div>
-                  <p class="stamp-library-note">与顶部“叠加肌理”素材库共用同一份数据；点击缩略图即可应用为防盗纹理。</p>
+                  <p class="stamp-library-note">与顶部“叠加肌理”素材库共用同一份数据；点击缩略图即可应用为防盗肌理。</p>
                 </div>
 
-                <p class="info-note">自定义底纹按图案原始比例平铺；“铺满整图”会等比放大图案，使其覆盖整个画布。</p>
+                <p class="info-note">自定义肌理按图案原始比例平铺；“铺满整图”会等比放大图案，使其覆盖整个画布。</p>
               </div>
 
             </section>
@@ -9391,6 +9379,10 @@
           const record = getStampLibraryItem(item.sourceId);
           return record ? { record, category: "stamp", label: "印章", name: record.name } : null;
         }
+        if (item.kind === "sticker") {
+          const record = appState.stickerLibrary.find((entry) => entry.id === item.sourceId);
+          return record ? { record, category: "sticker", label: "贴纸", name: record.name } : null;
+        }
         if (item.kind === "texture" || item.kind === "borderTexture" || item.kind === "background") {
           const list = item.kind === "background"
             ? appState.backgroundLibrary
@@ -9486,6 +9478,15 @@
             renderWatermarkList();
             syncWatermarkEditor();
             renderStampLibrary();
+          } else if (source.category === "sticker") {
+            appState.watermarks.forEach((layer) => {
+              if (layer.type === "sticker" && layer.stickerId === record.id) {
+                layer.imageName = name;
+              }
+            });
+            renderWatermarkList();
+            syncWatermarkEditor();
+            renderStickerLibrary();
           }
           updateImageName(record.id, name).catch((error) => console.warn("同步素材名称失败", error));
           saveAssetNameMetadata();
@@ -9897,7 +9898,7 @@
 
       function applyTextureAssetFromLibrary(item) {
         if (!item.imageObj) {
-          showToast("这张底纹图片已不可用", "error");
+          showToast("这张肌理图片已不可用", "error");
           return false;
         }
 
@@ -9910,7 +9911,7 @@
         switchTab("background");
         syncTextureControls();
         requestRender();
-        showToast(`已套用底纹「${item.name}」`, "success");
+        showToast(`已套用肌理「${item.name}」`, "success");
         return true;
       }
 
@@ -10487,7 +10488,7 @@
         if (ui.textureFill) ui.textureFill.value = texture.fillMode;
 
         if (ui.textureFileName) {
-          ui.textureFileName.textContent = hasCustom ? texture.customImageName || "自定义底纹" : "未上传底纹";
+          ui.textureFileName.textContent = hasCustom ? texture.customImageName || "自定义肌理" : "未上传肌理";
         }
         if (ui.texturePreviewImg) {
           const previewSource = texture.customImageUrl || (texture.customImage && texture.customImage.src) || "";
@@ -11318,13 +11319,13 @@
           card.dataset.textureId = item.id;
           card.setAttribute("role", "option");
           card.setAttribute("aria-selected", isSelected ? "true" : "false");
-          card.setAttribute("aria-label", item.name || "底纹素材");
+          card.setAttribute("aria-label", item.name || "肌理素材");
 
           const thumb = document.createElement("span");
           thumb.className = "stamp-library-thumb";
           const image = document.createElement("img");
           image.src = item.url;
-          image.alt = item.name || "底纹素材";
+          image.alt = item.name || "肌理素材";
           image.loading = "lazy";
           thumb.appendChild(image);
 
@@ -11348,7 +11349,7 @@
             applyTextureAssetFromLibrary({
               imageObj: item.imageObj,
               imageUrl: item.url,
-              name: item.name || "未命名底纹"
+              name: item.name || "未命名肌理"
             });
           });
           ui.textureLibraryGrid.appendChild(card);
@@ -13795,7 +13796,7 @@
         if (!file) return Promise.resolve(false);
 
         if (!isImageFile(file)) {
-          showToast("底纹需要 PNG / JPG / WEBP 图片", "error");
+          showToast("肌理需要 PNG / JPG / WEBP 图片", "error");
           return Promise.resolve(false);
         }
 
@@ -13808,7 +13809,7 @@
           image.onload = () => {
             if (!image.naturalWidth || !image.naturalHeight) {
               URL.revokeObjectURL(objectUrl);
-              showToast("底纹图片尺寸无效", "error");
+              showToast("肌理图片尺寸无效", "error");
               resolve(false);
               return;
             }
@@ -13842,13 +13843,13 @@
             renderTextureLibrary();
             renderAssetLibraryIfOpen();
             requestRender();
-            showToast(`已添加底纹 ${appState.texture.customImageName}`);
+            showToast(`已添加肌理 ${appState.texture.customImageName}`);
             resolve(true);
           };
 
           image.onerror = () => {
             URL.revokeObjectURL(objectUrl);
-            showToast("底纹图片无法解码", "error");
+            showToast("肌理图片无法解码", "error");
             resolve(false);
           };
 
@@ -13872,7 +13873,7 @@
         syncTextureControls();
         renderAssetLibraryIfOpen();
         requestRender();
-        showToast("已移除自定义底纹");
+        showToast("已移除自定义肌理");
       }
 
       async function runConcurrentBatch(items, limit, worker) {
