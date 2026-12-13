@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="description" content="拼图工坊：图片拼接、排版、水印、底纹与高清导出的移动端工具，支持安装到桌面并离线使用。" />
   <meta name="application-name" content="拼图工坊" />
-<meta name="app-version" content="v1.3-asset-backup" />
+<meta name="app-version" content="v1.4-export-folder" />
   <meta name="app-build" content="20261213" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -4348,6 +4348,78 @@
     .export-field input[type="text"]:focus {
       border-color: rgba(216, 160, 175, 0.55);
       box-shadow: 0 0 0 2px rgba(216, 160, 175, 0.08);
+    }
+
+    .export-folder {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+      min-height: 35px;
+      padding-top: 8px;
+      border-top: 1px solid var(--hj-line);
+    }
+
+    .export-folder > span {
+      flex: none;
+      color: var(--hj-ink-soft);
+      font-size: 9.5px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .export-folder-path {
+      flex: 1 1 90px;
+      min-width: 0;
+      color: var(--hj-ink);
+      font-size: 9.5px;
+      font-weight: 650;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .export-folder-path.is-default {
+      color: var(--hj-ink-soft);
+      font-weight: 600;
+    }
+
+    .export-folder-btn {
+      flex: none;
+      height: 26px;
+      padding: 0 9px;
+      border: 1px solid var(--hj-line);
+      border-radius: 8px;
+      color: var(--hj-ink-soft);
+      background: transparent;
+      font: inherit;
+      font-size: 9.5px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    }
+
+    .export-folder-btn:hover:not(:disabled) {
+      border-color: var(--primary-line);
+      color: var(--primary-text);
+    }
+
+    .export-folder-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .export-folder-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .export-folder-note {
+      flex: 1 0 100%;
+      margin: 0;
+      color: var(--hj-ink-soft);
+      font-size: 9px;
+      line-height: 1.5;
     }
 
     .export-button {
@@ -8786,6 +8858,13 @@
                   <label for="exportClear">导出后清空画布</label>
                   <input id="exportClear" type="checkbox" title="勾选后恢复全部画布参数；不勾选只清空图片队列">
                 </div>
+                <div class="export-folder">
+                  <span>保存位置</span>
+                  <strong class="export-folder-path is-default" id="exportFolderPath">浏览器默认下载目录</strong>
+                  <button class="export-folder-btn" id="chooseExportFolderBtn" type="button">选择文件夹</button>
+                  <button class="export-folder-btn" id="resetExportFolderBtn" type="button" hidden>恢复默认</button>
+                  <p class="export-folder-note" id="exportFolderNote">选择一次后，导出的图片和 ZIP 会直接存进这个文件夹。</p>
+                </div>
               </div>
 
               <p class="export-note" id="exportHint">按当前排版输出一张大图，可叠加背景、底纹和水印。</p>
@@ -9086,12 +9165,14 @@
       const SHORTCUT_STORAGE_KEY = "photo-studio.watermark-shortcuts.v1";
       const ASSET_NAME_STORAGE_KEY = "photo-studio.asset-names.v1";
       const ASSET_DB_NAME = "PhotoStudioDB";
-      const ASSET_DB_VERSION = 1;
+      const ASSET_DB_VERSION = 2;
       const ASSET_DB_STORE = "assets";
+      const ASSET_DB_SETTINGS_STORE = "settings";
       const ASSET_BACKUP_FORMAT = "photo-studio.asset-backup";
       const ASSET_BACKUP_VERSION = 1;
       const ASSET_BACKUP_TYPES = ["stamp", "sticker", "texture", "border-texture", "bg", "custom-pattern"];
       const ASSET_BACKUP_MAX_IMPORT_SIZE = 200 * 1024 * 1024;
+      const EXPORT_FOLDER_SETTING_KEY = "exportFolder";
       const MAX_WATERMARK_SHORTCUTS = 20;
       const DEFAULT_WATERMARK_SHORTCUTS = [
         { id: "shortcut-date", label: "今日日期", value: "{日期}" },
@@ -10533,6 +10614,10 @@
         exportZip: $("exportZip"),
         exportClear: $("exportClear"),
         exportHint: $("exportHint"),
+        exportFolderPath: $("exportFolderPath"),
+        exportFolderNote: $("exportFolderNote"),
+        chooseExportFolderBtn: $("chooseExportFolderBtn"),
+        resetExportFolderBtn: $("resetExportFolderBtn"),
         exportNowBtn: $("exportNowBtn"),
         exportNowLabel: $("exportNowLabel"),
         exportPreviewModal: $("exportPreviewModal"),
@@ -11586,6 +11671,9 @@
               const store = database.createObjectStore(ASSET_DB_STORE, { keyPath: "id" });
               store.createIndex("type", "type", { unique: false });
             }
+            if (!database.objectStoreNames.contains(ASSET_DB_SETTINGS_STORE)) {
+              database.createObjectStore(ASSET_DB_SETTINGS_STORE, { keyPath: "key" });
+            }
           };
           request.onsuccess = () => {
             const database = request.result;
@@ -11625,6 +11713,41 @@
           const request = tx.objectStore(ASSET_DB_STORE).getAll();
           request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
           request.onerror = () => reject(request.error || new Error("IndexedDB read failed"));
+        }));
+      }
+
+      function readSetting(key) {
+        if (!key || !hasIndexedDB()) return Promise.resolve(undefined);
+        return openDB().then((database) => new Promise((resolve, reject) => {
+          const tx = database.transaction(ASSET_DB_SETTINGS_STORE, "readonly");
+          const request = tx.objectStore(ASSET_DB_SETTINGS_STORE).get(key);
+          request.onsuccess = () => {
+            const row = request.result;
+            resolve(row && Object.prototype.hasOwnProperty.call(row, "value") ? row.value : undefined);
+          };
+          request.onerror = () => reject(request.error || new Error("IndexedDB read failed"));
+        }));
+      }
+
+      function writeSetting(key, value) {
+        if (!key || !hasIndexedDB()) return Promise.resolve(false);
+        return openDB().then((database) => new Promise((resolve, reject) => {
+          const tx = database.transaction(ASSET_DB_SETTINGS_STORE, "readwrite");
+          tx.objectStore(ASSET_DB_SETTINGS_STORE).put({ key, value });
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || new Error("IndexedDB write failed"));
+          tx.onabort = () => reject(tx.error || new Error("IndexedDB write aborted"));
+        }));
+      }
+
+      function deleteSetting(key) {
+        if (!key || !hasIndexedDB()) return Promise.resolve(false);
+        return openDB().then((database) => new Promise((resolve, reject) => {
+          const tx = database.transaction(ASSET_DB_SETTINGS_STORE, "readwrite");
+          tx.objectStore(ASSET_DB_SETTINGS_STORE).delete(key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || new Error("IndexedDB delete failed"));
+          tx.onabort = () => reject(tx.error || new Error("IndexedDB delete aborted"));
         }));
       }
 
@@ -11977,10 +12100,11 @@
             return false;
           }
           const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
-          triggerBlobDownload(blob, `素材库备份-${formatBackupStamp(new Date())}.json`);
+          const delivery = await deliverBlobToTarget(blob, `素材库备份-${formatBackupStamp(new Date())}.json`);
           const parts = [`${payload.assets.length} 个素材`];
           if (payload.fontLinks.length) parts.push(`${payload.fontLinks.length} 个字体链接`);
-          showToast(`已导出备份：${parts.join("、")}`, "success");
+          const where = delivery.mode === "folder" && delivery.folder ? `已保存到「${delivery.folder}」：` : "已导出备份：";
+          showToast(`${where}${parts.join("、")}`, "success");
           return true;
         } catch (error) {
           console.warn("导出素材备份失败", error);
@@ -12961,6 +13085,16 @@
             const input = event && event.target ? event.target : ui.assetImportInput;
             const file = input && input.files && input.files[0] ? input.files[0] : null;
             if (file) void importAssetBackupFile(file);
+          });
+        }
+        if (ui.chooseExportFolderBtn) {
+          ui.chooseExportFolderBtn.addEventListener("click", () => {
+            void chooseExportFolder();
+          });
+        }
+        if (ui.resetExportFolderBtn) {
+          ui.resetExportFolderBtn.addEventListener("click", () => {
+            void resetExportFolder();
           });
         }
         if (ui.viewStampLibraryBtn) {
@@ -24493,6 +24627,181 @@
         return `${getExportNameBase(settings)}.zip`;
       }
 
+      let exportFolderHandle = null;
+
+      function canPickExportFolder() {
+        return typeof window.showDirectoryPicker === "function";
+      }
+
+      function getExportFolderName(handle) {
+        return handle && typeof handle.name === "string" && handle.name ? handle.name : "";
+      }
+
+      function updateExportFolderUi() {
+        const folderName = getExportFolderName(exportFolderHandle);
+        const supported = canPickExportFolder();
+        if (ui.exportFolderPath) {
+          ui.exportFolderPath.textContent = folderName || "浏览器默认下载目录";
+          ui.exportFolderPath.classList.toggle("is-default", !folderName);
+          if (folderName) ui.exportFolderPath.title = folderName;
+          else ui.exportFolderPath.removeAttribute("title");
+        }
+        if (ui.resetExportFolderBtn) ui.resetExportFolderBtn.hidden = !folderName;
+        if (ui.chooseExportFolderBtn) {
+          ui.chooseExportFolderBtn.disabled = !supported;
+          ui.chooseExportFolderBtn.title = supported ? "" : "当前环境不支持选择保存文件夹";
+        }
+        if (ui.exportFolderNote) {
+          if (!supported) {
+            ui.exportFolderNote.textContent = "当前环境不支持指定文件夹（需 Chrome / Edge，且用应用或 https 方式打开）。";
+          } else if (folderName) {
+            ui.exportFolderNote.textContent = `导出会直接写入「${folderName}」；浏览器若提示授权，点「允许」即可。`;
+          } else {
+            ui.exportFolderNote.textContent = "选择一次后，导出的图片和 ZIP 会直接存进这个文件夹。";
+          }
+        }
+      }
+
+      async function ensureExportFolderPermission(handle, request) {
+        if (!handle) return false;
+        try {
+          if (typeof handle.queryPermission === "function") {
+            const state = await handle.queryPermission({ mode: "readwrite" });
+            if (state === "granted") return true;
+            if (!request) return false;
+          }
+          if (request && typeof handle.requestPermission === "function") {
+            const state = await handle.requestPermission({ mode: "readwrite" });
+            return state === "granted";
+          }
+          return true;
+        } catch (error) {
+          return false;
+        }
+      }
+
+      async function loadExportFolderHandle() {
+        if (!hasIndexedDB()) {
+          updateExportFolderUi();
+          return null;
+        }
+        try {
+          const stored = await readSetting(EXPORT_FOLDER_SETTING_KEY);
+          exportFolderHandle = stored && typeof stored.getFileHandle === "function" ? stored : null;
+          if (stored && !exportFolderHandle) await deleteSetting(EXPORT_FOLDER_SETTING_KEY);
+        } catch (error) {
+          console.warn("读取导出文件夹设置失败", error);
+          exportFolderHandle = null;
+        }
+        updateExportFolderUi();
+        return exportFolderHandle;
+      }
+
+      async function chooseExportFolder() {
+        if (!canPickExportFolder()) {
+          showToast("当前环境不支持选择保存文件夹", "error");
+          return null;
+        }
+        let handle = null;
+        try {
+          const options = { id: "photo-studio-export", mode: "readwrite" };
+          try {
+            handle = await window.showDirectoryPicker({ ...options, startIn: "downloads" });
+          } catch (startInError) {
+            if (startInError && startInError.name === "AbortError") throw startInError;
+            handle = await window.showDirectoryPicker(options);
+          }
+        } catch (error) {
+          if (error && error.name === "AbortError") return null;
+          console.warn("选择导出文件夹失败", error);
+          showToast("无法使用这个文件夹，请换一个试试", "error");
+          return null;
+        }
+        if (!handle) return null;
+        const granted = await ensureExportFolderPermission(handle, true);
+        if (!granted) {
+          showToast("没有获得写入权限，仍使用浏览器下载", "error");
+          return null;
+        }
+        exportFolderHandle = handle;
+        try {
+          await writeSetting(EXPORT_FOLDER_SETTING_KEY, handle);
+        } catch (error) {
+          console.warn("保存导出文件夹设置失败", error);
+        }
+        updateExportFolderUi();
+        showToast(`已把「${getExportFolderName(handle)}」设为导出位置`);
+        return handle;
+      }
+
+      async function resetExportFolder() {
+        exportFolderHandle = null;
+        try {
+          await deleteSetting(EXPORT_FOLDER_SETTING_KEY);
+        } catch (error) {
+          console.warn("清除导出文件夹设置失败", error);
+        }
+        updateExportFolderUi();
+        showToast("已恢复浏览器默认下载");
+      }
+
+      function splitExportFileName(filename) {
+        const name = String(filename || "image.png");
+        const dot = name.lastIndexOf(".");
+        if (dot <= 0) return { stem: name, ext: "" };
+        return { stem: name.slice(0, dot), ext: name.slice(dot) };
+      }
+
+      async function resolveAvailableFileName(directory, filename) {
+        const { stem, ext } = splitExportFileName(filename);
+        for (let index = 1; index <= 500; index += 1) {
+          const candidate = index === 1 ? `${stem}${ext}` : `${stem} (${index})${ext}`;
+          try {
+            await directory.getFileHandle(candidate);
+          } catch (error) {
+            if (error && error.name === "NotFoundError") return candidate;
+            throw error;
+          }
+        }
+        return `${stem}-${Date.now()}${ext}`;
+      }
+
+      async function writeBlobToExportFolder(blob, filename) {
+        const handle = exportFolderHandle;
+        if (!handle) return null;
+        const granted = await ensureExportFolderPermission(handle, true);
+        if (!granted) {
+          showToast("导出文件夹没有写入权限，已改用浏览器下载", "error");
+          return null;
+        }
+        try {
+          const name = await resolveAvailableFileName(handle, filename);
+          const fileHandle = await handle.getFileHandle(name, { create: true });
+          const writable = await fileHandle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          return { folder: getExportFolderName(handle), name };
+        } catch (error) {
+          console.warn("写入导出文件夹失败", error);
+          showToast("写入文件夹失败，已改用浏览器下载", "error");
+          return null;
+        }
+      }
+
+      async function deliverBlobToTarget(blob, filename) {
+        if (exportFolderHandle) {
+          const saved = await writeBlobToExportFolder(blob, filename);
+          if (saved) return { mode: "folder", folder: saved.folder, name: saved.name };
+        }
+        triggerBlobDownload(blob, filename);
+        return { mode: "download", folder: "", name: filename };
+      }
+
+      async function refreshExportFolderPermission() {
+        if (!exportFolderHandle) return false;
+        return ensureExportFolderPermission(exportFolderHandle, true);
+      }
+
       function triggerBlobDownload(blob, filename) {
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
@@ -24574,22 +24883,22 @@
         }
       }
 
-      function deliverImageBlob(blob, filename) {
+      async function deliverImageBlob(blob, filename) {
         if (prefersImageSaveFallback()) {
           showExportPreview(URL.createObjectURL(blob), filename, "image");
-          return true;
+          return { preview: true, folder: "", name: filename };
         }
-        triggerBlobDownload(blob, filename);
-        return false;
+        const result = await deliverBlobToTarget(blob, filename);
+        return { preview: false, folder: result.folder, name: result.name };
       }
 
-      function deliverArchiveBlob(blob, filename) {
+      async function deliverArchiveBlob(blob, filename) {
         if (isMobileDevice()) {
           showExportPreview(URL.createObjectURL(blob), filename, "archive");
-          return true;
+          return { preview: true, folder: "", name: filename };
         }
-        triggerBlobDownload(blob, filename);
-        return false;
+        const result = await deliverBlobToTarget(blob, filename);
+        return { preview: false, folder: result.folder, name: result.name };
       }
 
       function loadJSZip() {
@@ -24647,14 +24956,12 @@
         } finally {
           releaseExportCanvas(output.canvas);
         }
-        let fallback = false;
-
-        if (settings.zip) {
-          const zipBlob = await packageBlobsAsZip([{ name: makeExportFileName(settings), blob }]);
-          fallback = deliverArchiveBlob(zipBlob, makeExportArchiveName(settings));
-        } else {
-          fallback = deliverImageBlob(blob, makeExportFileName(settings));
-        }
+        const delivery = settings.zip
+          ? await deliverArchiveBlob(
+            await packageBlobsAsZip([{ name: makeExportFileName(settings), blob }]),
+            makeExportArchiveName(settings)
+          )
+          : await deliverImageBlob(blob, makeExportFileName(settings));
 
         return {
           count: 1,
@@ -24662,7 +24969,8 @@
           requestedScale: output.requested,
           pixelBudget: output.pixelBudget,
           pixelLimited: output.limitedByPixels,
-          fallback,
+          fallback: delivery.preview,
+          savedToFolder: delivery.folder || "",
           zipped: settings.zip
         };
       }
@@ -24759,7 +25067,7 @@
         });
 
         const zipBlob = await packageBlobsAsZip(items);
-        const fallback = deliverArchiveBlob(zipBlob, makeExportArchiveName(settings));
+        const delivery = await deliverArchiveBlob(zipBlob, makeExportArchiveName(settings));
 
         return {
           count: items.length,
@@ -24767,7 +25075,8 @@
           requestedScale: settings.scale,
           pixelBudget,
           pixelLimited,
-          fallback,
+          fallback: delivery.preview,
+          savedToFolder: delivery.folder || "",
           zipped: true
         };
       }
@@ -24782,6 +25091,8 @@
         const settings = getExportSettings();
         const singleBatch = isSingleBatchExport();
         const useMultiple = settings.mode === "multiple" || singleBatch;
+        // 授权提示需要发生在用户点击的手势里，放在任何耗时渲染之前。
+        await refreshExportFolderPermission();
         setCompareMode(false);
         setExportBusy(true);
         setExportProgress(
@@ -24807,10 +25118,14 @@
 
           if (result.zipped && result.fallback) {
             showToast("压缩包已生成，请点击下方按钮保存");
+          } else if (result.zipped && result.savedToFolder) {
+            showToast(`已保存 ZIP 到「${result.savedToFolder}」`);
           } else if (result.zipped) {
             showToast(`已导出 ZIP · ${result.count} 张图片`);
           } else if (result.fallback) {
             showToast("图片已生成，请长按保存到相册");
+          } else if (result.savedToFolder) {
+            showToast(`图片已保存到「${result.savedToFolder}」`);
           } else {
             showToast("图片已开始下载");
           }
@@ -26117,6 +26432,7 @@
         refreshCanvasFontsWhenReady();
         restoreNetworkFonts();
         hydrateAssetLibrariesFromDB().catch((error) => console.warn("恢复素材库失败", error)).finally(() => restoreBackgroundCustomPatternFromStorage());
+        loadExportFolderHandle();
         window.addEventListener("pagehide", (event) => {
           if (!event.persisted) releaseAllBlobUrls();
         });
@@ -26312,6 +26628,12 @@
         loadJSZip,
         closeExportPreview,
         deliverArchiveBlob,
+        deliverBlobToTarget,
+        deliverImageBlob,
+        loadExportFolderHandle,
+        chooseExportFolder,
+        resetExportFolder,
+        getExportFolderName: () => getExportFolderName(exportFolderHandle),
         applyLayoutPreset,
         applyStylePreset,
         getStylePresetById,
