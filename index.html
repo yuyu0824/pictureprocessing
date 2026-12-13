@@ -622,10 +622,11 @@
     .asset-tabs {
       display: flex;
       flex: none;
-      gap: 2px;
+      gap: 0;
       padding: 0 10px;
       overflow-x: auto;
       overscroll-behavior: contain;
+      touch-action: pan-x;
       border-bottom: 1px solid #f2f2f2;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
@@ -635,10 +636,16 @@
       display: none;
     }
 
+    .asset-tabs.is-dragging {
+      cursor: grabbing;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
     .asset-tab {
       position: relative;
       flex: none;
-      padding: 10px 12px 11px;
+      padding: 10px 8px 11px;
       border: 0;
       border-radius: 10px 10px 0 0;
       color: #8d6e63;
@@ -12143,6 +12150,10 @@
           button.classList.toggle("is-active", active);
           button.setAttribute("aria-selected", String(active));
           button.tabIndex = active ? 0 : -1;
+          // 窄屏下标签可横向滚动：切到看不见的栏目时把它带回可视区。
+          if (active && typeof button.scrollIntoView === "function") {
+            button.scrollIntoView({ block: "nearest", inline: "nearest" });
+          }
         });
       }
 
@@ -12537,6 +12548,10 @@
         renderAssetLibrary();
         ui.assetLibraryModal.hidden = false;
         document.body.classList.add("asset-library-open");
+        const activeTab = ui.assetLibraryModal.querySelector(".asset-tab.is-active");
+        if (activeTab && typeof activeTab.scrollIntoView === "function") {
+          activeTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
         if (ui.closeAssetLibraryBtn && ui.closeAssetLibraryBtn.focus) {
           try { ui.closeAssetLibraryBtn.focus({ preventScroll: true }); } catch (error) { ui.closeAssetLibraryBtn.focus(); }
         }
@@ -24542,6 +24557,63 @@
             event.preventDefault();
             ui.stylePresetStrip.scrollLeft += event.deltaY;
           }, { passive: false });
+        }
+
+        // 素材库分类：超宽时可以横向拖动/滚轮滚动，避免末尾“字体库”被裁掉后无法触达。
+        const assetTabsBar = ui.assetLibraryModal ? ui.assetLibraryModal.querySelector(".asset-tabs") : null;
+        if (assetTabsBar) {
+          let tabDrag = null;
+          let suppressTabClick = false;
+
+          assetTabsBar.addEventListener("wheel", (event) => {
+            if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+            const maxScroll = assetTabsBar.scrollWidth - assetTabsBar.clientWidth;
+            if (maxScroll <= 1) return;
+            const atStart = assetTabsBar.scrollLeft <= 1;
+            const atEnd = assetTabsBar.scrollLeft >= maxScroll - 1;
+            if ((event.deltaY > 0 && atEnd) || (event.deltaY < 0 && atStart)) return;
+            event.preventDefault();
+            assetTabsBar.scrollLeft += event.deltaY;
+          }, { passive: false });
+
+          assetTabsBar.addEventListener("pointerdown", (event) => {
+            if (event.pointerType !== "mouse" || event.button !== 0) return;
+            if (assetTabsBar.scrollWidth <= assetTabsBar.clientWidth + 1) return;
+            tabDrag = {
+              pointerId: event.pointerId,
+              startX: event.clientX,
+              startScroll: assetTabsBar.scrollLeft
+            };
+            suppressTabClick = false;
+            assetTabsBar.classList.add("is-dragging");
+          });
+
+          window.addEventListener("pointermove", (event) => {
+            if (!tabDrag || event.pointerId !== tabDrag.pointerId) return;
+            const delta = event.clientX - tabDrag.startX;
+            if (Math.abs(delta) < 5) return;
+            tabDrag.moved = true;
+            suppressTabClick = true;
+            assetTabsBar.scrollLeft = tabDrag.startScroll - delta;
+            event.preventDefault();
+          }, { passive: false });
+
+          const endAssetTabDrag = (event) => {
+            if (!tabDrag || (event && event.pointerId !== tabDrag.pointerId)) return;
+            tabDrag = null;
+            assetTabsBar.classList.remove("is-dragging");
+          };
+          window.addEventListener("pointerup", endAssetTabDrag);
+          window.addEventListener("pointercancel", endAssetTabDrag);
+
+          // 拖动结束后浏览器仍会在标签上派发一次 click，这里在捕获阶段拦掉，避免误切换栏目。
+          assetTabsBar.addEventListener("click", (event) => {
+            if (!suppressTabClick) return;
+            suppressTabClick = false;
+            if (event.detail === 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+          }, true);
         }
 
         document.addEventListener("keydown", (event) => {
