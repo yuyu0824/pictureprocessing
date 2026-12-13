@@ -7,7 +7,7 @@
  * 更新应用后请把 CACHE_VERSION 加 1，避免旧缓存长期占用。
  */
 // 与 index.html 的 <meta name="app-version"> 保持一致；每次发布改版本时同步加一。
-const CACHE_VERSION = "v1.3-readability";
+const CACHE_VERSION = "v1.3-asset-backup";
 const SHELL_CACHE = `photo-studio-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `photo-studio-runtime-${CACHE_VERSION}`;
 
