@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="description" content="拼图工坊：图片拼接、排版、水印、底纹与高清导出的移动端工具，支持安装到桌面并离线使用。" />
   <meta name="application-name" content="拼图工坊" />
-<meta name="app-version" content="v1.4-export-folder" />
+<meta name="app-version" content="v1.5-texture-tile" />
   <meta name="app-build" content="20261213" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -8773,6 +8773,16 @@
                     <option value="repeat">平铺重复</option>
                   </select>
                 </label>
+                <label class="setting-row" id="textureTileSizeRow" hidden>
+                  <span>单张大小</span>
+                  <input id="textureTileSize" type="range" min="0" max="600" step="10" value="0" aria-label="自定义肌理单张大小" />
+                  <output id="textureTileSizeValue">原始</output>
+                </label>
+                <label class="setting-row" id="textureTileDensityRow" hidden>
+                  <span>平铺密度</span>
+                  <input id="textureTileDensity" type="range" min="10" max="100" step="1" value="50" aria-label="自定义肌理平铺密度" />
+                  <output id="textureTileDensityValue">50</output>
+                </label>
                 <label class="setting-row">
                   <span>不透明度</span>
                   <input id="textureCustomOpacity" type="range" min="0" max="100" step="1" value="14" aria-label="自定义肌理不透明度" />
@@ -8794,7 +8804,7 @@
                   <p class="stamp-library-note">与顶部“叠加肌理”素材库共用同一份数据；点击缩略图即可应用为防盗肌理。</p>
                 </div>
 
-                <p class="info-note">自定义肌理按图案原始比例平铺；“铺满整图”会等比放大图案，使其覆盖整个画布。</p>
+                <p class="info-note">自定义肌理按图案原始比例平铺；“铺满整图”会等比放大图案，使其覆盖整个画布。平铺重复时，“单张大小”控制每块图案的像素宽度（0 为原始尺寸），“平铺密度”控制重复的紧密程度。</p>
               </div>
 
             </section>
@@ -9793,6 +9803,27 @@
         ));
       }
 
+      const TEXTURE_TILE_SIZE_MAX = 600;
+      const TEXTURE_TILE_DENSITY_MIN = 10;
+      const TEXTURE_TILE_DENSITY_MAX = 100;
+
+      function normalizeTextureTileSize(value) {
+        const size = Number(value);
+        if (!Number.isFinite(size) || size <= 0) return 0;
+        return Math.round(clampNumber(size, 10, TEXTURE_TILE_SIZE_MAX));
+      }
+
+      function normalizeTextureTileDensity(value) {
+        const density = Number(value);
+        if (!Number.isFinite(density) || density <= 0) return 50;
+        return Math.round(clampNumber(density, TEXTURE_TILE_DENSITY_MIN, TEXTURE_TILE_DENSITY_MAX));
+      }
+
+      function getTextureTileDensityFactor(value) {
+        // 与边框 / 画布自定义底纹保持同一套密度语义：数值越大，平铺单元越紧凑。
+        return 1.35 - (normalizeTextureTileDensity(value) / 100) * 0.7;
+      }
+
       function normalizeBorderInnerShape(value) {
         return BORDER_INNER_SHAPES.includes(value) ? value : "rect";
       }
@@ -10063,7 +10094,9 @@
           customImageName: "",
           customImageUrl: "",
           blendMode: "source-over",
-          fillMode: "cover"
+          fillMode: "cover",
+          tileSize: 0,
+          tileDensity: 50
         }
       };
 
@@ -10813,6 +10846,12 @@
         textureFileName: $("textureFileName"),
         textureBlend: $("textureBlend"),
         textureFill: $("textureFill"),
+        textureTileSizeRow: $("textureTileSizeRow"),
+        textureTileSize: $("textureTileSize"),
+        textureTileSizeValue: $("textureTileSizeValue"),
+        textureTileDensityRow: $("textureTileDensityRow"),
+        textureTileDensity: $("textureTileDensity"),
+        textureTileDensityValue: $("textureTileDensityValue"),
         textureCustomOpacity: $("textureCustomOpacity"),
         textureCustomOpacityValue: $("textureCustomOpacityValue"),
         addWatermarkTextBtn: $("addWatermarkTextBtn"),
@@ -10988,6 +11027,7 @@
         clearAfter: false
       };
       const textureTileCache = new Map();
+      const textureCustomTileCache = new Map();
 
       const canvasView = { x: 0, y: 0, scale: 1 };
       let canvasOutput = {
@@ -13427,6 +13467,19 @@
         return true;
       }
 
+      function syncTextureTileControls() {
+        const texture = appState.texture;
+        const repeat = texture.fillMode === "repeat";
+        const size = normalizeTextureTileSize(texture.tileSize);
+        const density = normalizeTextureTileDensity(texture.tileDensity);
+        if (ui.textureTileSizeRow) ui.textureTileSizeRow.hidden = !repeat;
+        if (ui.textureTileDensityRow) ui.textureTileDensityRow.hidden = !repeat;
+        if (ui.textureTileSize) ui.textureTileSize.value = String(size);
+        if (ui.textureTileSizeValue) ui.textureTileSizeValue.textContent = size > 0 ? `${size}px` : "原始";
+        if (ui.textureTileDensity) ui.textureTileDensity.value = String(density);
+        if (ui.textureTileDensityValue) ui.textureTileDensityValue.textContent = String(density);
+      }
+
       function syncTextureControls() {
         const texture = appState.texture;
         const enabled = Boolean(texture.enabled);
@@ -13467,6 +13520,7 @@
         if (ui.textureThicknessValue) ui.textureThicknessValue.textContent = `${texture.thickness.toFixed(1)}px`;
         if (ui.textureBlend) ui.textureBlend.value = texture.blendMode;
         if (ui.textureFill) ui.textureFill.value = texture.fillMode;
+        syncTextureTileControls();
 
         if (ui.textureFileName) {
           ui.textureFileName.textContent = hasCustom ? texture.customImageName || "自定义肌理" : "未上传肌理";
@@ -21426,18 +21480,57 @@
         }
       }
 
+      function getCustomTextureTile(texture) {
+        const image = texture.customImage;
+        if (!image) return null;
+        const naturalWidth = Math.max(1, image.naturalWidth || image.width || 1);
+        const naturalHeight = Math.max(1, image.naturalHeight || image.height || 1);
+        const size = normalizeTextureTileSize(texture.tileSize);
+        const densityFactor = getTextureTileDensityFactor(texture.tileDensity);
+        const ratio = size > 0 ? size / naturalWidth : 1;
+        const tileWidth = Math.max(4, Math.round(clampNumber(naturalWidth * ratio * densityFactor, 4, 4096)));
+        const tileHeight = Math.max(4, Math.round(clampNumber(naturalHeight * ratio * densityFactor, 4, 4096)));
+        const key = `${tileWidth}x${tileHeight}|${texture.customImageUrl || image.src || "texture"}`;
+        if (textureCustomTileCache.has(key)) return textureCustomTileCache.get(key);
+
+        const tile = document.createElement("canvas");
+        tile.width = tileWidth;
+        tile.height = tileHeight;
+        const tileCtx = tile.getContext("2d");
+        if (!tileCtx) return null;
+        tileCtx.imageSmoothingEnabled = true;
+        tileCtx.imageSmoothingQuality = "high";
+        tileCtx.drawImage(image, 0, 0, tileWidth, tileHeight);
+
+        if (textureCustomTileCache.size > 24) {
+          const firstKey = textureCustomTileCache.keys().next().value;
+          textureCustomTileCache.delete(firstKey);
+        }
+        textureCustomTileCache.set(key, tile);
+        return tile;
+      }
+
       function drawCustomTexture(ctx, width, height, texture) {
         const image = texture.customImage;
         if (!image || !image.width || !image.height || !ctx.createPattern) return;
 
+        ctx.globalCompositeOperation = normalizeBlendMode(texture.blendMode);
+
+        if (texture.fillMode === "repeat") {
+          // 平铺：先按「单张大小 × 平铺密度」生成一块缩放砖，再整幅重复。
+          const tile = getCustomTextureTile(texture);
+          if (!tile) return;
+          const tilePattern = ctx.createPattern(tile, "repeat");
+          if (!tilePattern) return;
+          ctx.fillStyle = tilePattern;
+          ctx.fillRect(0, 0, width, height);
+          return;
+        }
+
         const pattern = ctx.createPattern(image, "repeat");
         if (!pattern) return;
 
-        if (
-          texture.fillMode === "cover" &&
-          typeof pattern.setTransform === "function" &&
-          typeof DOMMatrix === "function"
-        ) {
+        if (typeof pattern.setTransform === "function" && typeof DOMMatrix === "function") {
           const scale = Math.max(width / image.width, height / image.height);
           const offsetX = (width - image.width * scale) / 2;
           const offsetY = (height - image.height * scale) / 2;
@@ -21448,7 +21541,6 @@
           }
         }
 
-        ctx.globalCompositeOperation = normalizeBlendMode(texture.blendMode);
         ctx.fillStyle = pattern;
         ctx.fillRect(0, 0, width, height);
       }
@@ -26234,6 +26326,25 @@
           ui.textureFill.addEventListener("change", () => {
             if (!["cover", "repeat"].includes(ui.textureFill.value)) return;
             appState.texture.fillMode = ui.textureFill.value;
+            syncTextureTileControls();
+            requestRender();
+          });
+        }
+
+        if (ui.textureTileSize) {
+          ui.textureTileSize.addEventListener("input", () => {
+            const value = normalizeTextureTileSize(ui.textureTileSize.value);
+            appState.texture.tileSize = value;
+            if (ui.textureTileSizeValue) ui.textureTileSizeValue.textContent = value > 0 ? `${value}px` : "原始";
+            requestRender();
+          });
+        }
+
+        if (ui.textureTileDensity) {
+          ui.textureTileDensity.addEventListener("input", () => {
+            const value = normalizeTextureTileDensity(ui.textureTileDensity.value);
+            appState.texture.tileDensity = value;
+            if (ui.textureTileDensityValue) ui.textureTileDensityValue.textContent = String(value);
             requestRender();
           });
         }
