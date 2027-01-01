@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="158" viewBox="0 0 216 158" fill="none">
+  <defs>
+    <clipPath id="night"><rect x="22" y="28" width="118" height="81" rx="4"/></clipPath>
+    <clipPath id="lake"><rect x="71" y="39" width="118" height="82" rx="4"/></clipPath>
+    <path id="petal" d="M0 0C-2-1-5-7-1.5-9L0-8 1.5-9C5-7 2-1 0 0Z"/>
+    <g id="bloom" fill="currentColor">
+      <use href="#petal"/><use href="#petal" transform="rotate(72)"/>
+      <use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/>
+      <use href="#petal" transform="rotate(288)"/>
+      <circle r="2.2" fill="#bd4663"/><circle r=".9" fill="#ffdfb2"/>
+    </g>
+  </defs>
+  <g transform="rotate(-13 81 72)">
+    <rect x="15" y="23" width="132" height="104" rx="9" fill="#78495f" opacity=".07"/>
+    <rect x="15" y="21" width="132" height="104" rx="9" fill="#fffefd" stroke="#e2c7cd"/>
+    <g clip-path="url(#night)">
+      <path d="M22 28h118v81H22z" fill="#75455c"/>
+      <circle cx="46" cy="50" r="10" fill="#fff0da"/>
+      <path d="M22 46h19m-4 9h30" stroke="#f4c1bc" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M22 79C45 69 48 82 72 64S101 84 140 71V109H22Z" fill="#ba7d90"/>
+      <path d="M22 77C39 70 51 84 64 81S80 89 98 83V109H22Z" fill="#603449"/>
+      <path d="M22 94C42 99 50 82 75 86L104 94v15H22Z" fill="#3b273a"/>
+      <circle cx="75" cy="47" r="1" fill="#ffe8cb"/><circle cx="63" cy="39" r=".9" fill="#ffe8cb"/>
+      <g stroke="#432638" stroke-width="1.8" stroke-linecap="round">
+        <path d="M21 96q9-16 25-21M33 82l1-11"/>
+      </g>
+      <use href="#bloom" color="#ffc5cf" transform="translate(35 73) scale(.65)"/>
+      <use href="#bloom" color="#f590a7" transform="translate(45 74) scale(.48)"/>
+      <use href="#bloom" color="#fff3e7" transform="translate(26 83) scale(.5)"/>
+    </g>
+  </g>
+  <g transform="rotate(8 130 83)">
+    <rect x="64" y="35" width="132" height="105" rx="9" fill="#613247" opacity=".08"/>
+    <rect x="64" y="32" width="132" height="105" rx="9" fill="#fffefd" stroke="#e2c7cd"/>
+    <g clip-path="url(#lake)">
+      <path d="M71 39h118v82H71z" fill="#ffe2db"/>
+      <circle cx="125" cy="73" r="15" fill="#fff9e6"/>
+      <path d="M71 71c19-3 38 6 58 8 25 3 33-13 60-11v40H71Z" fill="#edacaa"/>
+      <path d="M71 73c33 1 54 24 83 9s30-8 35-8v31H71Z" fill="#d7848d"/>
+      <path d="M71 89c15-8 40-14 66-2s42-9 52-6v19H71Z" fill="#b25d74"/>
+      <path d="M71 92h118v29H71Z" fill="#f6bfb9"/>
+      <path d="M71 84c23 0 30 10 45 11H71Zm118-1c-19 0-30 12-55 14h55Z" fill="#83455e"/>
+      <path d="M116 94h17m-6 4h10m-26 3h20m-7 3h19m-37 4h16m7 3h13" stroke="#fff5df" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M71 101c21 1 39 17 82 20H71Zm118-3c-17 4-19 16-71 23h71Z" fill="#512a41"/>
+      <path d="M190 70q-20-19-44-17-6 .5-12-1m35 5q-6-5-7-13m18 19q-10 1-19 7" stroke="#643047" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M168 66q-4-2-9-2m-5-10-6 5m31 1 4-12" stroke="#643047" stroke-width="1.4" stroke-linecap="round"/>
+      <use href="#bloom" color="#d95877" transform="translate(177 58) scale(1.03)"/>
+      <use href="#bloom" color="#ef97a1" transform="translate(161 48) rotate(15) scale(.98)"/>
+      <use href="#bloom" color="#f98598" transform="translate(185 46) scale(.9)"/>
+      <use href="#bloom" color="#f6acb1" transform="translate(163 67) scale(.78)"/>
+      <use href="#bloom" color="#ee8997" transform="translate(148 54) rotate(26) scale(.75)"/>
+      <use href="#bloom" color="#fff8eb" transform="translate(170 52) rotate(42) scale(.65)"/>
+      <use href="#bloom" color="#d85272" transform="translate(135 52) scale(.44)"/>
+      <use href="#petal" fill="#e98391" transform="translate(151 78) rotate(54) scale(.62)"/>
+      <use href="#petal" fill="#ffebd9" transform="translate(176 86) rotate(32) scale(.58)"/>
+      <path d="M90 58q4 0 6 2 3-4 6-4m-1 8q3-1 5 1 1-2 4-3" stroke="#83455e" stroke-linecap="round" stroke-width="1.3"/>
+    </g>
+  </g>
+</svg>

@@ -7,13 +7,13 @@
  * 更新应用后请把 CACHE_VERSION 加 1，避免旧缓存长期占用。
  */
 // 与 index.html 的 <meta name="app-version"> 保持一致；每次发布改版本时同步加一。
-const CACHE_VERSION = "v1.5-texture-tile";
-const SHELL_CACHE = `photo-studio-shell-${CACHE_VERSION}`;
-const RUNTIME_CACHE = `photo-studio-runtime-${CACHE_VERSION}`;
+const CACHE_VERSION = "v2.0-studio";
+const CACHE_PREFIX = `photo-studio:${self.registration.scope}:`;
+const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
+const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
+const CORE_FILES = ["./index.html", "./studio.css", "./studio-art.svg", "./huajian-art.svg", "./vendor/jszip-3.10.1.min.js"];
 
 const APP_SHELL = [
-  "./",
-  "./index.html",
   "./manifest.json",
   "./favicon-32.png",
   "./favicon-48.png",
@@ -24,12 +24,6 @@ const APP_SHELL = [
   "./apple-touch-icon.png"
 ];
 
-const CDN_ASSETS = [
-  "https://cdn.tailwindcss.com",
-  "https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700&display=swap",
-  "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"
-];
-
 const OFFLINE_HTML = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -37,10 +31,10 @@ const OFFLINE_HTML = `<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>拼图工坊 · 离线</title>
   <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0c10;color:#f8fafc;font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f0f3f7;color:#1b2028;font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     main{max-width:320px;padding:28px;text-align:center}
     h1{font-size:20px;margin:0 0 10px}
-    p{margin:0;color:#9aa4b0}
+    p{margin:0;color:#596577}
   </style>
 </head>
 <body>
@@ -70,6 +64,8 @@ async function warmUrl(cache, url) {
 
 async function precache() {
   const shell = await caches.open(SHELL_CACHE);
+  // 核心文件必须全部可用，否则保留上一个可离线使用的版本。
+  await shell.addAll(CORE_FILES.map((url) => new Request(url, { cache: "reload" })));
   await Promise.all(
     APP_SHELL.map(async (url) => {
       try {
@@ -80,20 +76,10 @@ async function precache() {
       }
     })
   );
-
-  const runtime = await caches.open(RUNTIME_CACHE);
-  await Promise.all(CDN_ASSETS.map((url) => warmUrl(runtime, url)));
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    precache()
-      .then(() => self.skipWaiting())
-      .catch((error) => {
-        console.warn("[SW] 安装阶段出现异常：", error);
-        return self.skipWaiting();
-      })
-  );
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -102,7 +88,7 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((key) => key !== SHELL_CACHE && key !== RUNTIME_CACHE)
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== SHELL_CACHE && key !== RUNTIME_CACHE)
           .map((key) => caches.delete(key))
       );
       await self.clients.claim();
@@ -132,13 +118,13 @@ async function networkFirst(request) {
 }
 
 async function cacheFirst(request) {
-  const cached = await caches.match(request);
+  const shell = await caches.open(SHELL_CACHE);
+  const cached = await shell.match(request);
   if (cached) return cached;
 
   try {
     const response = await fetch(request);
     if (isCacheable(response)) {
-      const shell = await caches.open(SHELL_CACHE);
       await shell.put(request, response.clone());
     }
     return response;
@@ -147,17 +133,17 @@ async function cacheFirst(request) {
   }
 }
 
-async function staleWhileRevalidate(request) {
+async function staleWhileRevalidate(request, event) {
   const runtime = await caches.open(RUNTIME_CACHE);
   const cached = await runtime.match(request);
-  const network = fetch(request)
-    .then(async (response) => {
-      if (isCacheable(response)) await runtime.put(request, response.clone());
-      return response;
-    })
-    .catch(() => null);
-
-  return cached || network || new Response("", { status: 503, statusText: "Offline" });
+  const network = fetch(request).then(async (response) => {
+    if (isCacheable(response)) {
+      await runtime.put(request, response.clone()).catch(() => {});
+    }
+    return response;
+  }).catch(() => null);
+  event.waitUntil(network);
+  return cached || (await network) || new Response("", { status: 503, statusText: "Offline" });
 }
 
 self.addEventListener("fetch", (event) => {
@@ -177,7 +163,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  event.respondWith(staleWhileRevalidate(request));
+  event.respondWith(staleWhileRevalidate(request, event));
 });
 
 self.addEventListener("message", (event) => {

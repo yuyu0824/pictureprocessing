@@ -13,7 +13,7 @@
     "minimal-ui"
   ],
   "orientation": "portrait",
-  "background_color": "#ffffff",
+  "background_color": "#f0f3f7",
   "theme_color": "#ffffff",
   "categories": [
     "photo",
