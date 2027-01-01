@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="description" content="拼图工坊：图片拼接、排版、水印、底纹与高清导出的移动端工具，支持安装到桌面并离线使用。" />
   <meta name="application-name" content="拼图工坊" />
-  <meta name="app-version" content="v2.0-studio" />
+  <meta name="app-version" content="v2.1-frames" />
   <meta name="app-build" content="20270101" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -5491,47 +5491,6 @@
       transition: transform 160ms ease, box-shadow 160ms ease;
     }
 
-    .style-preset-preview::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), transparent 45%);
-      pointer-events: none;
-    }
-
-    .style-preset-frame {
-      position: absolute;
-      left: 9px;
-      right: 9px;
-      top: 8px;
-      bottom: 17px;
-      border: 1px solid var(--preset-accent);
-      border-radius: 3px;
-      background: var(--preset-paper);
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14);
-    }
-
-    .style-preset-photo {
-      position: absolute;
-      left: 4px;
-      right: 4px;
-      top: 4px;
-      bottom: 12px;
-      border-radius: 2px;
-      background: linear-gradient(145deg, var(--preset-photo), var(--preset-ink));
-    }
-
-    .style-preset-caption {
-      position: absolute;
-      left: 6px;
-      right: 6px;
-      bottom: 5px;
-      height: 3px;
-      border-radius: 2px;
-      background: var(--preset-accent);
-      opacity: 0.6;
-    }
-
     .style-preset-name {
       overflow: hidden;
       color: var(--ink);
@@ -6698,7 +6657,7 @@
                 <summary class="style-preset-head">
                   <div>
                     <strong>风格预设</strong>
-                    <small>一键搭配边框、背景和肌理</small>
+                    <small>一键搭配外框、内框、底纹与角饰</small>
                   </div>
                   <span class="style-preset-head-right">
                     <svg class="style-preset-toggle" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -6707,8 +6666,27 @@
                   </span>
                 </summary>
                 <div class="style-preset-body">
+                  <div class="frame-tools">
+                    <select id="styleGroup" aria-label="筛选风格预设">
+                      <option value="all">全部风格</option>
+                      <option value="favorite">我的收藏</option>
+                      <option value="saved">我的预设</option>
+                      <option value="original">原有经典</option>
+                    </select>
+                    <button type="button" id="styleFavorite" aria-pressed="false" disabled>收藏</button>
+                    <button type="button" id="styleSave" aria-expanded="false" aria-controls="styleSaveForm">保存搭配</button>
+                  </div>
+                  <form class="frame-tools" id="styleSaveForm" hidden>
+                    <input id="styleName" maxlength="18" required placeholder="为这套搭配命名" aria-label="预设名称" />
+                    <button type="submit">保存</button>
+                  </form>
                   <div class="style-preset-strip" id="stylePresetStrip" role="group" aria-label="风格预设"></div>
-                  <p class="style-preset-note">应用后仍可调整各项设置，照片内容会保留。</p>
+                  <div class="frame-tools">
+                    <button type="button" id="stylePalette">从照片取色</button>
+                    <div id="styleColors" role="status" aria-label="最近一次取色"></div>
+                    <button type="button" id="styleDelete" hidden>删除预设</button>
+                  </div>
+                  <p class="style-preset-note" id="styleNote" role="status">选择预设后可继续微调。取色会搭配边框和画布颜色。</p>
                 </div>
               </details>
 
@@ -6913,7 +6891,7 @@
                   <span class="layout-section-index">B</span>
                   <span class="layout-section-copy">
                     <strong>图片边框与内框</strong>
-                    <small>拍立得、边框厚度、边框底纹、内框色带与羽化</small>
+                    <small>外框与材质、底纹、角饰、内框形状与羽化</small>
                   </span>
                 </summary>
                 <div class="layout-section-body">
@@ -6946,6 +6924,15 @@
                   <button class="border-style-option" type="button" data-border-type="music-player" aria-pressed="false">音乐播放器</button>
                 </div>
                 <div id="borderSettings" hidden>
+                  <div class="texture-select-row" id="frameMaterialRow">
+                    <span>边框材质</span>
+                    <select id="frameMaterial" aria-label="边框材质" data-finish="material"></select>
+                  </div>
+                  <div class="color-setting-row" id="frameTrimRow">
+                    <span>装饰线颜色</span>
+                    <div class="color-setting-value"><input id="frameTrim" data-finish="trimColor" type="color" aria-label="装饰线颜色" />
+                    <code id="frameTrimValue"></code></div>
+                  </div>
                   <div class="color-setting-row" id="borderColorRow">
                     <span>边框颜色</span>
                     <div class="color-setting-value"><input id="borderColor" type="color" value="#ffffff" aria-label="边框颜色" />
@@ -7054,10 +7041,42 @@
                 </div>
               </div>
 
+              <div class="settings-card" id="frameCornerCard">
+                <div class="texture-select-row">
+                  <span>角饰</span>
+                  <select id="frameCorner" aria-label="角饰" data-finish="corner"><option value="none">无角饰</option></select>
+                </div>
+                <div id="frameCornerSettings" hidden>
+                  <div class="color-setting-row">
+                    <span>角饰颜色</span>
+                    <div class="color-setting-value"><input type="color" id="cornerColor" data-finish="cornerColor" aria-label="角饰颜色" />
+                    <code id="cornerColorValue"></code></div>
+                  </div>
+                  <label class="setting-row"><span>角饰大小</span>
+                    <input id="cornerSize" data-finish="cornerSize" type="range" min="5" max="45" aria-label="角饰大小" />
+                    <output id="cornerSizeValue"></output>
+                  </label>
+                  <label class="setting-row"><span>不透明度</span>
+                    <input id="cornerOpacity" data-finish="cornerOpacity" type="range" min="0" max="100" aria-label="角饰不透明度" />
+                    <output id="cornerOpacityValue"></output>
+                  </label>
+                  <div class="check-row">
+                    <label for="cornerMirror">按所在角镜像</label>
+                    <input type="checkbox" id="cornerMirror" data-finish="cornerMirror" />
+                  </div>
+                  <div class="corner-switches" role="group" aria-label="角饰位置">
+                    <label><input type="checkbox" data-corner-bit="1" />左上</label>
+                    <label><input type="checkbox" data-corner-bit="2" />右上</label>
+                    <label><input type="checkbox" data-corner-bit="4" />左下</label>
+                    <label><input type="checkbox" data-corner-bit="8" />右下</label>
+                  </div>
+                </div>
+              </div>
+
               <div class="settings-card" id="imageInnerSettingsCard">
                 <details class="background-settings image-inner-settings" open>
                   <summary>图片内框设置</summary>
-                  <p class="settings-note">逐张图片应用：先画内框色带，再按需要做边缘羽化；支持直角、波浪与椭圆。</p>
+                  <p class="settings-note">形状会裁剪每张照片，可单独使用，也可叠加色带与羽化。</p>
                   <div class="texture-select-row" id="borderShapeRow">
                     <span>内框形状</span>
                     <select id="innerFrameShapeSelect" aria-label="图片内框形状">
@@ -8164,10 +8183,12 @@
     </div>
   </div>
 
+  <script src="./frames.js"></script>
   <script>
     (() => {
       "use strict";
 
+      const art = window.StudioFrames;
       // 物理画布上限：原图级输出，超过安全范围时等比缩小。
       const MAX_RENDER_WIDTH = 12000;
       const MAX_RENDER_HEIGHT = 12000;
@@ -8270,6 +8291,7 @@
         free: "自由拼接"
       };
       const STYLE_PRESET_BORDER_BASE = {
+        ...art.defaults,
         type: "none",
         color: "#ffffff",
         thickness: 15,
@@ -8337,7 +8359,9 @@
         density: 12,
         thickness: 1.2,
         blendMode: "source-over",
-        fillMode: "cover"
+        fillMode: "cover",
+        tileSize: 0,
+        tileDensity: 50
       };
 
       const STYLE_PRESET_SHADOW_BASE = {
@@ -8367,10 +8391,15 @@
       }
 
       const STYLE_PRESETS = [
+        ...art.presets.map(preset => ({
+          ...preset,
+          border: buildStylePresetBorder(preset.border),
+          background: buildStylePresetBackground(preset.background),
+          texture: buildStylePresetTexture()
+        })),
         {
           id: "cream-diary",
           name: "奶油日记",
-          swatch: { bg: "#efe2d0", paper: "#fffaf1", accent: "#c8a77d", photo: "#dcc7ad", ink: "#8b6c51" },
           layout: { padding: 28, gap: 14, radius: 4, bottomPadding: 0 },
           border: buildStylePresetBorder({
             type: "polaroid",
@@ -8407,7 +8436,6 @@
         {
           id: "gallery-white",
           name: "画廊白",
-          swatch: { bg: "#ece9e3", paper: "#f7f4ef", accent: "#b8aa98", photo: "#d8d0c4", ink: "#8b8175" },
           layout: { padding: 36, gap: 22, radius: 8, bottomPadding: 0 },
           border: buildStylePresetBorder({
             type: "gallery",
@@ -8432,7 +8460,6 @@
         {
           id: "film-noir",
           name: "胶片暗房",
-          swatch: { bg: "#17181c", paper: "#0e0f12", accent: "#5c5f68", photo: "#3a3d44", ink: "#111216" },
           layout: { padding: 20, gap: 14, radius: 0, bottomPadding: 0 },
           border: buildStylePresetBorder({
             type: "film",
@@ -8458,7 +8485,6 @@
         {
           id: "spring-letter",
           name: "春日花笺",
-          swatch: { bg: "#fbe8ee", paper: "#fff8f6", accent: "#e3a3b6", photo: "#f3d7df", ink: "#c07d91" },
           layout: { padding: 30, gap: 16, radius: 6, bottomPadding: 0 },
           border: buildStylePresetBorder({
             type: "polaroid",
@@ -8500,7 +8526,6 @@
         {
           id: "celadon-note",
           name: "青瓷手札",
-          swatch: { bg: "#e6f0e9", paper: "#f4f8f3", accent: "#9dbdae", photo: "#c6dbcf", ink: "#5b7c6a" },
           layout: { padding: 30, gap: 18, radius: 6, bottomPadding: 0 },
           border: buildStylePresetBorder({
             type: "gallery",
@@ -8542,7 +8567,6 @@
         {
           id: "social-card",
           name: "社媒白卡",
-          swatch: { bg: "#ececef", paper: "#ffffff", accent: "#a8a8b4", photo: "#d3d3da", ink: "#6f6f7d" },
           layout: { padding: 18, gap: 12, radius: 0, bottomPadding: 0 },
           border: buildStylePresetBorder({
             type: "ins-post",
@@ -8570,7 +8594,6 @@
         {
           id: "journal-collage",
           name: "手账拼贴",
-          swatch: { bg: "#efe4d2", paper: "#fff7e8", accent: "#c7aa8a", photo: "#d8c2a6", ink: "#956f4f" },
           layout: { padding: 26, gap: 16, radius: 4, bottomPadding: 0 },
           border: buildStylePresetBorder({
             type: "polaroid",
@@ -8614,7 +8637,6 @@
         {
           id: "midnight-vinyl",
           name: "午夜唱片",
-          swatch: { bg: "#16171d", paper: "#1d1e24", accent: "#6e7180", photo: "#3b3d47", ink: "#0d0e12" },
           layout: { padding: 0, gap: 0, radius: 0, bottomPadding: 0 },
           border: buildStylePresetBorder({
             type: "music-player",
@@ -8650,20 +8672,305 @@
         grid: { label: "宫格", type: "grid", padding: 14, gap: 10, radius: 8 }
       };
 
-      /*
-       * 新增一种边框时，请同步修改这几处：
-       * 1. BORDER_TYPES：加入新 type，保证状态校验通过。
-       * 2. BORDER_DEFAULT_COLORS：加入默认颜色。
-       * 3. BORDER_CATEGORIES：把 type 放进对应分类。
-       * 4. 排版面板 .border-style-grid：增加 data-border-type 按钮。
-       * 5. getPhotoBorderMetrics / getBorderRadius：按需设置最小厚度与圆角。
-       * 6. drawPhotoBorder：绘制底框、纹理和装饰（drawBorderDecorations）。
-       * 7. drawBorderOverlayRect：重绘边框环，确保印章/贴纸不会盖住边框。
-       * 8. .test/check-architecture.js 与 .test/architecture-harness.js 增加断言。
-       */
+      const STYLE_LIBRARY_KEY = "photo-studio.frame-library.v1";
+      let savedStyles = [];
+      let favoriteStyles = [];
+
       function getStylePresetById(id) {
-        return STYLE_PRESETS.find((preset) => preset.id === id) || null;
+        return STYLE_PRESETS.find(p => p.id === id) || savedStyles.find(p => p.id === id) || null;
       }
+
+      function getFrameFinish(border) {
+        const result = {};
+        for (const [key, fallback] of Object.entries(art.defaults)) {
+          const value = border[key];
+          result[key] = typeof value === typeof fallback ? value : fallback;
+        }
+        return result;
+      }
+
+      function syncFrameControls(border, editable) {
+        const finish = getFrameFinish(border);
+        const available = editable && !["ipod-classic","music-player"].includes(border.type);
+        $("frameMaterialRow").hidden = !available || ["dashed","crossLines","stamp","camera-ui","ins-post"].includes(border.type);
+        $("frameTrimRow").hidden = !art.frames[border.type];
+        $("frameCornerCard").hidden = !available;
+        $("frameCornerSettings").hidden = finish.corner === "none";
+        finishControls.forEach(input => {
+          const value = finish[input.dataset.finish];
+          if (input.type === "checkbox") input.checked = value;
+          else input.value = String(value);
+          const output = $(input.id + "Value");
+          if (output) output.textContent = value + (input.type === "range" ? "%" : "");
+        });
+        cornerSwitches.forEach(box => box.checked = Boolean(finish.cornerMask & Number(box.dataset.cornerBit)));
+      }
+
+      // 只保留已知的样式字段。照片、上传文件、临时地址和裁剪位置不进入预设库。
+      function copyStyleFields(base, config) {
+        const result = {};
+        for (const [key, fallback] of Object.entries(base)) {
+          const value = config?.[key];
+          if (fallback === null || ["patternTextureId", "patternUrl", "patternName"].includes(key)) continue;
+          if (typeof fallback === "object") result[key] = copyStyleFields(fallback, value);
+          else if (typeof fallback === "number") result[key] = Number.isFinite(value) ? value : fallback;
+          else result[key] = typeof value === typeof fallback ? value : fallback;
+        }
+        return result;
+      }
+
+      function portableStyle(source) {
+        const style = {
+          id: source.id, name: source.name.trim().slice(0,18), group: "saved",
+          layout: copyStyleFields({padding:0,gap:0,radius:0,bottomPadding:0}, source.layout),
+          border: copyStyleFields(STYLE_PRESET_BORDER_BASE, source.border),
+          shadow: copyStyleFields(STYLE_PRESET_SHADOW_BASE, source.shadow),
+          background: copyStyleFields(STYLE_PRESET_BACKGROUND_BASE, source.background),
+          texture: copyStyleFields(STYLE_PRESET_TEXTURE_BASE, source.texture)
+        };
+        if (style.border.patternType === "custom") style.border.patternType = "none";
+        if (style.background.type === "custom") style.background.type = "color";
+        style.background.patternType = "none";
+        if (style.texture.mode === "custom") {
+          style.texture.enabled = false;
+          style.texture.mode = "builtin";
+        }
+        return style;
+      }
+
+      function styleNote(text, error = false) {
+        $("styleNote").textContent = text;
+        $("styleNote").classList.toggle("has-error", error);
+      }
+
+      function loadStyleLibrary() {
+        try {
+          const data = JSON.parse(localStorage.getItem(STYLE_LIBRARY_KEY) || "{}");
+          if (Array.isArray(data.saved)) {
+            savedStyles = data.saved.filter(p => /^saved-[\w-]+$/.test(p?.id) && typeof p.name === "string").map(portableStyle);
+          }
+          if (Array.isArray(data.favorites)) favoriteStyles = data.favorites.filter(id => getStylePresetById(id));
+        } catch {
+          styleNote("无法读取本地预设，仍可使用内置风格。", true);
+        }
+      }
+
+      function storeStyleLibrary(saved, favorites) {
+        try {
+          localStorage.setItem(STYLE_LIBRARY_KEY, JSON.stringify({ saved, favorites }));
+          savedStyles = saved;
+          favoriteStyles = favorites;
+          return true;
+        } catch {
+          styleNote("保存失败，请检查浏览器的本地存储权限和剩余空间。", true);
+          return false;
+        }
+      }
+
+      function saveCurrentStyle(event) {
+        event.preventDefault();
+        const name = $("styleName").value.trim();
+        if (!name) return styleNote("请填写预设名称。", true);
+        if (isFreeStyleMode() && !getStylePhoto()) return styleNote("请先选中一张照片来保存它的搭配。", true);
+        const border = getStyleBorder();
+        const {background, texture, layout} = appState;
+        const custom = border.patternType === "custom" || background.type === "custom" ||
+          background.patternType === "custom" || (texture.enabled && texture.mode === "custom");
+        const id = "saved-" + Date.now().toString(36);
+        const item = portableStyle({ id, name, layout, border, shadow:getStyleShadow(), background, texture });
+        if (!storeStyleLibrary([item, ...savedStyles], favoriteStyles)) return;
+        activeStylePresetId = id;
+        $("styleGroup").value = "saved";
+        $("styleName").value = "";
+        $("styleSaveForm").hidden = true;
+        $("styleSave").setAttribute("aria-expanded","false");
+        renderStylePresetCards();
+        $("stylePresetStrip").querySelector("button")?.focus({preventScroll:true});
+        styleNote(custom ? "已保存样式参数。上传的背景图、底纹或肌理需重新选择。" : "已保存在本机浏览器，可在「我的预设」中复用。");
+      }
+
+      function applyPhotoPalette() {
+        const photo = isFreeStyleMode() ? getStylePhoto() : getActivePhoto();
+        if (!photo?.image) return styleNote("请先添加或选中照片，再从照片取色。", true);
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 56;
+        const ctx = canvas.getContext("2d", {willReadFrequently:true});
+        let colors;
+        try {
+          ctx.filter = getPhotoFilterString(photo);
+          drawPhotoImageContent(ctx, photo, 0, 0, 56, 56, false);
+          colors = art.palette(ctx.getImageData(0, 0, 56, 56).data);
+        } catch {
+          return styleNote("无法读取图片颜色，请尝试另一张本地图片。", true);
+        }
+        if (!colors) return styleNote("取景区域为透明，无法提取颜色。", true);
+        const {base, accent, light, dark} = colors;
+        const border = getStyleBorder();
+        const deep = art.luminance(border.color) < 0.5;
+        const ink = deep ? light : dark;
+        border.color = art.mix(base, deep ? dark : light, 0.78);
+        border.trimColor = ink;
+        border.cornerColor = art.mix(accent, ink, 0.42);
+        border.patternColor = art.mix(accent, ink, 0.52);
+        border.innerFrame = {...border.innerFrame, fillColor:ink, borderColor:accent};
+        const bg = appState.background;
+        if (bg.type !== "none") bg.type = "color";
+        bg.color = deep ? dark : light;
+        bg.bgPattern.color = art.mix(bg.color, ink, 0.35);
+        const palette = $("styleColors");
+        palette.replaceChildren();
+        [base, accent, light, dark].forEach((color,i) => {
+          const swatch = document.createElement("span");
+          swatch.style.backgroundColor = color;
+          swatch.title = ["主色","辅助色","浅色","深色"][i] + " " + color;
+          swatch.setAttribute("role","img");
+          swatch.setAttribute("aria-label",swatch.title);
+          palette.append(swatch);
+        });
+        clearStylePresetSelection();
+        updateLayoutControls();
+        syncBackgroundControls();
+        renderAll();
+        commitHistory();
+        styleNote("已取色并搭配边框和背景。透明画布会保留透明。");
+      }
+
+      function bindFrameControls() {
+        loadStyleLibrary();
+        $("styleGroup").addEventListener("change", renderStylePresetCards);
+        $("stylePalette").addEventListener("click", applyPhotoPalette);
+        $("styleSave").addEventListener("click", () => {
+          const form = $("styleSaveForm");
+          form.hidden = !form.hidden;
+          $("styleSave").setAttribute("aria-expanded", String(!form.hidden));
+          if (!form.hidden) {
+            $("styleName").focus();
+            styleNote("仅保存样式参数，不包含照片和上传的背景、底纹或肌理。");
+          }
+        });
+        $("styleSaveForm").addEventListener("submit", saveCurrentStyle);
+        $("styleFavorite").addEventListener("click", () => {
+          const id = activeStylePresetId;
+          if (!getStylePresetById(id)) return;
+          const remove = favoriteStyles.includes(id);
+          const ids = remove ? favoriteStyles.filter(item => item !== id) : [id,...favoriteStyles];
+          if (!storeStyleLibrary(savedStyles, ids)) return;
+          if ($("styleGroup").value === "favorite") renderStylePresetCards();
+          else syncStylePresetSelection();
+          styleNote(remove ? "已取消收藏。" : "已加入「我的收藏」。");
+        });
+        $("styleDelete").addEventListener("click", () => {
+          const preset = savedStyles.find(p => p.id === activeStylePresetId);
+          if (!preset || !window.confirm("删除预设「" + preset.name + "」？当前画布会保留。")) return;
+          if (!storeStyleLibrary(savedStyles.filter(p => p !== preset), favoriteStyles.filter(id => id !== preset.id))) return;
+          clearStylePresetSelection();
+          renderStylePresetCards();
+          styleNote("已删除预设，画布未改变。");
+          $("styleGroup").focus();
+        });
+        finishControls.forEach(input => {
+          const edit = () => {
+            const border = getStyleBorder();
+            border[input.dataset.finish] = input.type === "checkbox" ? input.checked :
+              input.type === "range" ? Number(input.value) : input.value;
+            syncFrameControls(border, true);
+            requestRender();
+          };
+          input.addEventListener(input.matches("select, [type=checkbox]") ? "change" : "input", edit);
+        });
+        cornerSwitches.forEach(box => box.addEventListener("change", () => {
+          getStyleBorder().cornerMask = cornerSwitches.reduce((mask,item) =>
+            mask | (item.checked ? Number(item.dataset.cornerBit) : 0), 0);
+          requestRender();
+        }));
+      }
+
+
+      function stylePreviewScene() {
+        const canvas = document.createElement("canvas");
+        canvas.width = 240;
+        canvas.height = 260;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#f7e4cf";
+        ctx.fillRect(0,0,240,260);
+        ctx.fillStyle = "#fffcdf";
+        ctx.beginPath();
+        ctx.arc(149,83,37,0,Math.PI * 2);
+        ctx.fill();
+        const hills = [
+          ["#dfa989","M0 65 62 111 87 99 153 141 240 74V260H0Z"],
+          ["#b27b6d","M0 106 64 142 134 168 240 102V260H0Z"],
+          ["#68566a","M0 131 129 177 240 134V260H0Z"],
+          ["#f8c79e","M0 170H240V260H0Z"],
+          ["#433b52","M0 153Q97 182 149 249L240 193V260H0Z"]
+        ];
+        hills.forEach(([color,d]) => { ctx.fillStyle = color; ctx.fill(new Path2D(d)); });
+        ctx.strokeStyle = "#fff3da";
+        ctx.lineWidth = 3;
+        ctx.stroke(new Path2D("M112 181H168M128 192H189M131 202H159"));
+        ctx.strokeStyle = "#604548";
+        ctx.stroke(new Path2D("M55 72Q63 69 70 78Q74 68 85 68M93 57Q99 54 104 61Q109 53 116 55"));
+        return canvas;
+      }
+
+      function renderStylePreview(canvas, preset, scene) {
+        const ctx = canvas.getContext("2d");
+        const w = 900, h = 972;
+        ctx.scale(canvas.width/w, canvas.height/h);
+        const m = fitPhotoBorderMetrics(getPhotoBorderMetrics(preset.border, preset.shadow),w,h);
+        const radius = getBorderRadius(m, preset.layout.radius);
+        const inner = {x:m.thickness, y:m.top, width:w-m.horizontal, height:h-m.vertical, radius:Math.max(0,radius-m.thickness)};
+        ctx.fillStyle = preset.background.type === "gradient" ? preset.background.gradientStart : preset.background.color;
+        ctx.fillRect(0,0,w,h);
+        if (m.type === "music-player") {
+          drawMusicPlayerUi(ctx,0,0,w,h,m,radius,scene,{image:scene});
+          return;
+        }
+        ctx.save();
+        ctx.beginPath();
+        addBorderInnerPath(ctx,inner.x,inner.y,inner.width,inner.height,m,inner.radius);
+        ctx.clip();
+        ctx.drawImage(scene,inner.x,inner.y,inner.width,inner.height);
+        ctx.restore();
+        if (!m.enabled) drawInnerFrameBand(ctx,0,0,w,h,m,radius,inner);
+        drawBorderOverlayRect(ctx,{x:0,y:0,width:w,height:h,photo:{rotation:0},radius},m);
+      }
+
+      function renderStylePresetCards() {
+        const strip = ui.stylePresetStrip;
+        const group = $("styleGroup").value;
+        const presets = [...STYLE_PRESETS,...savedStyles].filter(p => group === "all" ||
+          (group === "favorite" ? favoriteStyles.includes(p.id) : group === (p.group || "original")));
+        strip.replaceChildren();
+        strip.scrollLeft = 0;
+        if (!presets.length) {
+          const note = document.createElement("p");
+          note.className = "style-preset-note";
+          note.textContent = group === "saved" ? "点「保存搭配」收录当前风格。" : "从全部风格中选一套，点「收藏」就能在这里找到。";
+          strip.append(note);
+        }
+        const scene = stylePreviewScene();
+        for (const preset of presets) {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "style-preset-card";
+          card.dataset.stylePreset = preset.id;
+          card.title = (art.groups[preset.group] || (preset.group === "saved" ? "我的预设" : "经典")) + " · " + preset.name;
+          const preview = document.createElement("canvas");
+          preview.className = "style-preset-preview";
+          preview.setAttribute("aria-hidden","true");
+          preview.width = 180;
+          preview.height = 194;
+          renderStylePreview(preview, preset, scene);
+          const name = document.createElement("span");
+          name.className = "style-preset-name";
+          name.textContent = preset.name;
+          card.append(preview, name);
+          strip.append(card);
+        }
+        syncStylePresetSelection();
+      }
+
 
       function buildStylePresetBorderForApply(presetBorder, baseBorder) {
         const next = buildStylePresetBorder(presetBorder);
@@ -8674,31 +8981,6 @@
           next.customPatternName = baseBorder.customPatternName || "";
         }
         return next;
-      }
-
-      function renderStylePresetCards() {
-        if (!ui.stylePresetStrip) return;
-        ui.stylePresetStrip.innerHTML = STYLE_PRESETS.map((preset) => {
-          const swatch = preset.swatch;
-          return `
-            <button
-              class="style-preset-card"
-              type="button"
-              data-style-preset="${preset.id}"
-              aria-pressed="false"
-              style="--preset-bg:${swatch.bg};--preset-paper:${swatch.paper};--preset-accent:${swatch.accent};--preset-photo:${swatch.photo};--preset-ink:${swatch.ink};"
-            >
-              <span class="style-preset-preview" aria-hidden="true">
-                <span class="style-preset-frame">
-                  <span class="style-preset-photo"></span>
-                  <span class="style-preset-caption"></span>
-                </span>
-              </span>
-              <span class="style-preset-name">${preset.name}</span>
-            </button>
-          `;
-        }).join("");
-        syncStylePresetSelection();
       }
 
       function initStylePresetDisclosure() {
@@ -8712,8 +8994,15 @@
 
       function syncStylePresetSelection() {
         if (!ui.stylePresetStrip || typeof ui.stylePresetStrip.querySelectorAll !== "function") return;
+        const current = getStylePresetById(activeStylePresetId);
+        const favorite = favoriteStyles.includes(activeStylePresetId);
+        $("styleFavorite").disabled = !current;
+        $("styleFavorite").textContent = favorite ? "已收藏" : "收藏";
+        $("styleFavorite").setAttribute("aria-pressed", String(favorite));
+        $("styleDelete").hidden = current?.group !== "saved";
         ui.stylePresetStrip.querySelectorAll("[data-style-preset]").forEach((button) => {
           const active = button.dataset.stylePreset === activeStylePresetId;
+          button.classList.toggle("is-favorite", favoriteStyles.includes(button.dataset.stylePreset));
           button.classList.toggle("is-active", active);
           button.setAttribute("aria-pressed", String(active));
         });
@@ -8723,6 +9012,7 @@
         if (!activeStylePresetId) return;
         activeStylePresetId = "";
         syncStylePresetSelection();
+        styleNote("当前为自定义搭配，可保存为预设。");
       }
 
       function applyStylePreset(id) {
@@ -8731,27 +9021,37 @@
         const freeMode = isFreeStyleMode();
         const stylePhoto = getStylePhoto();
         const baseBorder = stylePhoto ? stylePhoto.border : appState.layout.border;
-        const nextBorder = buildStylePresetBorderForApply(preset.border, baseBorder);
+        const style = buildStylePresetBorder(preset.border);
+        const layout = { ...preset.layout };
+        // 新套装按当前设计宽度定初始值。应用后依然是用户可以直接调节的像素值。
+        if (art.groups[preset.group]) {
+          const count = isSinglePhotoMode() ? 1 : appState.photos.length;
+          const columns = ["grid","smart"].includes(appState.layout.type) ? getGridColumns(count)
+            : appState.layout.type === "horizontal" ? Math.max(1, count)
+            : appState.layout.type === "horizontal-grid" ? 1 / 0.72 : 1;
+          const factor = clampNumber(getDesignWidth() / (1000 * columns), 0.22, 1.35);
+          style.thickness = Math.round(style.thickness * factor);
+          style.patternSize = Math.max(10, Math.round(style.patternSize * factor));
+          style.innerFrame.width = Math.max(10, Math.round(style.innerFrame.width * factor));
+          for (const key of ["gap", "padding", "radius"]) layout[key] = Math.round(layout[key] * factor);
+        }
+        const nextBorder = buildStylePresetBorderForApply(style, baseBorder);
         const nextShadow = Object.assign({}, STYLE_PRESET_SHADOW_BASE, preset.shadow);
 
         appState.layout.border = nextBorder;
         appState.layout.shadow = nextShadow;
         if (freeMode && appState.photos.length) {
           appState.photos.forEach((photo) => {
-            photo.border = buildStylePresetBorderForApply(preset.border, photo.border);
+            photo.border = buildStylePresetBorderForApply(style, photo.border);
             photo.shadow = Object.assign({}, STYLE_PRESET_SHADOW_BASE, preset.shadow);
           });
         }
 
-        Object.assign(appState.layout, {
-          padding: preset.layout.padding,
-          gap: preset.layout.gap,
-          radius: preset.layout.radius,
-          bottomPadding: preset.layout.bottomPadding
-        });
+        Object.assign(appState.layout, layout);
         appState.background = Object.assign({}, appState.background, buildStylePresetBackground(preset.background));
         appState.texture = Object.assign({}, appState.texture, buildStylePresetTexture(preset.texture));
         activeStylePresetId = preset.id;
+        styleNote("已应用「" + preset.name + "」，可继续调整外框、内框、角饰和底纹。");
 
         ensureBorderCategoryForCurrentType();
         updateLayoutControls();
@@ -8770,6 +9070,7 @@
       const IPOD_SCREEN_BEZEL = 7;
 
       const BORDER_TYPES = [
+        ...Object.keys(art.frames),
         "none",
         "polaroid",
         "film",
@@ -8786,6 +9087,7 @@
       ];
 
       const BORDER_CATEGORIES = {
+        ...art.categories,
         classic: {
           label: "经典相框",
           types: ["none", "polaroid", "film", "stamp", "gallery"]
@@ -8804,6 +9106,7 @@
         }
       };
       const BORDER_PATTERN_TYPES = [
+        ...Object.keys(art.patterns),
         "none",
         "solid",
         "grid",
@@ -8828,7 +9131,7 @@
       const BORDER_PATTERN_SIZE_MAX = 100;
       const BORDER_PATTERN_DENSITY_MIN = 10;
       const BORDER_PATTERN_DENSITY_MAX = 100;
-      const BORDER_INNER_SHAPES = ["rect", "wavy", "ellipse"];
+      const BORDER_INNER_SHAPES = ["rect", "wavy", "ellipse", ...Object.keys(art.shapes)];
       const INNER_FRAME_WIDTH_MIN = 10;
       const INNER_FRAME_WIDTH_MAX = 100;
       const INNER_FEATHER_BLUR_MIN = 0;
@@ -9012,6 +9315,8 @@
         return BLEND_MODES.includes(value) ? value : "source-over";
       }
       const BORDER_DEFAULT_COLORS = {
+        ...Object.fromEntries(art.presets.map(p => [p.border.type,p.border.color])),
+        bamboo: "#eae1bc", lace: "#f9e2ec", rivet: "#455467", oil: "#674431",
         none: "#ffffff",
         polaroid: "#ffffff",
         film: "#111318",
@@ -9062,6 +9367,7 @@
           gridFitMode: "cover",
           bottomPadding: 0,
           border: {
+            ...art.defaults,
             type: "none",
             color: "#ffffff",
             thickness: 15,
@@ -9556,6 +9862,8 @@
 
         appState.layout = cloneHistoryValue(snapshot.layout);
         appState.layout.border = resolveHistoryBorderPattern(snapshot.layout.border);
+        clearStylePresetSelection();
+        styleNote("可继续调整当前搭配，或选择一套风格预设。");
         appState.watermarks = snapshot.watermarks.map(resolveHistoryStickerLayer);
         selectedWatermarkId = appState.watermarks.some((layer) => layer.id === snapshot.selectedWatermarkId)
           ? snapshot.selectedWatermarkId
@@ -10018,6 +10326,42 @@
       const tabPanels = Array.from(document.querySelectorAll("[data-panel]"));
       const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
       const layoutButtons = Array.from(document.querySelectorAll("[data-layout-type]"));
+      // 从同一个目录生成选项和绘图参数，避免新增图案时遗漏画布或外框。
+      function addFrameOptions(id, options) {
+        Object.entries(options).forEach(([value, label]) => $(id).add(new Option(label, value)));
+      }
+      addFrameOptions("styleGroup", art.groups);
+      for (const id of ["borderPattern", "bgPatternType"]) {
+        for (const [group, keys] of Object.entries(art.patternGroups)) {
+          const options = document.createElement("optgroup");
+          options.label = art.groups[group];
+          keys.forEach(key => options.append(new Option(art.patterns[key], key)));
+          $(id).append(options);
+        }
+      }
+      addFrameOptions("innerFrameShapeSelect", art.shapes);
+      addFrameOptions("frameMaterial", art.materials);
+      addFrameOptions("frameCorner", art.corners);
+      Object.entries(art.categories).forEach(([id, category]) => {
+        const tab = document.createElement("button");
+        tab.className = "border-category-tab";
+        tab.type = "button";
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-selected", "false");
+        tab.dataset.borderCategory = id;
+        tab.textContent = category.label;
+        document.querySelector(".border-category-tabs").append(tab);
+        category.types.forEach(type => {
+          const button = document.createElement("button");
+          button.className = "border-style-option";
+          button.type = "button";
+          button.dataset.borderType = type;
+          button.textContent = art.frames[type];
+          document.querySelector(".border-style-grid").append(button);
+        });
+      });
+      const finishControls = Array.from(document.querySelectorAll("[data-finish]"));
+      const cornerSwitches = Array.from(document.querySelectorAll("[data-corner-bit]"));
       const borderTypeButtons = Array.from(document.querySelectorAll("[data-border-type]"));
       const borderShapeButtons = Array.from(document.querySelectorAll("[data-inner-shape]"));
       const cropAspectButtons = Array.from(document.querySelectorAll("[data-crop-aspect]"));
@@ -10536,6 +10880,7 @@
         }
         if (ui.borderSettings) ui.borderSettings.hidden = !borderEnabled || !styleEditable;
         if (ui.shadowStyleCard) ui.shadowStyleCard.hidden = !styleEditable;
+        syncFrameControls(border, styleEditable);
         if (ui.borderColor) ui.borderColor.value = border.color || "#ffffff";
         if (ui.borderColorValue) ui.borderColorValue.textContent = border.color || "#ffffff";
         if (ui.borderPattern) ui.borderPattern.value = borderPatternType;
@@ -17015,6 +17360,16 @@
         };
       }
 
+      function getDesignWidth() {
+        const rect = ui.canvasWrapper ? ui.canvasWrapper.getBoundingClientRect() : { width: 390 };
+        // 桌面端统一用原有的 380px 侧栏作为设计基准，切换主题不会改变导出尺寸与水印位置。
+        const designArea = isDesktopLayout() ? window.innerWidth - 380 : rect.width;
+        const cssWidth = Math.max(200, designArea - 28);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        // 设计基准宽度只服务字号、边距、间距的视觉比例，不再限制物理画布。
+        return Math.min(CANVAS_DESIGN_WIDTH_MAX, Math.max(320, Math.round(cssWidth * dpr)));
+      }
+
       function getGridColumns(count) {
         if (count <= 1) return 1;
         if (count <= 4) return 2;
@@ -17247,13 +17602,7 @@
           };
         }
 
-        const rect = ui.canvasWrapper ? ui.canvasWrapper.getBoundingClientRect() : { width: 390 };
-        // 桌面端统一用原有的 380px 侧栏作为设计基准，切换主题不会改变导出尺寸与水印位置。
-        const designArea = isDesktopLayout() ? window.innerWidth - 380 : rect.width;
-        const cssWidth = Math.max(200, designArea - 28);
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        // 设计基准宽度只服务字号、边距、间距的视觉比例，不再限制物理画布。
-        const designWidth = Math.min(CANVAS_DESIGN_WIDTH_MAX, Math.max(320, Math.round(cssWidth * dpr)));
+        const designWidth = getDesignWidth();
         // iPod + 无背景：机身本身就是画布边界，不能沿用阴影安全留白，
         // 否则导出会在机身四周多出透明空隙。
         const transparentIpod = isIpodTransparentFrame();
@@ -17708,6 +18057,7 @@
         if (enabled && type === "music-player") color = "#191a1e";
 
         return {
+          ...getFrameFinish(border),
           type,
           enabled,
           thickness: sideThickness,
@@ -17757,6 +18107,18 @@
       // 并且不能把边框推到画布/格子之外。布局仍按完整厚度预留空间。
       function fitPhotoBorderMetrics(metrics, outerWidth, outerHeight) {
         if (!metrics || !metrics.enabled) return metrics;
+        // 小宫格中同时缩小外框和色带，防止装饰挤占主体。
+        if (art.frames[metrics.type] && metrics.thickness > 0) {
+          const max = Math.min(outerWidth, outerHeight) * 0.15;
+          if (metrics.thickness > max) {
+            const scale = max / metrics.thickness;
+            return {
+              ...metrics, thickness: max, top: max, bottom: max, horizontal: 2*max, vertical: 2*max,
+              patternSize: metrics.patternSize * scale,
+              innerFrame: { ...metrics.innerFrame, width: metrics.innerFrame.width * scale }
+            };
+          }
+        }
 
         const maxSide = Math.max(
           0,
@@ -18817,36 +19179,15 @@
 
       function addExpandedInnerPath(ctx, x, y, width, height, metrics, radius, expand) {
         const amount = Math.max(0, Number(expand) || 0);
-        if (metrics && metrics.innerShape === "ellipse") {
-          addEllipseInnerPath(
-            ctx,
-            x - amount,
-            y - amount,
-            Math.max(1, width + amount * 2),
-            Math.max(1, height + amount * 2)
-          );
-        } else if (metrics && metrics.innerShape === "wavy") {
-          addWavyInnerPath(
-            ctx,
-            x - amount,
-            y - amount,
-            Math.max(1, width + amount * 2),
-            Math.max(1, height + amount * 2),
-            Math.max(0, radius + amount)
-          );
-        } else {
-          addRoundedRectPath(
-            ctx,
-            x - amount,
-            y - amount,
-            Math.max(1, width + amount * 2),
-            Math.max(1, height + amount * 2),
-            Math.max(0, radius + amount)
-          );
-        }
+        addBorderInnerPath(ctx, x - amount, y - amount, width + amount * 2, height + amount * 2,
+          metrics, Math.max(0, radius + amount));
       }
 
       function addBorderInnerPath(ctx, x, y, width, height, metrics, radius) {
+        if (metrics && art.shapes[metrics.innerShape]) {
+          art.trace(ctx, metrics.innerShape, x, y, width, height);
+          return;
+        }
         if (metrics && metrics.innerShape === "ellipse") {
           addEllipseInnerPath(ctx, x, y, width, height);
         } else if (metrics && metrics.innerShape === "wavy") {
@@ -18876,6 +19217,7 @@
         ctx.beginPath();
         ctx.rect(left, top, width, height);
         ctx.fill();
+        if (metrics.material !== "matte") art.finish(ctx, left, top, width, height, metrics.material);
 
         if (metrics.type === "music-player") {
           ctx.strokeStyle = "rgba(255,255,255,0.14)";
@@ -19680,7 +20022,9 @@
           ctx.clip("evenodd");
         }
 
-        if (type === "solid") {
+        if (art.patterns[type]) {
+          art.texture(ctx, left, top, width, height, type, color, size, density);
+        } else if (type === "solid") {
           // 纯色底纹：白底已经铺好，不再叠加图案。
         } else if (type === "custom") {
           drawCustomBorderPattern(ctx, left, top, width, height, metrics);
@@ -20268,7 +20612,7 @@
 
         // 未启用边框/阴影/图片内框时完全保留原有绘制路径。
         // 内框形状本身就是一种独立的裁剪效果，不能依赖外边框或色带。
-        const hasInnerShape = metrics.innerShape === "ellipse" || metrics.innerShape === "wavy";
+        const hasInnerShape = metrics.innerShape !== "rect";
         const hasInnerEffects = Boolean(
           hasInnerShape ||
           (metrics.innerFrame && metrics.innerFrame.enabled) ||
@@ -20352,6 +20696,14 @@
             const shadowTop = shadowOnInner ? innerTop : outerTop;
             const shadowWidth = shadowOnInner ? innerWidth : localOuterWidth;
             const shadowHeight = shadowOnInner ? innerHeight : localOuterHeight;
+            if (art.frames[fitted.type]) {
+              // 阴影只落在相框外，保留透明照片的镂空区域及下层图像。
+              const bleed = shadowBlur * 3 + Math.abs(shadowOffsetX) + Math.abs(shadowOffsetY) + 2;
+              ctx.beginPath();
+              ctx.rect(outerLeft - bleed, outerTop - bleed, localOuterWidth + 2 * bleed, localOuterHeight + 2 * bleed);
+              addRoundedRectPath(ctx, outerLeft, outerTop, localOuterWidth, localOuterHeight, frameRadius);
+              ctx.clip("evenodd");
+            }
             if (shadowOnInner) {
               ctx.beginPath();
               addBorderInnerPath(ctx, shadowLeft, shadowTop, shadowWidth, shadowHeight, fitted, frameRadius);
@@ -20365,7 +20717,8 @@
           ctx.restore();
         }
 
-        if (!maskOnly && !borderDrawn) {
+        const overlayFrame = art.frames[fitted.type] && fitted.thickness > 0 && !isComparing;
+        if (!maskOnly && !borderDrawn && !overlayFrame) {
           if (fitted.type === "ins-card" && !metrics.shadowEnabled) {
             const shadowScale = getContextShadowScale(ctx);
             ctx.save();
@@ -20391,7 +20744,7 @@
           height: innerHeight,
           radius: innerRadius
         };
-        if (!maskOnly && fitted.innerFrame && fitted.innerFrame.enabled) {
+        if (!maskOnly && !overlayFrame && fitted.innerFrame && fitted.innerFrame.enabled) {
           drawInnerFrameBand(
             ctx,
             outerLeft,
@@ -20918,6 +21271,7 @@
       }
 
       function clearRenderCaches() {
+        art.clearCache();
         backgroundBlurCache.clear();
         argyleTileCache.clear();
         noiseTileCanvas = null;
@@ -21195,7 +21549,8 @@
 
             if (index === 0) {
               drawPhoto(ctx, photo, padding, y, drawWidth, drawHeight, radius, false);
-            } else if (metrics.enabled || metrics.shadowEnabled || isPhotoCropEnabled(photo)) {
+            } else if (metrics.enabled || metrics.shadowEnabled || metrics.innerShape !== "rect" ||
+              metrics.innerFrame.enabled || metrics.innerFeather.enabled || isPhotoCropEnabled(photo)) {
               // 先绘制完整成片，再裁剪底部一条，保证底边框与侧边框一起出现。
               ctx.save();
               roundedRectPath(ctx, padding, y, drawWidth, drawHeight, radius);
@@ -21222,6 +21577,7 @@
               y,
               width: drawWidth,
               height: drawHeight,
+              fullHeight,
               slice: index > 0
             });
           }
@@ -22940,13 +23296,43 @@
       // 边框在印章之后单独覆盖一次“边框环”，只覆盖四周留白，
       // 不会重画图片主体，因此印章压到边框边缘时会被边框遮住。
       function drawBorderOverlayRect(ctx, rect, metrics) {
+        // 字幕条沿用完整照片的几何信息，仅显示底部切片，角饰不会被压扁。
+        if (rect.slice && rect.fullHeight && (art.frames[metrics.type] || metrics.corner !== "none" || art.shapes[metrics.innerShape])) {
+          ctx.save();
+          roundedRectPath(ctx, rect.x, rect.y, rect.width, rect.height, appState.layout.radius);
+          ctx.clip();
+          drawBorderOverlayRect(ctx, {
+            ...rect, slice: false, height: rect.fullHeight, y: rect.y + rect.height - rect.fullHeight
+          }, metrics);
+          ctx.restore();
+          return;
+        }
+        drawBorderRing(ctx, rect, metrics);
+        if (!art.frames[metrics.type] && metrics.corner === "none") return;
+        if (metrics.type === "ipod-classic" || metrics.type === "music-player") return;
+        const rotation = rect.photo.rotation || 0;
+        const w = rotation % 180 ? rect.height : rect.width;
+        const h = rotation % 180 ? rect.width : rect.height;
+        const fitted = fitPhotoBorderMetrics(metrics, w, h);
+        const radius = getBorderRadius(fitted, rect.radius ?? appState.layout.radius);
+        ctx.save();
+        ctx.translate(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        ctx.rotate(rotation * Math.PI / 180);
+        roundedRectPath(ctx, -w/2, -h/2, w, h, radius);
+        ctx.clip();
+        art.drawTrim(ctx, -w/2, -h/2, w, h, fitted, radius);
+        art.drawCorners(ctx, -w/2, -h/2, w, h, fitted);
+        ctx.restore();
+      }
+
+      function drawBorderRing(ctx, rect, metrics) {
         if (!metrics.enabled || (metrics.thickness <= 0 && metrics.top <= 0 && metrics.bottom <= 0)) return;
 
         const x = rect.x;
         const y = rect.y;
         const width = rect.width;
         const height = rect.height;
-        const radius = Math.min(appState.layout.radius, Math.min(width, height) / 2);
+        const radius = Math.min(rect.radius ?? appState.layout.radius, Math.min(width, height) / 2);
 
         if (rect.slice) {
           const fitted = fitPhotoBorderMetrics(metrics, width, height);
@@ -23169,7 +23555,7 @@
           const metrics = rect.freeBorder
             ? getPhotoBorderMetrics(rect.freeBorder, rect.freeShadow)
             : globalMetrics;
-          if (!metrics.enabled || (metrics.thickness <= 0 && metrics.top <= 0 && metrics.bottom <= 0)) return;
+          if (!metrics.enabled && metrics.corner === "none") return;
           if (rect.freeTransform) {
             const outer = rect.freeOuter || {
               x: -rect.width / 2,
@@ -23179,7 +23565,8 @@
             };
             ctx.save();
             ctx.translate(rect.centerX, rect.centerY);
-            ctx.rotate(rect.rotation + ((rect.photo.rotation || 0) * Math.PI) / 180);
+            // 与 renderFree 一致，照片自身的 90° 旋转和宽高对调由相框绘制函数处理。
+            ctx.rotate(rect.rotation);
             ctx.scale(rect.scale, rect.scale);
             drawBorderOverlayRect(
               ctx,
@@ -23189,8 +23576,7 @@
                 y: outer.y,
                 width: outer.width,
                 height: outer.height,
-                freeTransform: false,
-                photo: { ...rect.photo, rotation: 0 }
+                freeTransform: false
               },
               metrics
             );
@@ -24627,8 +25013,8 @@
               applyStylePreset(presetCard.dataset.stylePreset);
               return;
             }
-            if (event.target.closest("#stylePresetSection")) return;
-            if (event.target.closest("button, input, select")) clearStylePresetSelection();
+            if (event.target.closest("#stylePresetSection, [data-border-category]")) return;
+            if (event.target.closest("button")) clearStylePresetSelection();
           });
           layoutPanel.addEventListener("input", (event) => {
             if (!event.target.closest("#stylePresetSection")) clearStylePresetSelection();
@@ -24638,6 +25024,7 @@
           });
         }
 
+        bindFrameControls();
         if (ui.stylePresetStrip) {
           ui.stylePresetStrip.addEventListener("wheel", (event) => {
             if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
@@ -24984,6 +25371,13 @@
             if (!BORDER_TYPES.includes(type)) return;
             const border = getStyleBorder();
             const previousDefault = BORDER_DEFAULT_COLORS[border.type] || "#ffffff";
+            const recipe = art.presets.find(p => p.border.type === type);
+            if (art.frames[type]) {
+              if (border.thickness < 24) border.thickness = 48;
+              if (!border.color || border.color === previousDefault) {
+                border.trimColor = recipe?.border.trimColor || (type === "rivet" ? "#bbc6d2" : "#af8659");
+              }
+            }
             border.type = type;
             const minimumThickness = {
               "ins-card": 22,
