@@ -4,7 +4,8 @@ window.StudioFrames = (() => {
 
   const groups = {
     sweet: "可爱甜系", east: "东方古风", tech: "帅气机能", noir: "性感暗调",
-    classicArt: "欧式古典", dream: "梦幻仙气", fresh: "日系清新", vintage: "复古信笺"
+    classicArt: "欧式古典", dream: "梦幻仙气", fresh: "日系清新", vintage: "复古信笺",
+    snow: "雪景清冷", melancholy: "忧郁低饱和", japaneseMuted: "低饱和日系", dark: "暗黑氛围"
   };
   const frames = {
     cream: "奶油裱花", pearl: "珍珠串", lace: "蕾丝花边",
@@ -72,7 +73,8 @@ window.StudioFrames = (() => {
   ];
   const defaults = {
     material: "matte", trimColor: "#ae804c", corner: "none", cornerSize: 18,
-    cornerOpacity: 100, cornerColor: "#b47a46", cornerMirror: true, cornerMask: 15
+    cornerOpacity: 100, cornerColor: "#b47a46", cornerMirror: true, cornerMask: 15,
+    innerMode: "decorative", innerFit: "safe"
   };
 
   const rgb = hex => [1,3,5].map(i => parseInt(hex.slice(i,i+2),16));

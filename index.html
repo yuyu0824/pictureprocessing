@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="description" content="拼图工坊：图片拼接、排版、水印、底纹与高清导出的移动端工具，支持安装到桌面并离线使用。" />
   <meta name="application-name" content="拼图工坊" />
-  <meta name="app-version" content="v2.1-frames" />
+  <meta name="app-version" content="v2.2-focus" />
   <meta name="app-build" content="20270101" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -7076,7 +7076,7 @@
               <div class="settings-card" id="imageInnerSettingsCard">
                 <details class="background-settings image-inner-settings" open>
                   <summary>图片内框设置</summary>
-                  <p class="settings-note">形状会裁剪每张照片，可单独使用，也可叠加色带与羽化。</p>
+                  <p class="settings-note">装饰内框会保留人物完整取景。需要异形裁切时再切换为裁切照片。</p>
                   <div class="texture-select-row" id="borderShapeRow">
                     <span>内框形状</span>
                     <select id="innerFrameShapeSelect" aria-label="图片内框形状">
@@ -7084,6 +7084,38 @@
                       <option value="wavy">云朵波浪边</option>
                       <option value="ellipse">椭圆</option>
                     </select>
+                  </div>
+                  <div class="texture-select-row" id="innerFrameModeRow">
+                    <span>内框作用</span>
+                    <select id="innerFrameMode" aria-label="内框作用">
+                      <option value="decorative">装饰内框</option>
+                      <option value="crop">裁切照片</option>
+                    </select>
+                  </div>
+                  <div class="texture-select-row" id="innerFrameFitRow">
+                    <span>照片适配</span>
+                    <select id="innerFrameFit" aria-label="照片适配方式">
+                      <option value="safe">保留主体</option>
+                      <option value="cover">填满画框</option>
+                    </select>
+                  </div>
+                  <div class="inner-focus-settings" id="innerFocusSettings">
+                    <p class="settings-note">当前图片的主体位置。保留主体会用柔和背景填充多余空间。</p>
+                    <label class="setting-row">
+                      <span>主体水平</span>
+                      <input id="innerFocusX" type="range" min="0" max="100" step="1" value="50" aria-label="主体水平位置" />
+                      <output id="innerFocusXValue">居中</output>
+                    </label>
+                    <label class="setting-row">
+                      <span>主体垂直</span>
+                      <input id="innerFocusY" type="range" min="0" max="100" step="1" value="50" aria-label="主体垂直位置" />
+                      <output id="innerFocusYValue">居中</output>
+                    </label>
+                    <div class="inner-focus-actions">
+                      <button id="innerFocusDrag" type="button" class="free-style-apply" aria-pressed="false">画布拖动定位</button>
+                      <button id="innerFocusAuto" type="button" class="free-style-apply">自动估算焦点</button>
+                      <button id="innerFocusReset" type="button" class="free-style-apply">主体位置居中</button>
+                    </div>
                   </div>
                   <div class="check-row" id="innerFrameToggleRow">
                     <label for="innerFrameToggle">启用相框色带</label>
@@ -8605,6 +8637,8 @@
             patternDensity: 40,
             patternColor: "#cdb79d",
             innerShape: "wavy",
+            innerMode: "crop",
+            innerFit: "cover",
             innerFrame: {
               enabled: true,
               width: 18,
@@ -8660,6 +8694,114 @@
             density: 10,
             thickness: 1
           })
+        },
+        {
+          id: "snow-window",
+          name: "雪落静窗",
+          group: "snow",
+          layout: { padding: 34, gap: 18, radius: 10, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "gallery",
+            color: "#f5f8fa",
+            trimColor: "#b9cbd6",
+            thickness: 24,
+            patternType: "dot",
+            patternSize: 28,
+            patternDensity: 18,
+            patternColor: "#d3e0e7",
+            innerShape: "arch",
+            innerMode: "decorative",
+            innerFit: "safe",
+            innerFrame: { enabled: true, width: 12, fillColor: "#edf3f6", borderColor: "#b9cbd6" }
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, {
+            enabled: true, color: "#536a79", opacity: 0.12, blur: 24, offsetY: 9
+          }),
+          background: buildStylePresetBackground({
+            type: "gradient", gradientStart: "#f1f6f9", gradientEnd: "#dfe9ef", gradientAngle: 150,
+            bgPattern: { enabled: true, type: "dot", color: "#c3d2dc", size: 38, density: 16 }
+          }),
+          texture: buildStylePresetTexture({
+            enabled: true, builtinType: "noise", color: "#607785", opacity: 0.035, density: 11, thickness: 1
+          })
+        },
+        {
+          id: "misty-journal",
+          name: "雾蓝日和",
+          group: "japaneseMuted",
+          layout: { padding: 28, gap: 16, radius: 8, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "polaroid",
+            color: "#eeeee9",
+            trimColor: "#9aa8a9",
+            thickness: 18,
+            bottomThickness: 48,
+            patternType: "none",
+            innerMode: "decorative",
+            innerFit: "safe",
+            innerFrame: { enabled: true, width: 10, fillColor: "#e7e9e5", borderColor: "#c2cbc8" }
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, {
+            enabled: true, color: "#53615f", opacity: 0.13, blur: 22, offsetY: 9
+          }),
+          background: buildStylePresetBackground({
+            type: "gradient", gradientStart: "#eeefea", gradientEnd: "#d9e0dd", gradientAngle: 145,
+            bgPattern: { enabled: true, type: "grid", color: "#bdc9c5", size: 54, density: 12 }
+          }),
+          texture: buildStylePresetTexture({
+            enabled: true, builtinType: "noise", color: "#52635e", opacity: 0.035, density: 12, thickness: 1
+          })
+        },
+        {
+          id: "rainy-solitude",
+          name: "雨后独白",
+          group: "melancholy",
+          layout: { padding: 30, gap: 18, radius: 4, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "film",
+            color: "#323b45",
+            trimColor: "#96a4ad",
+            thickness: 22,
+            patternType: "none",
+            innerShape: "ellipse",
+            innerMode: "decorative",
+            innerFit: "safe",
+            innerFrame: { enabled: true, width: 10, fillColor: "#424d57", borderColor: "#aab7bd" }
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, { enabled: false }),
+          background: buildStylePresetBackground({
+            type: "gradient", gradientStart: "#66737b", gradientEnd: "#303b45", gradientAngle: 155,
+            bgPattern: { enabled: true, type: "grid", color: "#9eabb0", size: 64, density: 10 }
+          }),
+          texture: buildStylePresetTexture({
+            enabled: true, builtinType: "noise", color: "#edf1f0", opacity: 0.055, density: 12, thickness: 1
+          })
+        },
+        {
+          id: "ink-night",
+          name: "墨夜花影",
+          group: "dark",
+          layout: { padding: 26, gap: 16, radius: 2, bottomPadding: 0 },
+          border: buildStylePresetBorder({
+            type: "velvetRose",
+            color: "#211d25",
+            trimColor: "#9e7f89",
+            thickness: 20,
+            patternType: "none",
+            innerShape: "gothic",
+            innerMode: "decorative",
+            innerFit: "safe",
+            innerFrame: { enabled: true, width: 11, fillColor: "#2b252e", borderColor: "#a98a92" }
+          }),
+          shadow: Object.assign({}, STYLE_PRESET_SHADOW_BASE, {
+            enabled: true, color: "#09090d", opacity: 0.38, blur: 28, offsetY: 12
+          }),
+          background: buildStylePresetBackground({
+            type: "gradient", gradientStart: "#302a33", gradientEnd: "#101116", gradientAngle: 150
+          }),
+          texture: buildStylePresetTexture({
+            enabled: true, builtinType: "noise", color: "#e8d9de", opacity: 0.055, density: 11, thickness: 1
+          })
         }
       ];
 
@@ -8687,6 +8829,80 @@
           result[key] = typeof value === typeof fallback ? value : fallback;
         }
         return result;
+      }
+
+      function getInnerFocusTargetPhoto() {
+        return isFreeStyleMode() ? getExplicitActivePhoto() : getActivePhoto();
+      }
+
+      function getInnerFocusLabel(value) {
+        const percent = Math.round(value * 100);
+        if (percent === 50) return "居中";
+        return `${percent}%`;
+      }
+
+      function syncInnerFocusControls(editable) {
+        const target = getInnerFocusTargetPhoto();
+        const focus = normalizeInnerFocus(target && target.innerFocus);
+        if (ui.innerFocusX) ui.innerFocusX.value = String(Math.round(focus.x * 100));
+        if (ui.innerFocusY) ui.innerFocusY.value = String(Math.round(focus.y * 100));
+        if (ui.innerFocusXValue) ui.innerFocusXValue.textContent = getInnerFocusLabel(focus.x);
+        if (ui.innerFocusYValue) ui.innerFocusYValue.textContent = getInnerFocusLabel(focus.y);
+        if (ui.innerFocusSettings) ui.innerFocusSettings.hidden = !editable || !target;
+        if (ui.innerFocusX) ui.innerFocusX.disabled = !editable || !target;
+        if (ui.innerFocusY) ui.innerFocusY.disabled = !editable || !target;
+        if (ui.innerFocusDrag) ui.innerFocusDrag.disabled = !editable || !target;
+        if (ui.innerFocusAuto) ui.innerFocusAuto.disabled = !editable || !target;
+        if (ui.innerFocusReset) ui.innerFocusReset.disabled = !editable || !target;
+        if (ui.innerFocusDrag) {
+          ui.innerFocusDrag.classList.toggle("is-active", innerFocusDragEnabled && editable && Boolean(target));
+          ui.innerFocusDrag.setAttribute("aria-pressed", String(innerFocusDragEnabled && editable && Boolean(target)));
+        }
+        if (ui.canvasWrapper) ui.canvasWrapper.classList.toggle("is-focus-positioning", innerFocusDragEnabled && editable && Boolean(target));
+      }
+
+      function getAutoInnerFocus(photo) {
+        if (!photo || !photo.image) return { x: 0.5, y: 0.5, detected: false };
+        const canvas = document.createElement("canvas");
+        canvas.width = 56;
+        canvas.height = 56;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) return { x: 0.5, y: 0.5, detected: false };
+        context.filter = getPhotoFilterString(photo);
+        drawPhotoImageContent(context, photo, 0, 0, 56, 56, true);
+        const pixels = context.getImageData(0, 0, 56, 56).data;
+        let total = 0;
+        let sumX = 0;
+        let sumY = 0;
+        let sumXX = 0;
+        let sumYY = 0;
+        for (let y = 4; y < 52; y += 1) {
+          for (let x = 4; x < 52; x += 1) {
+            const i = (y * 56 + x) * 4;
+            if (pixels[i + 3] < 120) continue;
+            const luminance = (pixels[i] * 0.2126 + pixels[i + 1] * 0.7152 + pixels[i + 2] * 0.0722) / 255;
+            const contrast = (Math.abs(pixels[i] - pixels[i + 1]) + Math.abs(pixels[i + 1] - pixels[i + 2]) + Math.abs(pixels[i + 2] - pixels[i])) / 765;
+            const cx = (x - 27.5) / 24;
+            const cy = (y - 27.5) / 24;
+            const weight = (0.2 + 0.8 * Math.abs(luminance - 0.5) + contrast * 0.34) *
+              (0.72 + 0.28 * (1 - Math.min(1, Math.hypot(cx, cy) * 0.7)));
+            total += weight;
+            sumX += x * weight;
+            sumY += y * weight;
+            sumXX += x * x * weight;
+            sumYY += y * y * weight;
+          }
+        }
+        if (!total) return { x: 0.5, y: 0.5, detected: false };
+        const centerX = sumX / total;
+        const centerY = sumY / total;
+        const spreadX = Math.sqrt(Math.max(1, sumXX / total - centerX * centerX));
+        const spreadY = Math.sqrt(Math.max(1, sumYY / total - centerY * centerY));
+        return {
+          x: clampNumber(0.5 + (centerX - 27.5) / 80 + (28 - spreadX) / 280, 0.12, 0.88),
+          y: clampNumber(0.5 + (centerY - 27.5) / 80 + (28 - spreadY) / 240 - 0.08, 0.14, 0.82),
+          detected: true
+        };
       }
 
       function syncFrameControls(border, editable) {
@@ -8728,6 +8944,12 @@
           background: copyStyleFields(STYLE_PRESET_BACKGROUND_BASE, source.background),
           texture: copyStyleFields(STYLE_PRESET_TEXTURE_BASE, source.texture)
         };
+        if (!source.border || source.border.innerMode === undefined) {
+          style.border.innerMode = normalizeInnerFrameMode(undefined, style.border.innerShape);
+        }
+        if (!source.border || source.border.innerFit === undefined) {
+          style.border.innerFit = normalizeInnerFrameFit(undefined, style.border.innerMode);
+        }
         if (style.border.patternType === "custom") style.border.patternType = "none";
         if (style.background.type === "custom") style.background.type = "color";
         style.background.patternType = "none";
@@ -8928,7 +9150,7 @@
         }
         ctx.save();
         ctx.beginPath();
-        addBorderInnerPath(ctx,inner.x,inner.y,inner.width,inner.height,m,inner.radius);
+        addPhotoInnerPath(ctx,inner.x,inner.y,inner.width,inner.height,m,inner.radius);
         ctx.clip();
         ctx.drawImage(scene,inner.x,inner.y,inner.width,inner.height);
         ctx.restore();
@@ -9198,6 +9420,25 @@
 
       function normalizeBorderInnerShape(value) {
         return BORDER_INNER_SHAPES.includes(value) ? value : "rect";
+      }
+
+      const INNER_FRAME_MODES = ["decorative", "crop"];
+      const INNER_FRAME_FITS = ["safe", "cover"];
+
+      function normalizeInnerFrameMode(value, shape = "rect") {
+        return INNER_FRAME_MODES.includes(value) ? value : shape !== "rect" ? "crop" : "decorative";
+      }
+
+      function normalizeInnerFrameFit(value, mode = "decorative") {
+        return INNER_FRAME_FITS.includes(value) ? value : mode === "crop" ? "cover" : "safe";
+      }
+
+      function normalizeInnerFocus(value) {
+        const focus = value && typeof value === "object" ? value : {};
+        return {
+          x: clampNumber(Number.isFinite(Number(focus.x)) ? Number(focus.x) : 0.5, 0, 1),
+          y: clampNumber(Number.isFinite(Number(focus.y)) ? Number(focus.y) : 0.5, 0, 1)
+        };
       }
 
       function normalizeInnerFrameSettings(value) {
@@ -9787,6 +10028,7 @@
 
       function resolveHistoryPhoto(raw) {
         const photo = cloneHistoryValue(raw);
+        photo.innerFocus = normalizeInnerFocus(photo.innerFocus);
         photo.border = resolveHistoryBorderPattern(raw.border);
         const current = appState.photos.find((item) => item.id === photo.id);
         const cached =
@@ -10135,6 +10377,18 @@
         borderShapeRow: $("borderShapeRow"),
         imageInnerSettingsCard: $("imageInnerSettingsCard"),
         innerFrameShapeSelect: $("innerFrameShapeSelect"),
+        innerFrameModeRow: $("innerFrameModeRow"),
+        innerFrameMode: $("innerFrameMode"),
+        innerFrameFitRow: $("innerFrameFitRow"),
+        innerFrameFit: $("innerFrameFit"),
+        innerFocusSettings: $("innerFocusSettings"),
+        innerFocusX: $("innerFocusX"),
+        innerFocusXValue: $("innerFocusXValue"),
+        innerFocusY: $("innerFocusY"),
+        innerFocusYValue: $("innerFocusYValue"),
+        innerFocusDrag: $("innerFocusDrag"),
+        innerFocusAuto: $("innerFocusAuto"),
+        innerFocusReset: $("innerFocusReset"),
         innerFrameToggleRow: $("innerFrameToggleRow"),
         innerFrameToggle: $("innerFrameToggle"),
         innerFrameSettings: $("innerFrameSettings"),
@@ -10412,6 +10666,8 @@
       const GUIDELINE_SNAP_PX = 8;
       const GUIDELINE_COLOR = "#f06292";
       let photoDragState = null;
+      let innerFocusDragState = null;
+      let innerFocusDragEnabled = false;
       let photoCropDragState = null;
       let cropPinchState = null;
       let photoTouchGuard = false;
@@ -10529,11 +10785,17 @@
       }
 
       function getPhotoRenderMetrics(photo) {
+        let metrics;
         if (isFreeStyleMode() && photo) {
           ensurePhotoStyleConfig(photo);
-          return getPhotoBorderMetrics(photo.border, photo.shadow);
+          metrics = getPhotoBorderMetrics(photo.border, photo.shadow);
+        } else {
+          metrics = getPhotoFrameMetrics();
         }
-        return getPhotoFrameMetrics();
+        return {
+          ...metrics,
+          innerFocus: normalizeInnerFocus(photo && photo.innerFocus)
+        };
       }
 
       function applyActiveBorderToAll() {
@@ -10881,6 +11143,7 @@
         if (ui.borderSettings) ui.borderSettings.hidden = !borderEnabled || !styleEditable;
         if (ui.shadowStyleCard) ui.shadowStyleCard.hidden = !styleEditable;
         syncFrameControls(border, styleEditable);
+        syncInnerFocusControls(styleEditable);
         if (ui.borderColor) ui.borderColor.value = border.color || "#ffffff";
         if (ui.borderColorValue) ui.borderColorValue.textContent = border.color || "#ffffff";
         if (ui.borderPattern) ui.borderPattern.value = borderPatternType;
@@ -10905,6 +11168,11 @@
         if (ui.borderPatternColor) ui.borderPatternColor.value = borderPatternColor;
         if (ui.borderPatternColorValue) ui.borderPatternColorValue.textContent = borderPatternColor;
         if (ui.innerFrameToggle) ui.innerFrameToggle.checked = innerFrame.enabled;
+        if (ui.innerFrameMode) ui.innerFrameMode.value = normalizeInnerFrameMode(border.innerMode, innerShape);
+        if (ui.innerFrameFit) ui.innerFrameFit.value = normalizeInnerFrameFit(
+          border.innerFit,
+          normalizeInnerFrameMode(border.innerMode, innerShape)
+        );
         if (ui.innerFrameWidth) ui.innerFrameWidth.value = String(innerFrame.width);
         if (ui.innerFrameWidthValue) ui.innerFrameWidthValue.textContent = `${innerFrame.width}px`;
         if (ui.innerFrameFillColor) ui.innerFrameFillColor.value = innerFrame.fillColor;
@@ -15625,6 +15893,150 @@
         }
       }
 
+      function getInnerFocusPhotoAtCanvasPoint(point) {
+        if (!point || !appState.photos.length) return null;
+        const size = getCanvasDesignSize();
+        const x = point.x * size.width;
+        const y = point.y * size.height;
+        const candidates = watermarkPhotoRects.filter((rect) => rect.photo && rect.photo.id === getInnerFocusTargetPhoto()?.id);
+        for (const rect of candidates) {
+          if (rect.freeTransform) {
+            const dx = x - rect.centerX;
+            const dy = y - rect.centerY;
+            const cos = Math.cos(rect.rotation);
+            const sin = Math.sin(rect.rotation);
+            const localX = (dx * cos + dy * sin) / Math.max(0.1, rect.scale);
+            const localY = (-dx * sin + dy * cos) / Math.max(0.1, rect.scale);
+            const outer = rect.freeOuter || { x: -rect.width / 2, y: -rect.height / 2, width: rect.width, height: rect.height };
+            if (localX < outer.x || localY < outer.y || localX > outer.x + outer.width || localY > outer.y + outer.height) continue;
+            const metrics = getPhotoRenderMetrics(rect.photo);
+            const rotation = ((rect.photo.rotation || 0) % 360 + 360) % 360;
+            const quarterTurn = rotation === 90 || rotation === 270;
+            const localOuterWidth = quarterTurn ? outer.height : outer.width;
+            const localOuterHeight = quarterTurn ? outer.width : outer.height;
+            const frameDx = localX - outer.x - outer.width / 2;
+            const frameDy = localY - outer.y - outer.height / 2;
+            const angle = rotation * Math.PI / 180;
+            const originalX = frameDx * Math.cos(angle) + frameDy * Math.sin(angle) + localOuterWidth / 2 - metrics.thickness;
+            const originalY = -frameDx * Math.sin(angle) + frameDy * Math.cos(angle) + localOuterHeight / 2 - metrics.top;
+            const imageWidth = Math.max(1, localOuterWidth - metrics.horizontal);
+            const imageHeight = Math.max(1, localOuterHeight - metrics.vertical);
+            const sourceX = originalX / imageWidth;
+            const sourceY = originalY / imageHeight;
+            return { photo: rect.photo, x: sourceX, y: sourceY };
+          }
+          if (x < rect.x || y < rect.y || x > rect.x + rect.width || y > rect.y + rect.height) continue;
+          const metrics = getPhotoRenderMetrics(rect.photo);
+          const rotation = ((rect.photo.rotation || 0) % 360 + 360) % 360;
+          const quarterTurn = rotation === 90 || rotation === 270;
+          const outerWidth = quarterTurn ? rect.height : rect.width;
+          const outerHeight = quarterTurn ? rect.width : rect.height;
+          const dx = x - (rect.x + rect.width / 2);
+          const dy = y - (rect.y + rect.height / 2);
+          const angle = rotation * Math.PI / 180;
+          const localX = dx * Math.cos(angle) + dy * Math.sin(angle) + outerWidth / 2 - metrics.thickness;
+          const localY = -dx * Math.sin(angle) + dy * Math.cos(angle) + outerHeight / 2 - metrics.top;
+          const imageWidth = Math.max(1, outerWidth - metrics.horizontal);
+          const imageHeight = Math.max(1, outerHeight - metrics.vertical);
+          const sourceX = clampNumber(localX / imageWidth, 0, 1);
+          const sourceY = clampNumber(localY / imageHeight, 0, 1);
+          return { photo: rect.photo, x: sourceX, y: sourceY };
+        }
+        return null;
+      }
+
+      function updateInnerFocusFromCanvasPoint(point) {
+        const result = getInnerFocusPhotoAtCanvasPoint(point);
+        if (!result) return false;
+        result.photo.innerFocus = {
+          x: clampNumber(result.x, 0, 1),
+          y: clampNumber(result.y, 0, 1)
+        };
+        syncInnerFocusControls(true);
+        requestRender();
+        return true;
+      }
+
+      function onInnerFocusPointerDown(event) {
+        if (!innerFocusDragEnabled || event.pointerType === "mouse" && event.button !== 0) return;
+        if (stampDragState || photoDragState || photoCropDragState || cropPinchState) return;
+        const point = getCanvasPointerPoint(event.clientX, event.clientY);
+        if (!updateInnerFocusFromCanvasPoint(point)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        innerFocusDragState = event.pointerId;
+        if (ui.canvasWrapper) ui.canvasWrapper.classList.add("is-focus-dragging");
+        try { ui.canvasWrapper.setPointerCapture(event.pointerId); } catch { /* optional */ }
+      }
+
+      function onInnerFocusPointerMove(event) {
+        if (innerFocusDragState !== event.pointerId) return;
+        if (event.cancelable) event.preventDefault();
+        updateInnerFocusFromCanvasPoint(getCanvasPointerPoint(event.clientX, event.clientY));
+      }
+
+      function onInnerFocusPointerUp(event) {
+        if (innerFocusDragState !== event.pointerId) return;
+        innerFocusDragState = null;
+        if (ui.canvasWrapper) ui.canvasWrapper.classList.remove("is-focus-dragging");
+        try { ui.canvasWrapper.releasePointerCapture(event.pointerId); } catch { /* optional */ }
+        commitHistory();
+      }
+
+      function onInnerFocusPointerCancel(event) {
+        if (innerFocusDragState !== event.pointerId) return;
+        innerFocusDragState = null;
+        if (ui.canvasWrapper) ui.canvasWrapper.classList.remove("is-focus-dragging");
+        commitHistory();
+      }
+
+      function drawInnerFocusGuide(ctx) {
+        if (!innerFocusDragEnabled || exportBusy) return;
+        const target = getInnerFocusTargetPhoto();
+        if (!target) return;
+        const rect = watermarkPhotoRects.find((item) => item.photo && item.photo.id === target.id);
+        if (!rect) return;
+        const focus = normalizeInnerFocus(target.innerFocus);
+        const rotation = ((target.rotation || 0) % 360 + 360) % 360 * Math.PI / 180;
+        const metrics = getPhotoRenderMetrics(target);
+        const quarterTurn = Math.abs(Math.sin(rotation)) > 0.5;
+        let localWidth = quarterTurn ? rect.height : rect.width;
+        let localHeight = quarterTurn ? rect.width : rect.height;
+        if (rect.freeTransform && rect.freeOuter) {
+          localWidth = Math.abs(Math.sin(rotation)) > 0.5 ? rect.freeOuter.height : rect.freeOuter.width;
+          localHeight = Math.abs(Math.sin(rotation)) > 0.5 ? rect.freeOuter.width : rect.freeOuter.height;
+        }
+        const imageWidth = Math.max(1, localWidth - metrics.horizontal);
+        const imageHeight = Math.max(1, localHeight - metrics.vertical);
+        const offsetX = (focus.x - 0.5) * imageWidth;
+        const offsetY = (focus.y - 0.5) * imageHeight;
+        let x = rect.x + rect.width / 2 + offsetX * Math.cos(rotation) - offsetY * Math.sin(rotation);
+        let y = rect.y + rect.height / 2 + offsetX * Math.sin(rotation) + offsetY * Math.cos(rotation);
+        if (rect.freeTransform) {
+          const angle = rect.rotation;
+          const dx = x - rect.centerX;
+          const dy = y - rect.centerY;
+          x = rect.centerX + rect.scale * (dx * Math.cos(angle) - dy * Math.sin(angle));
+          y = rect.centerY + rect.scale * (dx * Math.sin(angle) + dy * Math.cos(angle));
+        }
+        const radius = Math.max(9, Math.min(rect.width, rect.height) * 0.025);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(15, 38, 86, 0.92)";
+        ctx.lineWidth = Math.max(1.5, radius * 0.13);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x - radius * 1.45, y);
+        ctx.lineTo(x + radius * 1.45, y);
+        ctx.moveTo(x, y - radius * 1.45);
+        ctx.lineTo(x, y + radius * 1.45);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+        ctx.lineWidth = Math.max(1.2, radius * 0.09);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       function onDesktopPointerMove(event) {
         if (!desktopPanState || event.pointerId !== desktopPanState.pointerId) return;
 
@@ -16230,6 +16642,10 @@
                 contrast: 100,
                 saturate: 100,
                 blur: 0
+              },
+              innerFocus: {
+                x: 0.5,
+                y: 0.5
               },
               // 自由拼接下每张图片拥有独立的边框/阴影，初始复制当前全局设置。
               border: cloneStyleValue(appState.layout.border),
@@ -18039,6 +18455,8 @@
 
         // 图片内框可脱离外边框单独使用：没有外边框时，
         // 也预留出色带宽度，保证每张图片都有可见的相框区域。
+        const innerShape = normalizeBorderInnerShape(border.innerShape);
+        const innerMode = normalizeInnerFrameMode(border.innerMode, innerShape);
         const innerFrameSettings = normalizeInnerFrameSettings(border.innerFrame);
         if (!enabled && type === "none" && innerFrameSettings.enabled) {
           const innerBand = Math.max(
@@ -18076,7 +18494,9 @@
           patternColor: /^#[0-9a-f]{6}$/i.test(String(border.patternColor || ""))
             ? border.patternColor
             : "#d9c7b5",
-          innerShape: normalizeBorderInnerShape(border.innerShape),
+          innerShape,
+          innerMode,
+          innerFit: normalizeInnerFrameFit(border.innerFit, innerMode),
           innerFrame: innerFrameSettings,
           innerFeather: normalizeInnerFeatherSettings(border.innerFeather),
           musicMaskColor: /^#[0-9a-f]{6}$/i.test(String(border.musicMaskColor || ""))
@@ -20010,13 +20430,16 @@
           const safeRadius = Math.max(0, Math.min(radius, width / 2, height / 2));
           ctx.beginPath();
           addRoundedRectPath(ctx, left, top, width, height, safeRadius);
+          const innerMetrics = inner.mode === "decorative"
+            ? { ...metrics, innerShape: "rect" }
+            : metrics;
           addBorderInnerPath(
             ctx,
             inner.x,
             inner.y,
             inner.width,
             inner.height,
-            metrics,
+            innerMetrics,
             Math.max(0, inner.radius || 0)
           );
           ctx.clip("evenodd");
@@ -20053,6 +20476,7 @@
 
       function drawWavyInnerOutline(ctx, x, y, width, height, metrics, radius) {
         if (!metrics || metrics.innerShape !== "wavy") return;
+        if (normalizeInnerFrameMode(metrics.innerMode) === "decorative" && !metrics.innerFrame?.enabled) return;
 
         ctx.save();
         ctx.globalCompositeOperation = "source-over";
@@ -20327,7 +20751,7 @@
         ctx.save();
         ctx.globalCompositeOperation = "destination-out";
         ctx.beginPath();
-        addBorderInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, metrics,
+        addPhotoInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, metrics,
           Math.max(0, radius - Math.min(metrics.thickness, radius)));
         ctx.fill();
         ctx.restore();
@@ -20345,7 +20769,8 @@
             y: innerTop,
             width: innerWidth,
             height: innerHeight,
-            radius: Math.max(0, radius - Math.min(metrics.thickness, radius))
+            radius: Math.max(0, radius - Math.min(metrics.thickness, radius)),
+            mode: metrics.innerMode
           }
         );
 
@@ -20525,6 +20950,85 @@
       }
 
       function drawPhotoImageContent(ctx, photo, x, y, width, height, cover) {
+        drawPhotoImageContentWithFocus(ctx, photo, x, y, width, height, cover, null, "cover");
+      }
+
+      function getPhotoSourceBox(photo) {
+        if (!photo || !photo.image) return null;
+        const image = photo.image;
+        const imageWidth = image.naturalWidth || image.width || 1;
+        const imageHeight = image.naturalHeight || image.height || 1;
+        if (isPhotoCropEnabled(photo)) {
+          const rect = getPhotoCropSourceRect(photo);
+          if (!rect) return null;
+          return {
+            image,
+            sx: rect.sx,
+            sy: rect.sy,
+            sw: rect.sw,
+            sh: rect.sh,
+            scaleX: imageWidth / Math.max(1, rect.source.imageWidth),
+            scaleY: imageHeight / Math.max(1, rect.source.imageHeight)
+          };
+        }
+        return { image, sx: 0, sy: 0, sw: imageWidth, sh: imageHeight, scaleX: 1, scaleY: 1 };
+      }
+
+      function drawPhotoSourceBox(ctx, box, sx, sy, sw, sh, x, y, width, height) {
+        if (!box || width <= 0 || height <= 0) return;
+        ctx.drawImage(
+          box.image,
+          sx * box.scaleX,
+          sy * box.scaleY,
+          sw * box.scaleX,
+          sh * box.scaleY,
+          x,
+          y,
+          width,
+          height
+        );
+      }
+
+      function drawFocusedPhotoContent(ctx, photo, x, y, width, height, focus) {
+        const box = getPhotoSourceBox(photo);
+        if (!box) return;
+        const point = normalizeInnerFocus(focus);
+        const scale = Math.max(width / box.sw, height / box.sh);
+        const viewWidth = Math.min(box.sw, width / scale);
+        const viewHeight = Math.min(box.sh, height / scale);
+        const sx = box.sx + clampNumber(point.x * box.sw - viewWidth / 2, 0, box.sw - viewWidth);
+        const sy = box.sy + clampNumber(point.y * box.sh - viewHeight / 2, 0, box.sh - viewHeight);
+        drawPhotoSourceBox(ctx, box, sx, sy, viewWidth, viewHeight, x, y, width, height);
+      }
+
+      function drawContainedPhotoContent(ctx, photo, x, y, width, height, focus) {
+        const box = getPhotoSourceBox(photo);
+        if (!box) return;
+        const point = normalizeInnerFocus(focus);
+        const scale = Math.min(width / box.sw, height / box.sh);
+        const drawWidth = box.sw * scale;
+        const drawHeight = box.sh * scale;
+        const drawX = x + (width - drawWidth) * point.x;
+        const drawY = y + (height - drawHeight) * point.y;
+        drawPhotoSourceBox(ctx, box, box.sx, box.sy, box.sw, box.sh, drawX, drawY, drawWidth, drawHeight);
+      }
+
+      function drawPhotoImageContentWithFocus(ctx, photo, x, y, width, height, cover, focus, fitMode) {
+        const hasFocus = focus && typeof focus === "object";
+        const fit = normalizeInnerFrameFit(fitMode);
+        if (hasFocus && fit === "safe") {
+          ctx.save();
+          ctx.globalAlpha *= 0.22;
+          ctx.filter = "blur(18px)";
+          drawFocusedPhotoContent(ctx, photo, x, y, width, height, focus);
+          ctx.restore();
+          drawContainedPhotoContent(ctx, photo, x, y, width, height, focus);
+          return;
+        }
+        if (hasFocus && cover) {
+          drawFocusedPhotoContent(ctx, photo, x, y, width, height, focus);
+          return;
+        }
         if (isPhotoCropEnabled(photo)) {
           drawCroppedPhotoContent(ctx, photo, x, y, width, height, cover);
           return;
@@ -20534,6 +21038,21 @@
         } else {
           ctx.drawImage(photo.image, x, y, width, height);
         }
+      }
+
+      function getInnerImageFit(metrics) {
+        if (!metrics) return "cover";
+        const shaped = metrics.innerShape !== "rect" || normalizeInnerFrameMode(metrics.innerMode) === "crop";
+        const banded = metrics.innerFrame && metrics.innerFrame.enabled;
+        return shaped || banded ? normalizeInnerFrameFit(metrics.innerFit) : "cover";
+      }
+
+      function addPhotoInnerPath(ctx, x, y, width, height, metrics, radius) {
+        if (metrics && normalizeInnerFrameMode(metrics.innerMode) === "crop") {
+          addBorderInnerPath(ctx, x, y, width, height, metrics, radius);
+          return;
+        }
+        addRoundedRectPath(ctx, x, y, width, height, radius);
       }
 
       function getPhotoCropFrameSize(photo, maxWidth, maxHeight) {
@@ -20615,6 +21134,7 @@
         const hasInnerShape = metrics.innerShape !== "rect";
         const hasInnerEffects = Boolean(
           hasInnerShape ||
+          normalizeInnerFrameMode(metrics.innerMode) === "crop" ||
           (metrics.innerFrame && metrics.innerFrame.enabled) ||
           (metrics.innerFeather && metrics.innerFeather.enabled)
         );
@@ -20706,7 +21226,7 @@
             }
             if (shadowOnInner) {
               ctx.beginPath();
-              addBorderInnerPath(ctx, shadowLeft, shadowTop, shadowWidth, shadowHeight, fitted, frameRadius);
+              addPhotoInnerPath(ctx, shadowLeft, shadowTop, shadowWidth, shadowHeight, fitted, frameRadius);
             } else {
               roundedRectPath(ctx, shadowLeft, shadowTop, shadowWidth, shadowHeight, frameRadius);
             }
@@ -20759,10 +21279,20 @@
         if (fitted.type === "ipod-classic") {
           // 照片只进入黑色屏幕内框，绝不铺到银色机身上。
           ctx.save();
-          roundedRectPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, innerRadius);
+          addPhotoInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, fitted, innerRadius);
           ctx.clip();
           applyPhotoFilter(ctx, photo, () => {
-            drawPhotoImageContent(ctx, photo, innerLeft, innerTop, innerWidth, innerHeight, true);
+            drawPhotoImageContentWithFocus(
+              ctx,
+              photo,
+              innerLeft,
+              innerTop,
+              innerWidth,
+              innerHeight,
+              true,
+              fitted.innerFocus,
+              getInnerImageFit(fitted)
+            );
           });
           ctx.restore();
         } else if (fitted.type !== "music-player") {
@@ -20777,21 +21307,41 @@
               innerHeight,
               (target, px, py, pw, ph) => {
                 target.beginPath();
-                addBorderInnerPath(target, px, py, pw, ph, fitted, innerRadius);
+            addPhotoInnerPath(target, px, py, pw, ph, fitted, innerRadius);
               },
               fitted.innerFeather.blurAmount,
               cover,
               getPhotoFilterString(photo),
-              (target, px, py, pw, ph) => drawPhotoImageContent(target, photo, px, py, pw, ph, cover)
+              (target, px, py, pw, ph) => drawPhotoImageContentWithFocus(
+                target,
+                photo,
+                px,
+                py,
+                pw,
+                ph,
+                cover,
+                fitted.innerFocus,
+                getInnerImageFit(fitted)
+              )
             );
           }
           if (!feathered) {
             ctx.save();
             ctx.beginPath();
-            addBorderInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, fitted, innerRadius);
+            addPhotoInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, fitted, innerRadius);
             ctx.clip();
             applyPhotoFilter(ctx, photo, () => {
-              drawPhotoImageContent(ctx, photo, innerLeft, innerTop, innerWidth, innerHeight, cover);
+              drawPhotoImageContentWithFocus(
+                ctx,
+                photo,
+                innerLeft,
+                innerTop,
+                innerWidth,
+                innerHeight,
+                cover,
+                fitted.innerFocus,
+                getInnerImageFit(fitted)
+              );
             });
             ctx.restore();
           }
@@ -23308,6 +23858,10 @@
           return;
         }
         drawBorderRing(ctx, rect, metrics);
+        if (normalizeInnerFrameMode(metrics.innerMode) === "decorative" &&
+            metrics.innerShape !== "rect" && !(metrics.innerFrame && metrics.innerFrame.enabled)) {
+          drawInnerShapeOutline(ctx, rect, metrics);
+        }
         if (!art.frames[metrics.type] && metrics.corner === "none") return;
         if (metrics.type === "ipod-classic" || metrics.type === "music-player") return;
         const rotation = rect.photo.rotation || 0;
@@ -23322,6 +23876,42 @@
         ctx.clip();
         art.drawTrim(ctx, -w/2, -h/2, w, h, fitted, radius);
         art.drawCorners(ctx, -w/2, -h/2, w, h, fitted);
+        ctx.restore();
+      }
+
+      function drawInnerShapeOutline(ctx, rect, metrics) {
+        const rotation = ((rect.photo.rotation || 0) % 360 + 360) % 360;
+        const quarterTurn = rotation === 90 || rotation === 270;
+        const outerWidth = quarterTurn ? rect.height : rect.width;
+        const outerHeight = quarterTurn ? rect.width : rect.height;
+        const fitted = fitPhotoBorderMetrics(metrics, outerWidth, outerHeight);
+        const innerWidth = Math.max(1, outerWidth - fitted.horizontal);
+        const innerHeight = Math.max(1, outerHeight - fitted.vertical);
+        const frameRadius = getBorderRadius(fitted, rect.radius ?? appState.layout.radius);
+        const innerRadius = Math.max(0, frameRadius - Math.min(fitted.thickness, frameRadius));
+        const insetX = innerWidth * 0.075;
+        const insetY = innerHeight * 0.075;
+        ctx.save();
+        ctx.translate(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        ctx.rotate(rotation * Math.PI / 180);
+        ctx.beginPath();
+        addBorderInnerPath(
+          ctx,
+          -outerWidth / 2 + fitted.thickness + insetX,
+          -outerHeight / 2 + fitted.top + insetY,
+          Math.max(1, innerWidth - insetX * 2),
+          Math.max(1, innerHeight - insetY * 2),
+          fitted,
+          Math.max(0, innerRadius - Math.min(insetX, insetY))
+        );
+        ctx.setLineDash([]);
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = fitted.innerFrame && fitted.innerFrame.enabled && fitted.innerFrame.borderColor
+          ? fitted.innerFrame.borderColor
+          : fitted.trimColor || "#ffffff";
+        ctx.globalAlpha *= 0.68;
+        ctx.lineWidth = Math.max(1.2, Math.min(2, Math.min(innerWidth, innerHeight) * 0.004));
+        ctx.stroke();
         ctx.restore();
       }
 
@@ -23442,7 +24032,7 @@
 
         ctx.beginPath();
         addRoundedRectPath(ctx, left, top, localOuterWidth, localOuterHeight, frameRadius);
-        addBorderInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, fitted, innerRadius);
+        addPhotoInnerPath(ctx, innerLeft, innerTop, innerWidth, innerHeight, fitted, innerRadius);
 
         if (fitted.type === "stamp") {
           const holeRadius = Math.max(2, Math.min(fitted.thickness * 0.55, 18));
@@ -23478,7 +24068,8 @@
             y: innerTop,
             width: innerWidth,
             height: innerHeight,
-            radius: innerRadius
+            radius: innerRadius,
+            mode: fitted.innerMode
           }
         );
         ctx.restore();
@@ -23550,12 +24141,11 @@
       }
 
       function drawBorders(ctx, width, height) {
-        const globalMetrics = getPhotoBorderMetrics();
         watermarkPhotoRects.forEach((rect) => {
-          const metrics = rect.freeBorder
-            ? getPhotoBorderMetrics(rect.freeBorder, rect.freeShadow)
-            : globalMetrics;
-          if (!metrics.enabled && metrics.corner === "none") return;
+          const metrics = getPhotoRenderMetrics(rect.photo);
+          const decorativeShape = normalizeInnerFrameMode(metrics.innerMode) === "decorative" &&
+            metrics.innerShape !== "rect";
+          if (!metrics.enabled && metrics.corner === "none" && !decorativeShape) return;
           if (rect.freeTransform) {
             const outer = rect.freeOuter || {
               x: -rect.width / 2,
@@ -23737,6 +24327,7 @@
           drawStampSelectionBox(ctx, width, height);
           drawFreePhotoSelectionBox(ctx, width, height);
           drawActiveGuidelines(ctx, width, height, ui.canvas ? ui.canvas.getBoundingClientRect() : null);
+          drawInnerFocusGuide(ctx);
         }
       }
 
@@ -25525,6 +26116,62 @@
             requestRender();
           });
         }
+        if (ui.innerFrameMode) {
+          ui.innerFrameMode.addEventListener("change", () => {
+            getStyleBorder().innerMode = normalizeInnerFrameMode(ui.innerFrameMode.value);
+            updateLayoutControls();
+            requestRender();
+          });
+        }
+        if (ui.innerFrameFit) {
+          ui.innerFrameFit.addEventListener("change", () => {
+            getStyleBorder().innerFit = normalizeInnerFrameFit(ui.innerFrameFit.value);
+            updateLayoutControls();
+            requestRender();
+          });
+        }
+        const updateInnerFocus = (axis, value) => {
+          const target = getInnerFocusTargetPhoto();
+          if (!target) return;
+          const focus = normalizeInnerFocus(target.innerFocus);
+          focus[axis] = clampNumber(Number(value) / 100, 0, 1);
+          target.innerFocus = focus;
+          syncInnerFocusControls(true);
+          requestRender();
+        };
+        if (ui.innerFocusX) {
+          ui.innerFocusX.addEventListener("input", () => updateInnerFocus("x", ui.innerFocusX.value));
+        }
+        if (ui.innerFocusY) {
+          ui.innerFocusY.addEventListener("input", () => updateInnerFocus("y", ui.innerFocusY.value));
+        }
+        if (ui.innerFocusDrag) {
+          ui.innerFocusDrag.addEventListener("click", () => {
+            innerFocusDragEnabled = !innerFocusDragEnabled;
+            syncInnerFocusControls(true);
+            requestRender();
+            showToast(innerFocusDragEnabled ? "可在照片上拖动定位主体" : "已关闭画布拖动定位");
+          });
+        }
+        if (ui.innerFocusAuto) {
+          ui.innerFocusAuto.addEventListener("click", () => {
+            const target = getInnerFocusTargetPhoto();
+            if (!target) return;
+            target.innerFocus = getAutoInnerFocus(target);
+            syncInnerFocusControls(true);
+            requestRender();
+            showToast("已根据图像明暗和细节调整主体位置");
+          });
+        }
+        if (ui.innerFocusReset) {
+          ui.innerFocusReset.addEventListener("click", () => {
+            const target = getInnerFocusTargetPhoto();
+            if (!target) return;
+            target.innerFocus = { x: 0.5, y: 0.5 };
+            syncInnerFocusControls(true);
+            requestRender();
+          });
+        }
         if (ui.innerFrameToggle) {
           ui.innerFrameToggle.addEventListener("change", () => {
             const settings = normalizeInnerFrameSettings(getStyleBorder().innerFrame);
@@ -26158,6 +26805,12 @@
         }
 
         if (ui.canvasWrapper) {
+          ui.canvasWrapper.addEventListener("pointerdown", onInnerFocusPointerDown, { passive: false });
+          ui.canvasWrapper.addEventListener("pointermove", onInnerFocusPointerMove, { passive: false });
+          ui.canvasWrapper.addEventListener("pointerup", onInnerFocusPointerUp);
+          ui.canvasWrapper.addEventListener("pointercancel", onInnerFocusPointerCancel);
+          window.addEventListener("pointerup", onInnerFocusPointerUp);
+          window.addEventListener("pointercancel", onInnerFocusPointerCancel);
           ui.canvasWrapper.addEventListener("pointerdown", onStampPointerDown, { passive: false });
           ui.canvasWrapper.addEventListener("pointermove", onStampPointerMove, { passive: false });
           ui.canvasWrapper.addEventListener("pointerup", onStampPointerUp);

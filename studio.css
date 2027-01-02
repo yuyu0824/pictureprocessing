@@ -928,6 +928,28 @@ html[data-theme] .corner-switches {
   color: var(--ink);
   margin-top: 4px;
 }
+html[data-theme] .inner-focus-settings {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--raised);
+}
+html[data-theme] .inner-focus-settings[hidden] { display: none; }
+html[data-theme] .inner-focus-settings .settings-note { margin: 0 0 6px; }
+html[data-theme] .inner-focus-settings .free-style-apply {
+  min-height: 32px;
+  margin-top: 4px;
+}
+html[data-theme] .inner-focus-actions { display: flex; gap: 6px; }
+html[data-theme] .inner-focus-actions .free-style-apply { flex: 1; }
+html[data-theme] .tab-panel .inner-focus-actions .free-style-apply.is-active {
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+html[data-theme] .canvas-wrapper.is-focus-positioning { cursor: crosshair; }
+html[data-theme] .canvas-wrapper.is-focus-dragging { cursor: grabbing; touch-action: none; }
 .corner-switches label {
   display: flex;
   align-items: center;
