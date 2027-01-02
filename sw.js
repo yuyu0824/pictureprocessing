@@ -7,7 +7,7 @@
  * 更新应用后请把 CACHE_VERSION 加 1，避免旧缓存长期占用。
  */
 // 与 index.html 的 <meta name="app-version"> 保持一致；每次发布改版本时同步加一。
-const CACHE_VERSION = "v2.2-focus";
+const CACHE_VERSION = "v2.3-stickers";
 const CACHE_PREFIX = `photo-studio:${self.registration.scope}:`;
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;

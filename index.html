@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="description" content="拼图工坊：图片拼接、排版、水印、底纹与高清导出的移动端工具，支持安装到桌面并离线使用。" />
   <meta name="application-name" content="拼图工坊" />
-  <meta name="app-version" content="v2.2-focus" />
+  <meta name="app-version" content="v2.3-stickers" />
   <meta name="app-build" content="20270101" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -7633,6 +7633,18 @@
                     <input id="watermarkStampOpacity" type="range" min="0" max="100" step="1" value="22" aria-label="印章不透明度" />
                     <output id="watermarkStampOpacityValue">22%</output>
                   </label>
+                  <div id="stickerSizeTools" hidden>
+                    <div class="sticker-size-actions" role="group" aria-label="贴纸尺寸">
+                      <button class="free-style-apply" type="button" data-sticker-size="original">原始比例</button>
+                      <button class="free-style-apply" type="button" data-sticker-size="photo">匹配底图</button>
+                      <button class="free-style-apply" type="button" data-sticker-size="canvas">匹配画布</button>
+                    </div>
+                    <label class="texture-select-row" id="stickerPhotoRow" hidden>
+                      <span>目标底图</span>
+                      <select id="stickerPhoto" aria-label="贴纸匹配的底图"></select>
+                    </label>
+                    <p class="settings-note" id="stickerSizeHint"></p>
+                  </div>
                   <label class="setting-row">
                     <span>缩放比例</span>
                     <input id="watermarkStampScale" type="range" min="10" max="300" step="1" value="100" aria-label="印章缩放比例" />
@@ -7708,8 +7720,8 @@
                         <button id="uploadStickerLibraryBtn" class="stamp-library-upload" type="button">+ 上传贴纸</button>
                       </div>
                     </div>
-                    <div id="stickerLibraryGrid" class="stamp-library-grid" role="listbox" aria-label="贴纸素材图库"></div>
-                    <p class="stamp-library-note">贴纸独立于印章保存；点击卡片即可套用到当前贴纸图层。</p>
+                    <div id="stickerLibraryGrid" class="stamp-library-grid" role="group" aria-label="贴纸素材图库"></div>
+                    <p class="stamp-library-note">点击贴纸套用。删除素材不影响画布上的贴纸。</p>
                   </div>
                 </div>
               </div>
@@ -7718,6 +7730,7 @@
                 <summary>水印使用说明</summary>
                 <p>文字支持 {序号}、{总数}、{文件名}、{日期}、{时间}，常用内容可保存为快捷词。</p>
                 <p>印章默认只覆盖照片。选择自由移动后，可在画布上拖动印章或贴纸。支持 PNG、JPG 和 WebP 图片。</p>
+                <p>点「匹配底图」让贴纸对齐照片，多图拼接时可选择目标底图。点「匹配画布」可覆盖整张拼图。两种匹配都会按目标宽高拉伸贴纸。点「原始比例」恢复贴纸的长宽比和初始大小。</p>
               </details>
             </section>
 
@@ -10557,6 +10570,10 @@
         watermarkStampOpacityValue: $("watermarkStampOpacityValue"),
         watermarkStampScale: $("watermarkStampScale"),
         watermarkStampScaleValue: $("watermarkStampScaleValue"),
+        stickerSizeTools: $("stickerSizeTools"),
+        stickerSizeHint: $("stickerSizeHint"),
+        stickerPhotoRow: $("stickerPhotoRow"),
+        stickerPhoto: $("stickerPhoto"),
         watermarkStampAngle: $("watermarkStampAngle"),
         watermarkStampAngleValue: $("watermarkStampAngleValue"),
         watermarkStampBlend: $("watermarkStampBlend"),
@@ -11684,7 +11701,7 @@
       }
 
       function isAssetDeletable(item) {
-        return Boolean(item && (item.kind === "stamp" || item.kind === "texture" || item.kind === "borderTexture" || item.kind === "background"));
+        return Boolean(item && getAssetListByType(item.kind));
       }
 
       // ---- 素材库备份 / 恢复 ----
@@ -12019,17 +12036,13 @@
       function deleteAssetFromLibrary(item) {
         const source = getRenameSource(item);
         if (!source || !isAssetDeletable(item)) return false;
-        if (typeof window.confirm === "function" && !window.confirm(`确定删除「${source.name}」吗？此操作会同时清除本地持久化素材。`)) {
-          return false;
-        }
+        const isSticker = source.category === "sticker";
+        const message = isSticker
+          ? `从贴纸图库删除「${source.name}」？画布上的贴纸会保留。图库删除无法撤销。`
+          : `确定删除「${source.name}」吗？此操作会同时清除本地持久化素材。`;
+        if (!window.confirm(message)) return false;
 
-        const list = source.category === "stamp"
-          ? appState.stampLibrary
-          : source.category === "borderTexture"
-            ? appState.borderTextureLibrary
-            : source.category === "texture"
-              ? appState.textureLibrary
-              : appState.backgroundLibrary;
+        const list = getAssetListByType(source.category);
         const index = list.findIndex((entry) => entry.id === source.record.id);
         if (index < 0) return false;
         const [removed] = list.splice(index, 1);
@@ -12043,6 +12056,11 @@
           syncWatermarkEditor();
           renderStampLibrary();
           updateStampInteractionState();
+        } else if (isSticker) {
+          // 图层和撤销记录共用贴纸图片，等两处都不再引用时再释放 URL。
+          cacheHistoryAsset(`sticker-url:${removed.url}`, removed.imageObj);
+          scheduleHistoryAssetPrune();
+          renderStickerLibrary();
         } else if (source.category === "texture") {
           if (appState.texture.customImageUrl === removed.url) {
             appState.texture.customImage = null;
@@ -12072,15 +12090,17 @@
           syncBackgroundControls();
         }
 
-        if (removed.url && String(removed.url).startsWith("blob:")) {
+        if (!isSticker && removed.url && String(removed.url).startsWith("blob:")) {
           URL.revokeObjectURL(removed.url);
         }
-        deleteImage(removed.id).catch((error) => console.warn("删除 IndexedDB 素材失败", error));
+        deleteImage(removed.id).catch((error) => {
+          console.warn("删除 IndexedDB 素材失败", error);
+          showToast("未能清除本地素材，刷新后可能重新出现", "error");
+        });
         saveAssetNameMetadata();
         renderAssetLibrary();
-        renderAssetLibraryIfOpen();
-        requestRender();
-        showToast("素材已删除", "success");
+        if (!isSticker) requestRender();
+        showToast(isSticker ? "已从图库删除贴纸" : "素材已删除", "success");
         return true;
       }
 
@@ -12382,6 +12402,22 @@
         if (ui.assetSearchInput) ui.assetSearchInput.placeholder = `搜索${tab.label}…`;
       }
 
+      function createAssetDeleteButton(item, grid, index, fallback) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "asset-rename-btn asset-delete-btn";
+        button.setAttribute("aria-label", `删除 ${item.name}`);
+        button.title = item.kind === "sticker" ? "从贴纸图库删除" : "删除素材";
+        button.innerHTML = ACTION_ICONS.trash;
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (!deleteAssetFromLibrary(item)) return;
+          const cards = grid.querySelectorAll(".stamp-library-card, .asset-grid-card");
+          (cards[Math.min(index, cards.length - 1)] || fallback).focus();
+        });
+        return button;
+      }
+
       function renderAssetLibraryGrid() {
         if (!ui.assetGrid) return;
         const tab = getAssetLibraryTab(assetLibraryState.tab);
@@ -12396,7 +12432,7 @@
             : tab.empty;
         }
 
-        items.forEach((item) => {
+        items.forEach((item, index) => {
           const current = isAssetItemCurrent(item);
           const card = document.createElement("article");
           card.className = "asset-grid-card";
@@ -12469,25 +12505,7 @@
           }
 
           if (isAssetDeletable(item)) {
-            const deleteButton = document.createElement("button");
-            deleteButton.type = "button";
-            deleteButton.className = "asset-rename-btn asset-delete-btn";
-            deleteButton.setAttribute("aria-label", `删除 ${item.name}`);
-            deleteButton.title = "删除素材";
-            deleteButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-            deleteButton.addEventListener("click", (event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              deleteAssetFromLibrary(item);
-            });
-            deleteButton.addEventListener("keydown", (event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                event.stopPropagation();
-                deleteAssetFromLibrary(item);
-              }
-            });
-            nameRow.appendChild(deleteButton);
+            nameRow.appendChild(createAssetDeleteButton(item, ui.assetGrid, index, ui.assetUploadBtn));
           }
 
           const meta = document.createElement("span");
@@ -13987,15 +14005,14 @@
           return;
         }
 
-        items.forEach((item) => {
+        items.forEach((item, index) => {
           const isSelected = item.id === currentId;
           const card = document.createElement("button");
           card.type = "button";
           card.className = `stamp-library-card${isSelected ? " is-selected" : ""}`;
           card.dataset.stickerId = item.id;
-          card.setAttribute("role", "option");
-          card.setAttribute("aria-selected", isSelected ? "true" : "false");
-          card.setAttribute("aria-label", item.name || "贴纸素材");
+          card.setAttribute("aria-pressed", String(isSelected));
+          card.setAttribute("aria-label", `套用 ${item.name || "贴纸素材"}`);
 
           const thumb = document.createElement("span");
           thumb.className = "stamp-library-thumb";
@@ -14022,7 +14039,11 @@
           }
 
           card.addEventListener("click", () => applyStickerToSelectedLayer(item.id));
-          ui.stickerLibraryGrid.appendChild(card);
+          const entry = document.createElement("div");
+          entry.className = "sticker-library-entry";
+          const asset = { kind: "sticker", sourceId: item.id, name: item.name || "贴纸素材" };
+          entry.append(card, createAssetDeleteButton(asset, ui.stickerLibraryGrid, index, ui.uploadStickerLibraryBtn));
+          ui.stickerLibraryGrid.appendChild(entry);
         });
       }
 
@@ -14746,7 +14767,9 @@
         const index = appState.watermarks.findIndex((layer) => layer.id === id);
         if (index < 0) return;
 
-        appState.watermarks.splice(index, 1);
+        // 删除按钮会阻止事件冒泡，单独记录删除前后的图层，支持立即撤销。
+        commitHistory();
+        const [removed] = appState.watermarks.splice(index, 1);
         if (stampImageTargetId === id) stampImageTargetId = null;
         if (stickerImageTargetId === id) stickerImageTargetId = null;
         if (selectedWatermarkId === id) {
@@ -14759,7 +14782,8 @@
         renderStickerLibrary();
         updateStampInteractionState();
         requestRender();
-        showToast("水印图层已删除");
+        commitHistory();
+        showToast(removed.type === "sticker" ? "贴纸层已删除，可撤销" : "水印图层已删除");
       }
 
       function renderWatermarkList() {
@@ -14816,8 +14840,8 @@
           const remove = document.createElement("button");
           remove.type = "button";
           remove.className = "watermark-delete";
-          remove.title = "删除水印层";
-          remove.setAttribute("aria-label", "删除水印层");
+          remove.title = isSticker ? "删除贴纸层" : "删除水印层";
+          remove.setAttribute("aria-label", remove.title);
           remove.innerHTML = ACTION_ICONS.trash;
           remove.addEventListener("click", (event) => {
             event.stopPropagation();
@@ -14881,6 +14905,80 @@
         });
       }
 
+      function isFreeSticker(layer) {
+        return layer?.type === "sticker" && layer.mode === "free";
+      }
+
+      function getStampScaleMax(layer) {
+        return isFreeSticker(layer) && !layer.stickerSize ? 10 : 3;
+      }
+
+      function syncStampScale(layer) {
+        const max = getStampScaleMax(layer);
+        const percent = Math.round(clampNumber(Number(layer.scale) || 1, 0.1, max) * 100);
+        ui.watermarkStampScale.max = String(max * 100);
+        ui.watermarkStampScale.value = String(percent);
+        ui.watermarkStampScaleValue.textContent = `${percent}%`;
+        ui.watermarkStampScale.setAttribute("aria-valuetext", `${percent}%`);
+      }
+
+      function syncStickerPhotoOptions(layer) {
+        ui.stickerPhotoRow.hidden = !isFreeSticker(layer) || layer.stickerSize !== "photo" ||
+          appState.photos.length < 2 || isSinglePhotoMode() || isMusicPlayerFrame();
+        if (ui.stickerPhotoRow.hidden) return;
+        const target = appState.photos.find((photo) => photo.id === layer.stickerPhotoId) || getActivePhoto();
+        ui.stickerPhoto.replaceChildren(...appState.photos.map((photo, index) =>
+          new Option(`${index + 1} · ${photo.name}`, String(photo.id), false, photo === target)
+        ));
+      }
+
+      function syncStickerSizeTools(layer) {
+        syncStampScale(layer);
+        const label = layer.type === "sticker" ? "贴纸" : "印章";
+        ui.watermarkStampPreviewImg.alt = label + "预览";
+        ui.watermarkStampMode.setAttribute("aria-label", label + "排布方式");
+        ui.watermarkStampSpacing.setAttribute("aria-label", label + "平铺间距");
+        ui.watermarkStampOpacity.setAttribute("aria-label", label + "不透明度");
+        ui.watermarkStampScale.setAttribute("aria-label", label + "缩放比例");
+        ui.watermarkStampAngle.setAttribute("aria-label", label + "旋转角度");
+        ui.stickerSizeTools.hidden = !isFreeSticker(layer);
+        if (ui.stickerSizeTools.hidden) return;
+        syncStickerPhotoOptions(layer);
+        const size = layer.stickerSize || "original";
+        ui.stickerSizeTools.querySelectorAll("button").forEach((button) => {
+          const selected = button.dataset.stickerSize === size;
+          button.classList.toggle("is-active", selected);
+          button.setAttribute("aria-pressed", String(selected));
+        });
+        ui.stickerSizeHint.textContent = size === "original"
+          ? "拖动贴纸角点或双指捏合可等比缩放。"
+          : size === "photo"
+            ? "100% 按照片宽高拉伸，不含外框和留白。"
+            : "100% 按整张画布的宽高拉伸，包含留白。";
+      }
+
+      function setStickerSize(size, photo = getActivePhoto()) {
+        const layer = getSelectedWatermark();
+        if (!isFreeSticker(layer)) return;
+        if (size === "photo" && !photo) {
+          showToast("请先添加底图");
+          return;
+        }
+        if (stampDragState) endStampDrag();
+        commitHistory();
+        layer.stickerSize = size === "original" ? null : size;
+        layer.stickerPhotoId = size === "photo" ? photo.id : null;
+        layer.scale = 1;
+        layer.angle = 0;
+        // 空坐标跟随照片中心，第一次手动拖动后改用画布坐标。
+        layer.x = layer.y = size === "photo" ? null : 0.5;
+        syncStickerSizeTools(layer);
+        ui.watermarkStampAngle.value = "0";
+        ui.watermarkStampAngleValue.textContent = "0°";
+        commitHistory();
+        requestRender();
+      }
+
       function syncWatermarkEditor() {
         if (!ui.watermarkEditor) return;
 
@@ -14922,9 +15020,7 @@
           const stampOpacity = Math.round(clampNumber(Number(layer.opacity) || 0, 0, 1) * 100);
           if (ui.watermarkStampOpacity) ui.watermarkStampOpacity.value = String(stampOpacity);
           if (ui.watermarkStampOpacityValue) ui.watermarkStampOpacityValue.textContent = `${stampOpacity}%`;
-          const stampScale = Math.round(clampNumber(Number(layer.scale) || 1, 0.1, 3) * 100);
-          if (ui.watermarkStampScale) ui.watermarkStampScale.value = String(stampScale);
-          if (ui.watermarkStampScaleValue) ui.watermarkStampScaleValue.textContent = `${stampScale}%`;
+          syncStickerSizeTools(layer);
           if (ui.watermarkStampAngle) ui.watermarkStampAngle.value = String(clampNumber(Number(layer.angle) || 0, -180, 180));
           if (ui.watermarkStampAngleValue) ui.watermarkStampAngleValue.textContent = `${clampNumber(Number(layer.angle) || 0, -180, 180)}°`;
           if (ui.watermarkStampBlend) ui.watermarkStampBlend.value = layer.blendMode || "source-over";
@@ -15077,7 +15173,14 @@
           ui.watermarkStampMode.addEventListener("change", () => {
             const layer = getSelectedWatermark();
             if (!layer || !isImageWatermarkLayer(layer)) return;
-            layer.mode = ui.watermarkStampMode.value === "free" ? "free" : "tile";
+            const mode = ui.watermarkStampMode.value === "free" ? "free" : "tile";
+            if (layer.type === "sticker" && layer.mode !== mode) {
+              const previous = layer.scale;
+              layer.scale = layer.otherModeScale ?? Math.min(previous, 3);
+              layer.otherModeScale = previous;
+            }
+            layer.mode = mode;
+            syncStickerSizeTools(layer);
             if (ui.watermarkStampSpacingRow) ui.watermarkStampSpacingRow.hidden = layer.mode === "free";
             if (ui.watermarkStampSpacing) ui.watermarkStampSpacing.disabled = layer.mode === "free";
             if (stampDragState) endStampDrag();
@@ -15107,14 +15210,21 @@
             requestRender();
           });
         }
+        ui.stickerSizeTools.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-sticker-size]");
+          if (!button) return;
+          const target = ui.stickerPhotoRow.hidden ? undefined : appState.photos[ui.stickerPhoto.selectedIndex];
+          setStickerSize(button.dataset.stickerSize, target);
+        });
+        ui.stickerPhoto.addEventListener("change", () => {
+          setStickerSize("photo", appState.photos[ui.stickerPhoto.selectedIndex]);
+        });
         if (ui.watermarkStampScale) {
           ui.watermarkStampScale.addEventListener("input", () => {
             const layer = getSelectedWatermark();
             if (!layer || !isImageWatermarkLayer(layer)) return;
-            layer.scale = clampNumber(Number(ui.watermarkStampScale.value) / 100, 0.1, 3);
-            if (ui.watermarkStampScaleValue) {
-              ui.watermarkStampScaleValue.textContent = `${Math.round(layer.scale * 100)}%`;
-            }
+            layer.scale = clampNumber(Number(ui.watermarkStampScale.value) / 100, 0.1, getStampScaleMax(layer));
+            syncStampScale(layer);
             requestRender();
           });
         }
@@ -15601,6 +15711,17 @@
       }
 
       function onCanvasTouchStart(event) {
+        if (stampDragState?.layerType === "sticker" && event.touches.length === 2) {
+          if (event.cancelable) event.preventDefault();
+          const layer = getSelectedFreeStampLayer();
+          if (layer?.id === stampDragState.layerId) {
+            const [a, b] = event.touches;
+            stampDragState.pinchDistance = Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
+            stampDragState.startScale = layer.scale;
+            activeGuidelines = [];
+          }
+          return;
+        }
         const cropPhoto = getCropEditingPhoto();
         if (cropPhoto && event.touches && event.touches.length >= 2) {
           if (event.cancelable) event.preventDefault();
@@ -15634,6 +15755,15 @@
 
       function onCanvasTouchMove(event) {
         const touches = event.touches || [];
+        if (stampDragState?.pinchDistance && touches.length >= 2) {
+          if (event.cancelable) event.preventDefault();
+          const [a, b] = touches;
+          const layer = getSelectedFreeStampLayer();
+          if (layer?.id === stampDragState.layerId) {
+            resizeSticker(layer, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / stampDragState.pinchDistance);
+          }
+          return;
+        }
         if (cropPinchState && touches.length >= 2) {
           if (event.cancelable) event.preventDefault();
           const photo = appState.photos.find((item) => item.id === cropPinchState.photoId);
@@ -16433,6 +16563,15 @@
           panel.classList.toggle("is-active", active);
           panel.setAttribute("aria-hidden", String(!active));
         });
+        if (name === "watermark" && innerFocusDragEnabled) {
+          innerFocusDragEnabled = false;
+          syncInnerFocusControls(true);
+          requestRender();
+        }
+        if (isFreeSticker(getSelectedWatermark())) {
+          updateStampInteractionState();
+          requestRender();
+        }
 
         if (name === "images") {
           requestAnimationFrame(() => {
@@ -17170,6 +17309,7 @@
         if (!ui.photoList) return;
 
         ensureActivePhoto();
+        syncStickerPhotoOptions(getSelectedWatermark());
         syncFreePhotoEditor();
         syncPhotoColorEditor();
         if (ui.singlePreviewHint) {
@@ -22966,6 +23106,41 @@
         return layer;
       }
 
+      // 与 drawPhoto 共用画框尺寸，取照片的可见矩形，不把相框和画布留白算进贴纸。
+      function getStickerPhotoBox(photoId) {
+        const rect = watermarkPhotoRects.find((item) => item.photo.id === photoId)
+          || watermarkPhotoRects.find((item) => item.photo.id === appState.activePhotoId)
+          || watermarkPhotoRects[0];
+        if (!rect) return null;
+
+        const outer = rect.freeOuter || rect;
+        const outerHeight = rect.slice ? rect.fullHeight : outer.height;
+        const rotation = (rect.photo.rotation || 0) * Math.PI / 180;
+        const quarter = Math.abs(Math.sin(rotation)) > 0.5;
+        const fitted = fitPhotoBorderMetrics(getPhotoRenderMetrics(rect.photo),
+          quarter ? outerHeight : outer.width, quarter ? outer.width : outerHeight);
+        const offset = (fitted.top - fitted.bottom) / 2;
+        const width = Math.max(1, outer.width - (quarter ? fitted.vertical : fitted.horizontal));
+        let height = Math.max(1, outerHeight - (quarter ? fitted.horizontal : fitted.vertical));
+        const centerX = outer.x + outer.width / 2 - offset * Math.sin(rotation);
+        let centerY = outer.y + outer.height - outerHeight / 2 + offset * Math.cos(rotation);
+        if (rect.slice) {
+          const top = Math.max(rect.y, centerY - height / 2);
+          height = Math.max(1, centerY + height / 2 - top);
+          centerY = top + height / 2;
+        }
+        if (!rect.freeTransform) return { width, height, centerX, centerY, angle: 0 };
+
+        const { scale, rotation: angle } = rect;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        return {
+          width: width * scale, height: height * scale, angle,
+          centerX: rect.centerX + scale * (centerX * cos - centerY * sin),
+          centerY: rect.centerY + scale * (centerX * sin + centerY * cos)
+        };
+      }
+
       function getStampGeometry(layer, width, height) {
         if (!layer || !isImageWatermarkLayer(layer) || !layer.enabled) return null;
         const imageSize = getStampImageSize(layer);
@@ -22975,16 +23150,18 @@
         if (opacity <= 0) return null;
 
         const blendMode = normalizeBlendMode(layer.blendMode);
-        const scale = clampNumber(Number(layer.scale) || 1, 0.1, 3);
-        const angle = (clampNumber(Number(layer.angle) || 0, -180, 180) * Math.PI) / 180;
+        const scale = clampNumber(Number(layer.scale) || 1, 0.1, getStampScaleMax(layer));
+        const size = isFreeSticker(layer) && layer.stickerSize;
+        const box = size === "photo" ? getStickerPhotoBox(layer.stickerPhotoId)
+          : size === "canvas" ? { width, height } : null;
+        const angle = (clampNumber(Number(layer.angle) || 0, -180, 180) * Math.PI) / 180 + (box?.angle || 0);
         const baseMax = Math.max(16, Math.min(width, height) * 0.24);
-        const fit = Math.min(1, baseMax / Math.max(imageSize.width, imageSize.height));
-        const drawWidth = Math.max(2, imageSize.width * fit * scale);
-        const drawHeight = Math.max(2, imageSize.height * fit * scale);
-        const rawX = Number(layer.x);
-        const rawY = Number(layer.y);
-        const centerX = (Number.isFinite(rawX) ? clampNumber(rawX, -0.5, 1.5) : 0.5) * width;
-        const centerY = (Number.isFinite(rawY) ? clampNumber(rawY, -0.5, 1.5) : 0.5) * height;
+        const ratio = baseMax / Math.max(imageSize.width, imageSize.height);
+        const fit = isFreeSticker(layer) ? ratio : Math.min(1, ratio);
+        const drawWidth = box ? box.width * scale : Math.max(2, imageSize.width * fit * scale);
+        const drawHeight = box ? box.height * scale : Math.max(2, imageSize.height * fit * scale);
+        const centerX = layer.x == null ? (box?.centerX ?? width / 2) : clampNumber(layer.x, -0.5, 1.5) * width;
+        const centerY = layer.y == null ? (box?.centerY ?? height / 2) : clampNumber(layer.y, -0.5, 1.5) * height;
 
         return {
           image: imageSize.image,
@@ -23098,12 +23275,22 @@
 
       function getWatermarkLayerAtPoint(point) {
         if (!point) return null;
+        const selected = getSelectedFreeDraggableLayer();
         const ordered = appState.watermarks
           .filter((layer) => layer.type !== "sticker")
           .concat(appState.watermarks.filter((layer) => layer.type === "sticker"));
         for (let index = ordered.length - 1; index >= 0; index -= 1) {
           const layer = ordered[index];
           if (!layer.enabled || layer.mode !== "free") continue;
+          // 大贴纸不拦截其他面板中的照片移动、裁剪和画布缩放。
+          if (isFreeSticker(layer) && (layer.stickerSize || layer.scale > 3)) {
+            if ($("panel-watermark").hidden) continue;
+            // 选中下方图层时仍可拖动它，不会被铺满画布的贴纸挡住。
+            if (selected && layer !== selected &&
+                (selected.type === "text" ? isPointOnFreeText(selected, point) : isPointOnStamp(selected, point))) {
+              return selected;
+            }
+          }
           if (layer.type === "text") {
             if (isPointOnFreeText(layer, point)) return layer;
           } else if (isImageWatermarkLayer(layer) && isPointOnStamp(layer, point)) {
@@ -23139,9 +23326,43 @@
         return { minX, maxX, minY, maxY };
       }
 
+      // 匹配整张画布时把手柄放在边界内；小贴纸则向外放，留出拖动区域。
+      function getStickerHandles(geometry, unit) {
+        const inset = (length) => Math.max(18 * unit, length / 2 - 8 * unit);
+        const x = inset(geometry.drawWidth);
+        const y = inset(geometry.drawHeight);
+        return [[-x, -y], [x, -y], [-x, y], [x, y]];
+      }
+
+      function getStickerResizeDistance(point) {
+        const layer = getSelectedFreeStampLayer();
+        if (!point || !isFreeSticker(layer) || $("panel-watermark").hidden) return 0;
+        const { width, height } = getCanvasDesignSize();
+        const geometry = getStampGeometry(layer, width, height);
+        const unit = width / point.rect.width;
+        const dx = point.x * width - geometry.centerX;
+        const dy = point.y * height - geometry.centerY;
+        const cos = Math.cos(geometry.angle);
+        const sin = Math.sin(geometry.angle);
+        const x = dx * cos + dy * sin;
+        const y = dy * cos - dx * sin;
+        const hit = getStickerHandles(geometry, unit).some(([hx, hy]) =>
+          Math.hypot(hx - x, hy - y) <= 15 * unit);
+        return hit && Math.hypot(x, y) > 10 * unit ? Math.hypot(x, y) : 0;
+      }
+
+      function resizeSticker(layer, factor) {
+        layer.scale = clampNumber(Math.round(stampDragState.startScale * factor * 100) / 100,
+          0.1, getStampScaleMax(layer));
+        syncStampScale(layer);
+        requestRender();
+      }
+
       function drawStampSelectionBox(ctx, width, height) {
         const layer = getSelectedFreeDraggableLayer();
         if (!layer) return;
+        const sticker = isFreeSticker(layer);
+        if (sticker && $("panel-watermark").hidden) return;
         const geometry = layer.type === "text"
           ? getFreeTextGeometry(layer, width, height)
           : getStampGeometry(layer, width, height);
@@ -23149,7 +23370,8 @@
 
         const rect = ui.canvas && ui.canvas.getBoundingClientRect ? ui.canvas.getBoundingClientRect() : null;
         const pixelScale = rect && rect.width > 0 ? width / rect.width : 1;
-        const pad = 6 * Math.max(0.35, pixelScale);
+        const pad = sticker ? -pixelScale : 6 * Math.max(0.35, pixelScale);
+        const color = document.documentElement.dataset.theme === "huajian" ? "#bf3966" : "#245bcc";
 
         ctx.save();
         ctx.globalAlpha = 1;
@@ -23166,7 +23388,7 @@
           geometry.drawWidth + pad * 2,
           geometry.drawHeight + pad * 2
         );
-        ctx.strokeStyle = "#f06292";
+        ctx.strokeStyle = sticker ? color : "#f06292";
         ctx.lineWidth = 1.8 * Math.max(0.35, pixelScale);
         ctx.strokeRect(
           -geometry.drawWidth / 2 - pad,
@@ -23174,13 +23396,25 @@
           geometry.drawWidth + pad * 2,
           geometry.drawHeight + pad * 2
         );
+        if (sticker) {
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#ffffff";
+          ctx.lineWidth = 2 * pixelScale;
+          for (const [x, y] of getStickerHandles(geometry, pixelScale)) {
+            ctx.beginPath();
+            ctx.arc(x, y, 5 * pixelScale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
         ctx.restore();
       }
 
       function updateStampInteractionState() {
         if (!ui.canvasWrapper) return;
         const layer = getSelectedFreeDraggableLayer();
-        ui.canvasWrapper.classList.toggle(STAMP_DRAG_CURSOR_CLASS, Boolean(layer));
+        const inactive = isFreeSticker(layer) && (layer.stickerSize || layer.scale > 3) && $("panel-watermark").hidden;
+        ui.canvasWrapper.classList.toggle(STAMP_DRAG_CURSOR_CLASS, Boolean(layer) && !inactive);
         if (!layer) ui.canvasWrapper.classList.remove("is-stamp-dragging");
       }
 
@@ -23212,10 +23446,10 @@
         const design = getCanvasDesignSize();
         const thresholdX = GUIDELINE_SNAP_PX / cssWidth;
         const thresholdY = GUIDELINE_SNAP_PX / cssHeight;
-        const halfX = Math.abs(geometry.drawWidth * Math.cos(geometry.angle) +
-          geometry.drawHeight * Math.sin(geometry.angle)) / 2 / design.width;
-        const halfY = Math.abs(geometry.drawWidth * Math.sin(geometry.angle) +
-          geometry.drawHeight * Math.cos(geometry.angle)) / 2 / design.height;
+        const cos = Math.abs(Math.cos(geometry.angle));
+        const sin = Math.abs(Math.sin(geometry.angle));
+        const halfX = (geometry.drawWidth * cos + geometry.drawHeight * sin) / 2 / design.width;
+        const halfY = (geometry.drawWidth * sin + geometry.drawHeight * cos) / 2 / design.height;
         const guidelines = [];
 
         const chooseAxis = (value, axis, center, lowEdge, highEdge, lowLimit, highLimit) => {
@@ -23279,6 +23513,7 @@
 
       function endStampDrag() {
         if (!stampDragState) return;
+        if (stampDragState.layerType === "sticker") commitHistory();
         const pointerId = stampDragState.pointerId;
         if (ui.canvasWrapper && ui.canvasWrapper.releasePointerCapture) {
           try {
@@ -23304,11 +23539,12 @@
       }
 
       function onStampPointerDown(event) {
-        if (stampDragState) return;
+        if (stampDragState || innerFocusDragState !== null) return;
         if (event.pointerType === "mouse" && event.button !== 0) return;
 
         const point = getCanvasPointerPoint(event.clientX, event.clientY);
-        const layer = getWatermarkLayerAtPoint(point);
+        const resizeDistance = getStickerResizeDistance(point);
+        const layer = resizeDistance ? getSelectedFreeStampLayer() : getWatermarkLayerAtPoint(point);
         if (!layer) return;
 
         event.preventDefault();
@@ -23322,13 +23558,18 @@
           updateStampInteractionState();
         }
 
+        if (isFreeSticker(layer)) commitHistory();
+        const design = getCanvasDesignSize();
+        const geometry = getLayerGuideGeometry(layer);
         stampDragState = {
           pointerId: event.pointerId,
           layerId: layer.id,
           layerType: layer.type,
+          resizeDistance,
+          startScale: layer.scale,
           startPoint: { x: point.x, y: point.y },
-          startX: Number.isFinite(Number(layer.x)) ? Number(layer.x) : 0.5,
-          startY: Number.isFinite(Number(layer.y)) ? Number(layer.y) : 0.5
+          startX: geometry.centerX / design.width,
+          startY: geometry.centerY / design.height
         };
         if (event.pointerType === "touch" || event.pointerType === "pen") stampTouchGuard = true;
 
@@ -23345,6 +23586,7 @@
       function onStampPointerMove(event) {
         if (!stampDragState || event.pointerId !== stampDragState.pointerId) return;
         if (event.cancelable) event.preventDefault();
+        if (stampDragState.pinchDistance) return;
 
         const layer = appState.watermarks.find((item) => item.id === stampDragState.layerId);
         if (!layer || layer.mode !== "free" || (!isImageWatermarkLayer(layer) && layer.type !== "text")) {
@@ -23353,8 +23595,16 @@
         }
 
         const point = getCanvasPointerPoint(event.clientX, event.clientY);
+        if (!point) return;
+        if (stampDragState.resizeDistance) {
+          const { width, height } = getCanvasDesignSize();
+          const distance = Math.hypot((point.x - stampDragState.startX) * width,
+            (point.y - stampDragState.startY) * height);
+          resizeSticker(layer, distance / stampDragState.resizeDistance);
+          return;
+        }
         const bounds = layer.type === "text" ? getTextDragBounds(layer) : getStampDragBounds(layer);
-        if (!point || !bounds) return;
+        if (!bounds) return;
 
         layer.x = clampNumber(
           stampDragState.startX + (point.x - stampDragState.startPoint.x),
@@ -24323,7 +24573,7 @@
         drawTexts(ctx, width, height);
         drawStickers(ctx, width, height);
         // 导出时隐藏辅助框，避免把选框写进成图。
-        if (!exportBusy) {
+        if (!exportBusy && ctx.canvas === ui.canvas) {
           drawStampSelectionBox(ctx, width, height);
           drawFreePhotoSelectionBox(ctx, width, height);
           drawActiveGuidelines(ctx, width, height, ui.canvas ? ui.canvas.getBoundingClientRect() : null);
